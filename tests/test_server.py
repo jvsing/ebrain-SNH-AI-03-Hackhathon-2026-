@@ -1,5 +1,6 @@
 """S00: one process serves the web page, its WebSocket, the sign-in routes and the API."""
 
+import base64
 import os
 import socket
 import subprocess
@@ -74,11 +75,12 @@ def test_page_api_and_signin_share_one_origin(server):
 
 def test_websocket_upgrade_reaches_streamlit(server):
     _, port, _ = server
+    nonce = base64.b64encode(os.urandom(16)).decode()  # generated per run
     request = (
         "GET /_stcore/stream HTTP/1.1\r\n"
         f"Host: 127.0.0.1:{port}\r\nOrigin: http://127.0.0.1:{port}\r\n"
         "Upgrade: websocket\r\nConnection: Upgrade\r\n"
-        "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n"
+        f"Sec-WebSocket-Key: {nonce}\r\nSec-WebSocket-Version: 13\r\n"
         "Sec-WebSocket-Protocol: streamlit\r\n\r\n"
     )
     with socket.create_connection(("127.0.0.1", port), timeout=20) as connection:
