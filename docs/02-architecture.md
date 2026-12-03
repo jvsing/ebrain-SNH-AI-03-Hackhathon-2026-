@@ -229,14 +229,15 @@ sequenceDiagram
 ### H. Retraction, deterministic replay and surgical forget
 ```mermaid
 sequenceDiagram
-  actor O as Owner or Admin
+  actor O as Owner or Admin with project write
+  actor F as Org Owner with project grant, or Personal owner
   participant B as Backend
   participant RP as Replay
   participant L as Forget ledger mirror
   O->>B: Retract source with reason
   B->>B: Append retraction event, belief becomes Retracted
   B->>RP: Recompute dependents from surviving eligible evidence
-  O->>B: Forget target after preview and confirm
+  F->>B: Forget target after preview and confirm
   B->>B: Block retrieval immediately
   B->>B: Purge content, extracts, quotes, FTS, vectors, caches
   B->>L: Content-free stub: record ids and one-way hashes
