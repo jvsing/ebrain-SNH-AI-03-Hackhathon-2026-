@@ -1,7 +1,7 @@
 # E-BRAIN — Product Requirements Document (PRD)
 
-**Status:** Rev 4. Rev 3 was final for Stage 1.1 (D-01…D-16, SCR-001…007). Rev 4 adds the Stage 1.2 owner decisions D-17…D-32 and SCR-008/009 (3 Dec 2026). Rev 5 adds the Stage 1.5 decisions D-33…D-36 and BR-037…BR-039 (SCR-013/014, 3 Dec 2026). Rev 6 applies the Stage 1.6 audit corrections D-37…D-41, the review decisions D-42…D-47 and the final decisions D-48…D-50, FR-054 and BR-040…BR-052 (SCR-015…021; owner approved 3 Dec 2026) · **Date:** 3 Dec 2026 · **Production deadline:** 5 Dec 2026, 08:00 IST
-**Inputs:** `00-brief.md`, `adr/ADR-001-stack.md`, page specs P01–P14, `ebrain-original-edge-cases.md` (E1–E3, Final Boss "FB", Wildcard "W"), `acceptance-scenarios.md` (case mapping, FB adaptation, EX-01…62), `scr/`.
+**Status:** Rev 7 — incorporates the approved foundation decisions D-01…D-51 and SCR-001…022 (3 Dec 2026). Rev 6 applied Round 1 corrections; Rev 7 resolves R2-01…R2-05, including the owner's final approval of SCR-022 Option A with strict disclosure limits. **Foundation gate: PASS in specification; runtime behavior and all six spikes remain unverified.** See [canonical audit](foundation-audit.md). · **Date:** 3 Dec 2026 · **Production deadline:** 5 Dec 2026, 08:00 IST
+**Inputs:** `00-brief.md`, `adr/ADR-001-stack.md`, page specs P01–P14, `ebrain-original-edge-cases.md` (E1–E3, Final Boss "FB", Wildcard "W"), `acceptance-scenarios.md` (case mapping, FB adaptation, EX-01…66), `scr/`, `foundation-audit.md`.
 WHAT and WHY only. Detailed scenarios live in the two scenario files; this PRD references them instead of repeating them.
 
 # Part A — Summary (simple English)
@@ -96,6 +96,8 @@ Installing E-BRAIN's tools never gives E-BRAIN the agent's AI or chat history.
   - AC: Given a new GitHub or Google user, when sign-in completes, then they see the notice, acknowledge its current version and only then reach P02 (BR-045). Given no acknowledgment, then no application data is provisioned. Given an unverified identity, then sign-in is refused and nothing is created. Given an expired session on a deep link, then P01 follows, and after sign-in the target opens only if still authorized.
 - **FR-002** (MVP1·P02) A Personal workspace is created automatically on first sign-in. Any user can create an Org and becomes its Owner.
   - AC: Given first sign-in, then exactly one Personal workspace exists. Given Org X is created, then the creator is its only Owner and X holds no Personal data.
+  - AC (first use, SCR-022): Given a bootstrapped user with no project, P02 offers explicit Create Organization without an active project, and Create project for their selected Personal workspace. An Org Owner/Admin can create its first project there too; a Member cannot. No default project is silently created. Continue stays disabled until a granted, unsealed project is selected; a Member without grants sees an empty state. Creation stops at pilot shutdown (EX-64).
+  - AC (creation replay, SCR-022): Given the creator later loses membership, replaying the original Organization creation returns the same not-found response as an unknown resource, creates nothing and never restores membership (EX-65).
 - **FR-003** (MVP1·P02) Workspace and project selection lists only granted items. "My Work" is a filtered Org view, not a workspace. Invitations addressed to the user are shown separately (BR-050).
   - AC: Given a grant on Refunds only, then Finance is not listed by name. Given Personal is selected, then no Org record appears.
 - **FR-004** (MVP1·P13·P02) Owners and Admins **invite members by verified account identifier** (GitHub login or provider-verified email), set roles (Owner/Admin/Member), create projects, and grant per-project Read or Read+Write. Membership starts only when the invited user accepts, with the invitation code and a fresh sign-in that proves control of the invited identifier. No email is sent (BR-050).
@@ -103,6 +105,7 @@ Installing E-BRAIN's tools never gives E-BRAIN the agent's AI or chat history.
   - AC (project creation): Given an Owner or Admin creates a project, then they receive Read+Write in the same transaction; a Member's attempt is refused; a retried request creates one project (EX-23).
   - AC (roles): Given an Owner changes a role, then only the role changes and no knowledge access is granted; an Admin's attempt is refused; a stale version is rejected (EX-24). Given the change or removal would leave no Owner, then it is rejected and nothing changes (EX-25, BR-004).
   - AC (project managers): Given a grant change would remove a project's last manager, then it is rejected (EX-26). Given a membership removal or demotion, including one's own, does so, then it succeeds, is written to the immutable audit record, access ends at once and the project is Sealed, with nothing disclosed about hidden projects (EX-27, EX-28). Given a Sealed project, then it reopens only by an explicit recovery acceptance on one of the two routes of BR-040 (EX-29). Given an Admin manager, then they can grant or raise an Owner's access but cannot reduce or revoke it (EX-30).
+  - AC (designation revision, SCR-022): Given a designation changes after it was displayed, an acceptance or decline against the old grant version is rejected with no mutation; the holder must refresh and decide on the current version (EX-63).
 - **FR-005** (MVP1·all) Permission is re-checked on every page, link, refresh, back, CLI and MCP call. A scope switch or revocation clears the old data.
   - AC: Given a grant is revoked, when the page is refreshed, then all data from that scope disappears and the user returns to P02.
 
@@ -191,6 +194,7 @@ Installing E-BRAIN's tools never gives E-BRAIN the agent's AI or chat history.
   - AC: E1-1, E1-2, E1-3, E1-4, E3-4 and the FB clock queries return exactly the specified values at their fixture clocks, including after a restart.
 - **FR-028** (MVP1·P10–P12) **Self-healing.** Transitive dependents of a replaced, retracted, disputed or forgotten claim become Needs review and are re-evaluated. The **outcome** is recorded: re-confirmed / closed or changed / still Needs review with a reason. Cycles terminate. Nothing is called "broken" without evidence.
   - AC: E1-7, E3-3 and FB S6 / W-1 pass. Wheel and cron are re-confirmed on surviving evidence, and the S4 echo is excluded. In a cycle A→B→A, each claim is evaluated once per change. From the moment the change commits until the outcome is recorded, no transitive dependent is returned as Accepted (EX-47).
+  - AC (disclosure, SCR-022): Pending dependency reevaluation has the same generic Needs review status and Reevaluation pending reason for visible and hidden triggering changes. No restricted metadata or triggering-event timestamp is returned; stale dependent knowledge is never Accepted current truth (EX-66).
 - **FR-029** (MVP1·P03·P09·P13) Automatic organization uses stored records only, with no hard-coded categories. Unclear items go to Unclassified.
   - Groups are computed deterministically.
   - Readable group names may be proposed by an intelligence job and are validated. Without a runtime, groups show neutral names (D-24).
@@ -282,7 +286,7 @@ Installing E-BRAIN's tools never gives E-BRAIN the agent's AI or chat history.
   - AC: Go back keeps the selection. A new account shows no placeholder dots.
 
 ## B2. Non-functional requirements
-- **NFR-001** Isolation: zero exposure outside grants across UI, CLI, MCP, links, counts, aliases, edges, errors, diffs, summaries, search and exports; the only exception is the deletion-request disclosure of BR-019. Parameterized tests on every endpoint and tool, plus E3-6 and RG-2.
+- **NFR-001** Isolation: zero exposure outside grants across UI, CLI, MCP, links, counts, aliases, edges, errors, diffs, summaries, search and exports, except the explicitly bounded deletion-request and reliability-status disclosures of BR-019. The reliability exception permits only the generic status/reason of an already-authorized memory and its narrow indirect transition-timing inference, never restricted metadata or triggering-event timestamps (BR-017, D-51). All other isolation requirements remain unchanged. Parameterized tests on every endpoint and tool, plus E3-6, EX-66 and RG-2.
 - **NFR-002** ≥ 15 concurrent users across ≥ 2 Orgs on the deployed free stack, 10-minute mixed load. No leak, no loss, ≤ 1% errors, p95 ≤ 2× NFR-003. Approved; **unverified until measured** [SPIKE-5].
 - **NFR-003** Warm, ≤ 5,000 claims per workspace: Ask/evidence p95 ≤ 3 s, navigation ≤ 2 s, P09 Level 1 ≤ 5 s, wake from sleep ≤ 60 s with a status. Approved; **unverified until measured**.
 - **NFR-004** INR 0 pilot hosting on the ADR-001 free tiers. No automatic paid upgrade.
@@ -341,8 +345,9 @@ Installing E-BRAIN's tools never gives E-BRAIN the agent's AI or chat history.
 - **BR-015** Upload date ≠ effective date. An unknown effective date stays blank.
 - **BR-016** Pending, Quarantined, Disputed and Needs review claims are never returned as Accepted.
 - **BR-017** Dependents are re-evaluated and the outcome is recorded. Only evidence-backed dependencies count. Every transitive dependent becomes Needs review in the same transaction as the change, so none is served as Accepted while re-evaluation is pending (SCR-019).
+  - **Approved public presentation (D-51, SCR-022 Option A):** an already-authorized memory shows only generic `Needs review` status and `Reevaluation pending` reason for pending dependency reevaluation, identically for visible and hidden triggers. The owner accepts narrow indirect timing inference from that reliability-status transition. No restricted project names, IDs, records, counts, edges, evidence, explanations or diffs, or triggering-event timestamps, are disclosed. Internal cause clocks/sequences are not returned as status metadata. There is no hidden-specific `Unavailable` marker. Existing memory content remains subject to its grants and is never served as Accepted current truth while stale. This is the sole reliability-status exception; it changes no other privacy or tenant-isolation requirement (EX-66).
 - **BR-018** Evidence traces to records. Summaries are labelled. Missing stays Missing. Opposing evidence is shown. Answer-time snapshots are kept.
-- **BR-019** Links never grant access. Restricted or forgotten content is never shown, not even blurred or as a count. Errors and removal results disclose no hidden project's existence, identity, counts or relationships (SCR-015). Invitations never reveal whether an identifier has an account (BR-050). One narrow disclosure is permitted: an Organization Owner receives verified deletion requests, and so learns that one exists (BR-052).
+- **BR-019** Links never grant access. Restricted or forgotten content is never shown, not even blurred or as a count. Errors and removal results disclose no hidden project's existence, identity, counts or relationships (SCR-015). Invitations never reveal whether an identifier has an account (BR-050). Two narrow disclosures are permitted: an Organization Owner receives verified deletion requests and so learns that one exists (BR-052); and a viewer may observe the generic reliability status/reason of an already-authorized memory and infer the narrow indirect transition timing under BR-017 (D-51, SCR-022). The latter exposes no restricted metadata or triggering-event timestamps, uses identical presentation for visible and hidden triggers, and grants no knowledge access.
 - **BR-020** Forget is irreversible. It blocks retrieval from confirmation onward and overrides every historical cutoff. Exported copies cannot be recalled, and the user is told so. Forgotten content never reappears automatically through sync, import, replay or restore; intentional reintroduction requires a separate, explicit, authorized decision (SCR-012). To enforce this, later versions of an excluded origin, excluded sessions, and incoming content matching keyed content or segment fingerprints are not stored; MVP 1 has no reintroduction path. Detection of paraphrased or transformed information is not guaranteed, and the Forget preview says so (SCR-017).
 - **BR-021** A Share needs its own confirmation on P14 and the authority in BR-041, re-checked at confirm against the previewed revision. It makes a sanitized copy with no live link.
 - **BR-022** Retraction ≠ deletion. The belief becomes Retracted and dependents are recomputed from surviving eligible evidence. Quarantined claims are never promoted, and the pre-retraction view is kept.
@@ -367,6 +372,7 @@ Installing E-BRAIN's tools never gives E-BRAIN the agent's AI or chat history.
   - **Route A, promotion:** a current member who already holds Read+Write on it is made Owner or Admin by an Owner, then accepts recovery. Their content access does not change.
   - **Route B, recovery designee:** an Owner or Admin holding a grant on it, flagged by a manager before the sealing and having explicitly accepted that designation, accepts recovery. If that grant is Read, it becomes Read+Write only when the manager's designation explicitly authorized that change **and** the designee separately accepts it while recovering; without both, recovery is refused. Nothing else is granted.
   - A designation by itself gives no access or authority. Recovery never creates a grant, never opens a project the person held no grant on, revives no connection and turns on no capture. Every designation, acceptance, decline, promotion, recovery attempt and recovery is audited. With neither route the project stays Sealed until retention deletion. There is no Owner self-grant.
+  - Designation acceptance and decline are bound to the existing grant version shown to its holder; stale decisions are rejected atomically. A changed authorization needs a fresh acceptance of its new version (SCR-022, EX-63).
 - **BR-041 Share authority (SCR-018).** Checked at preview and again at confirm, with a sanitized preview and explicit confirmation on P14:
   - Personal → Organization project: the Personal owner, holding Read+Write on the destination.
   - Organization project → Organization project (same or another Organization): an Owner or Admin of the source Organization holding Read+Write on both projects.
@@ -436,7 +442,7 @@ No assumptions remain open.
 - **Deferred by owner (SCR-007):** W-2 counterfactual trust simulation, until after 5 Dec.
 - **Non-gating:** the LLM baseline comparison, run if time permits.
 
-## B6. Decision log (all resolved 2 Dec 2026)
+## B6. Decision log (2–3 Dec 2026)
 | ID | Decision |
 |---|---|
 | D-01 | RG-1…8 approved. Both continuity directions are tested. Destructive tests on isolated data. |
@@ -511,6 +517,12 @@ No assumptions remain open.
 | D-49 | Invitations stop at shutdown; grant management among existing members continues; recovery write access needs authorization at designation and acceptance at recovery; self-demotion follows BR-003 and BR-004; lodged requests approved; BYOK credentials purged at shutdown; website export, viewing and Forget preserved. |
 | D-50 | Invitation acceptance verifies control of the identifier; bundles are untrusted and unverifiable import paths are rejected; no new signing infrastructure. |
 
+**Stage 1.6 close-out decision (3 Dec 2026, SCR-022):**
+
+| ID | Decision |
+|---|---|
+| D-51 | Final owner approval of SCR-022 Option A explicitly supersedes the earlier strict-zero-disclosure selection. BR-017/019 permit only generic Needs review / Reevaluation pending for already-authorized memory, identical for visible/hidden triggers, with accepted narrow indirect status-transition timing inference; restricted metadata and triggering-event timestamps remain prohibited, and stale dependents are never Accepted current truth. R2-02…R2-05 corrections and consolidation are also authorized. All 30 findings are resolved in specification; the foundation gate is PASS within the targeted scope. [Foundation audit](foundation-audit.md) is the sole active audit record; complete originals remain in Git history. |
+
 ## B7. Release gates (approved)
 All must pass in production by 5 Dec 08:00 IST with real evidence. Destructive steps run on isolated data.
 1. RG-1: CI deploy to production; rollback rehearsed; INR 0 spent.
@@ -537,7 +549,7 @@ All must pass in production by 5 Dec 08:00 IST with real evidence. Destructive s
   - Install and adoption: FR-006–009.
   - Agents and continuity: FR-011–016.
   - Web limits and fallback: FR-013–015.
-  - Multi-user and isolation: FR-001–005, BR-001–006, BR-037–041, BR-050, NFR-001 (EX-22…EX-32, EX-40, EX-43, EX-54, EX-60…EX-62).
+  - Multi-user and isolation: FR-001–005, BR-001–006, BR-017/019, BR-037–041, BR-050, NFR-001 (EX-22…EX-32, EX-40, EX-43, EX-54, EX-60…EX-66). EX-66 specifies the owner's bounded reliability-status exception; runtime privacy tests remain unrun.
   - Capture and organization: FR-021, FR-022, FR-029, FR-049, FR-054, BR-045–048 (EX-42, EX-45, EX-46, EX-50, EX-52).
   - Conflict, time, provenance, confidence, self-healing, replay: FR-024–028, FR-052, BR-009–017, BR-022, BR-030–032, BR-049 (EX-33, EX-34, EX-38, EX-47…EX-49, EX-51).
   - Evidence: FR-032–034, FR-045, BR-043 (EX-37).
@@ -548,9 +560,9 @@ All must pass in production by 5 Dec 08:00 IST with real evidence. Destructive s
   - P01 FR-001 · P02 FR-002/003/004 · P03 FR-035 · P04 FR-031.
   - P05 FR-023 · P06 FR-024/054 · P07 FR-036 · P08 FR-037.
   - P10–12 FR-039 · P13 FR-004 · P14 FR-038 · P09 FR-041–048.
-- **Original cases and EX-01…62:** full mapping in `acceptance-scenarios.md` §1 and §3.
+- **Original cases and EX-01…66:** full mapping in `acceptance-scenarios.md` §1 and §3.
 - **Risks:**
-  - About 3 days for 54 FRs. All are gated except FR-053. SCR-015…021 add work against the unchanged target of 5 Dec 08:00 IST.
+  - About 3 days for 54 FRs. All are gated except FR-053. SCR-015…022 add work against the unchanged target of 5 Dec 08:00 IST. Foundation PASS is specification-only; it does not certify release readiness or any unrun spike.
   - The D-09 rules must be written first.
   - All 6 spikes are unverified.
   - SCR-008/009 add scope on 3 Dec. FR-053 is non-gating so that it cannot block release.

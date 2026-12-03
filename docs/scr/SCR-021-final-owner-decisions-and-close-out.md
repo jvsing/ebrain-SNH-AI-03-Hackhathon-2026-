@@ -63,4 +63,4 @@ The correction set of SCR-015…020 is approved, subject to the following.
 - `docs/02-architecture.md`, `docs/03-data-model.md`, `docs/04-ux.md`, `docs/contracts/openapi.yaml`.
 - `docs/adr/ADR-001-stack.md`, `ADR-002-job-execution.md`, `ADR-003-tenancy-and-permissions.md`.
 - P01, P02, P08, P11, P13, P14; `docs/acceptance-scenarios.md` EX-29, EX-49, EX-52, EX-54, EX-56…EX-62.
-- `docs/stage-1.6-audit-resolution.md`; status lines of SCR-015…020.
+- `docs/foundation-audit.md` (canonical audit; original resolution matrix preserved in Git history); status lines of SCR-015…020.

@@ -59,6 +59,8 @@ Riya normal answer mein 14-day refund policy dekhti hai. “Show me the evidence
 
 **Snapshot visibility (SCR-017, BR-043):** Saved question aur summary sirf tab dikhte hain jab viewer saara contributing content abhi dekh sakta ho. Warna woh dono hide, hidden items omit, aur sirf ek generic "Unavailable" notice — hidden items ka count, role ya position kabhi nahi. Forget confirm hote hi affected content turant Ask aur evidence se band.
 
+**Pending dependency reevaluation (SCR-022 Option A, BR-017/019):** already-authorized memory ke liye sirf `Needs review` status aur `Reevaluation pending` reason; visible aur hidden triggering change ki presentation identical. Koi hidden-specific `Unavailable` reason, restricted names/IDs/records/counts/edges/evidence/explanation/diff ya triggering-event timestamp nahi. Sirf status transition se narrow indirect timing inference approved hai; stale dependent knowledge kabhi Accepted current truth nahi (EX-66). Snapshot unavailability ka alag rule upar unchanged hai.
+
 ## Common behavior (all pages)
 
 - Personal aur Organization ki knowledge separate hai. My Work organization ke andar personal work perspective hai, third account nahi.

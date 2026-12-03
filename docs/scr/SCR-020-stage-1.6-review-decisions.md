@@ -55,4 +55,4 @@ SCR-015 interpretations 2 and 3; SCR-016 decision 8 as implemented and interpret
 - SCR-015…019: review outcomes annotated.
 - `docs/adr/ADR-002-job-execution.md`, `ADR-003-tenancy-and-permissions.md`.
 - `docs/acceptance-scenarios.md`: §2, EX-27…EX-29, EX-32, EX-40, EX-52, EX-54…EX-56.
-- `docs/stage-1.6-audit-resolution.md`: final decisions and decision trace.
+- `docs/foundation-audit.md`: consolidated findings, final decisions and decision trace (original resolution matrix preserved in Git history).

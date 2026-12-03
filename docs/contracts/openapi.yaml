@@ -1,14 +1,16 @@
 openapi: 3.1.0
 info:
   title: E-BRAIN API
-  version: 1.1.0-s01-s02
+  version: 1.2.0-s01-s02
   summary: Contract-first API source of truth for E-BRAIN (slices S01 and S02 only).
   description: |
     **Status:** Accepted at Stage 1.5 (SCR-013, SCR-014); amended by the Stage 1.6 audit corrections and
-    decisions (SCR-015…SCR-021), owner approved 3 Dec 2026. Covers only S01 and S02.
+    decisions (SCR-015…SCR-022), owner decided 3 Dec 2026. Covers only S01 and S02.
     Later slices add their own deltas (playbook law 4). No endpoint is implemented. Every example uses
     synthetic data. Values marked `x-ebrain-provisional` are finalized in their slice specs before
     implementation (D-36).
+    The canonical foundation audit is `docs/foundation-audit.md`. All 30 findings are resolved in specification
+    through the final SCR-022 Option A approval (D-51); the foundation gate is PASS, with runtime verification pending.
 
     **Slices**
     - **S01: Identity and tenancy.** Retention notice, profile bootstrap after managed sign-in, the Personal
@@ -36,9 +38,13 @@ info:
     resource outside the caller's grants returns **404 `NOT_FOUND`**, identical to a resource that does not
     exist. **403 `FORBIDDEN`** is used only when the caller can already see the target and lacks the role or
     access for the action. No response — errors, lists, counts or examples — reveals the name, count,
-    existence or relationships of an ungranted workspace, project, member or record (BR-019, FR-033). The one
-    permitted disclosure, a verified deletion request shown to Organization Owners, belongs to a later slice
-    (BR-052).
+    existence or relationships of an ungranted workspace, project, member or record (BR-019, FR-033). The two
+    bounded exceptions belong to later slices: verified deletion requests shown to Organization Owners
+    (BR-052), and generic reliability status/reason for already-authorized memory (BR-017/019, SCR-022 Option A).
+    The latter is identically `Needs review` / `Reevaluation pending` for visible and hidden triggers, permits
+    only narrow indirect status-transition timing inference, and exposes no restricted metadata or triggering-event
+    timestamps, including via internal status-version clocks/sequences. Stale dependent knowledge is never Accepted
+    current truth. All other privacy and tenant-isolation requirements remain unchanged; S01/S02 adds no memory API.
 
     **Project visibility and management (BR-037…BR-040, SCR-013, SCR-015, SCR-020).**
     - Every surface lists only projects the caller holds a grant on, Owners and Admins included. Roles never
@@ -108,8 +114,9 @@ info:
     **Not in this contract.** MCP tool schemas map separately to the same services (ADR-001). Share, Forget,
     snapshot, upload, import, job, reprocessing, replay and BYOK operations belong to later slices. Forget
     on a sealed project, lodged Forget requests, their Owner approval and the restricted compliance process
-    (BR-051, BR-052) arrive with the Forget slice. The one permitted disclosure there is that an Organization
-    Owner receives verified deletion requests, with no project detail.
+    (BR-051, BR-052) arrive with the Forget slice. The permitted deletion-request disclosure there is that an
+    Organization Owner receives verified requests, with no project detail. The separate bounded reliability-status
+    exception arrives with the memory/retrieval slices (BR-017/019, SCR-022 Option A), not through an S01/S02 endpoint.
     Remote MCP transport is `[SPIKE-1]` unverified; the same-identity proof across web and CLI is
     `[SPIKE-2]` unverified.
   x-ebrain-provisional:
@@ -396,6 +403,8 @@ paths:
         Any bootstrapped user can create an Organization and becomes its only Owner (FR-002). The new
         Organization holds no Personal data and has no projects (BR-001).
         Requires `Idempotency-Key`, recorded atomically with the Organization (SCR-014).
+        An identical replay re-reads the original Organization through current membership. If the caller has
+        since left or been removed, return 404 `NOT_FOUND`; create nothing and never restore membership (SCR-022).
         After pilot end a new Organization is refused (409 `PILOT_ENDED`).
       x-ebrain-slice: S01
       x-ebrain-requirements: [FR-002, BR-001, BR-004, BR-028, BR-046, NFR-008]
@@ -425,6 +434,7 @@ paths:
               examples:
                 replay: { $ref: '#/components/examples/WorkspaceShopCoOwner' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/IdempotencyOrBootstrapConflict' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
         '429': { $ref: '#/components/responses/RateLimited' }
@@ -579,11 +589,15 @@ paths:
         manager's authorization that recovery may raise the grant to READ_WRITE); it changes no access and gives no authority while the
         project has managers. Declining removes the flag. Allowed before or after sealing, and after pilot
         shutdown. Every response is audited.
-        - A grant holder without a flag receives 403. A caller without a grant receives 404.
-        - Repeating the same decision returns 200 with no change.
+        - `expected_version` must match `Project.caller_grant_version`, read when the designation was shown.
+          Compare under the workspace lock; a mismatch returns 409 `REVISION_CONFLICT` without a mutation.
+          A delayed decision never accepts or clears a replacement designation (SCR-022).
+        - Acceptance without a current flag receives 403. A caller without a grant receives 404.
+        - A changed decision increments the grant version. Repeating the current decision with its current
+          version returns 200 with no change; declining an already absent flag is likewise a no-op.
       x-ebrain-slice: S01
       x-ebrain-requirements: [FR-004, BR-005, BR-028, BR-040]
-      x-ebrain-authorization: The holder of a flagged grant who is an Org Owner or Admin.
+      x-ebrain-authorization: The holder of their own grant who is an Org Owner or Admin; acceptance additionally requires a current designation flag.
       requestBody:
         required: true
         content:
@@ -602,7 +616,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/BootstrapRequired' }
+        '409': { $ref: '#/components/responses/RevisionOrBootstrapConflict' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
@@ -1539,6 +1553,14 @@ components:
           examples:
             notSealed: { $ref: '#/components/examples/ProblemProjectNotSealed' }
             bootstrap: { $ref: '#/components/examples/ProblemBootstrapRequired' }
+    RevisionOrBootstrapConflict:
+      description: The caller's grant version changed since display, or the profile is not bootstrapped. Nothing changed.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            stale: { $ref: '#/components/examples/ProblemRevisionConflict' }
+            bootstrap: { $ref: '#/components/examples/ProblemBootstrapRequired' }
     RevisionOrManagerConflict:
       description: |
         Stale `expected_version`, a create collided with an existing grant, the grant change would remove
@@ -1791,7 +1813,7 @@ components:
     # ── S01 · Projects ──
     Project:
       type: object
-      required: [project_id, workspace_id, name, caller_access, status, recovery_designation, recovery_grants_write, recovery_available]
+      required: [project_id, workspace_id, name, caller_access, caller_grant_version, status, recovery_designation, recovery_grants_write, recovery_available]
       additionalProperties: false
       properties:
         project_id: { $ref: '#/components/schemas/Uuid' }
@@ -1800,6 +1822,9 @@ components:
         caller_access:
           $ref: '#/components/schemas/Access'
           description: The caller's current grant on this project (READ_WRITE for the Personal owner).
+        caller_grant_version:
+          $ref: '#/components/schemas/Version'
+          description: Current version of the caller's own grant; required on designation acceptance or decline (SCR-022).
         status:
           type: string
           enum: [ACTIVE, SEALED]
@@ -2018,12 +2043,15 @@ components:
       description: Recovery-designee state of a grant (BR-040). It adds no access or authority.
     DesignationResponseRequest:
       type: object
-      required: [decision]
+      required: [decision, expected_version]
       additionalProperties: false
       properties:
         decision:
           type: string
           enum: [ACCEPT, DECLINE]
+        expected_version:
+          $ref: '#/components/schemas/Version'
+          description: The caller_grant_version displayed with the designation. A mismatch returns 409 REVISION_CONFLICT.
     RecoverProjectRequest:
       type: object
       required: [accept_recovery]
@@ -2335,6 +2363,7 @@ components:
             workspace_id: 3a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d
             name: Refunds
             caller_access: READ_WRITE
+            caller_grant_version: 3
             status: ACTIVE
             recovery_designation: NONE
             recovery_grants_write: false
@@ -2348,6 +2377,7 @@ components:
         workspace_id: 3a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d
         name: Refunds
         caller_access: READ_WRITE
+        caller_grant_version: 1
         status: ACTIVE
         recovery_designation: NONE
         recovery_grants_write: false
@@ -2359,6 +2389,7 @@ components:
         workspace_id: 3a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d
         name: Refunds
         caller_access: READ
+        caller_grant_version: 4
         status: ACTIVE
         recovery_designation: NONE
         recovery_grants_write: false
@@ -2628,6 +2659,7 @@ components:
           workspace_id: 3a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d
           name: Refunds
           caller_access: READ_WRITE
+          caller_grant_version: 3
           status: ACTIVE
           recovery_designation: NONE
           recovery_grants_write: false
@@ -2738,6 +2770,7 @@ components:
     DesignationAccept:
       value:
         decision: ACCEPT
+        expected_version: 1
     RecoverAccept:
       value:
         accept_recovery: true
@@ -2748,6 +2781,7 @@ components:
         workspace_id: 3a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d
         name: Refunds
         caller_access: READ
+        caller_grant_version: 2
         status: ACTIVE
         recovery_designation: ACCEPTED
         recovery_grants_write: false

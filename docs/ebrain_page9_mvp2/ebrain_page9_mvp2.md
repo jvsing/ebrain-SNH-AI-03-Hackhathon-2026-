@@ -229,7 +229,9 @@ Find kholte hi current selection ke hisaab se kuch useful suggestions milenge. R
 | Retracted | Galat maana gaya belief (jaise galat server ka log) — kabhi "pehle sach tha" nahi dikhega |
 | Pending | Process ho raha hai — accepted nahi dikhega; active runtime na ho toh "waiting for active runtime" |
 
-*SCR-006 applied 2 Dec 2026: Quarantined aur Retracted labels joda; Stale aur Needs review ek hi label hai, reason ke saath (dependency badli / evidence purana).*
+*SCR-006 applied 2 Dec 2026: Quarantined aur Retracted labels joda; Stale aur Needs review ek hi family hai. SCR-022 Option A: pending dependency reevaluation par exact generic `Needs review` status aur `Reevaluation pending` reason dikhta hai, visible aur hidden triggering changes ke liye identical; cause-specific reason nahi.*
+
+**SCR-022 privacy boundary (BR-017/019, EX-66):** sirf pehle se authorized memory ka reliability-status transition aur usse narrow indirect timing inference permitted hai. Restricted project names, IDs, records, counts, edges, evidence, explanations, diffs ya triggering-event timestamps/sequences Inspector, Find, graph/history, evidence ya export mein disclose nahi hote; internal status-version clocks bhi cause expose nahi karte. Stale dependent knowledge kabhi Accepted current truth nahi. Baaki grants aur tenant isolation unchanged; snapshot ka generic Unavailable rule apni jagah apply hota hai.
  
 **Merged ≠ deployed.** "Main branch mein merge" aur "production mein chal raha" alag baatein hain. Confidence na ho toh "Unknown", kabhi banaya hua number nahi.
  

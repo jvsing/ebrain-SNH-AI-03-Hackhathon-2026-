@@ -1,6 +1,6 @@
 # E-BRAIN — System Architecture (Stage 1.2)
 
-**Status:** Proposed high-level architecture with owner decisions D-17…D-32 (3 Dec 2026), amended by the Stage 1.6 corrections D-37…D-41 review decisions D-42…D-47 and final decisions D-48…D-50 (owner approved 3 Dec 2026). · **Inputs:** `00-brief.md`, `01-prd.md` (Rev 6), `adr/ADR-001-stack.md`, `acceptance-scenarios.md`, `ebrain-original-edge-cases.md`, SCR-001…021, page specs P01–P14.
+**Status:** Proposed high-level architecture with owner decisions through the final D-51 / SCR-022 Option A approval (3 Dec 2026). **All 30 audit findings are resolved in specification; foundation gate: PASS. Runtime behavior and all six spikes remain unverified.** See [canonical audit](foundation-audit.md). · **Inputs:** `00-brief.md`, `01-prd.md` (Rev 7), `adr/ADR-001-stack.md`, `acceptance-scenarios.md`, `ebrain-original-edge-cases.md`, SCR-001…022, page specs P01–P14.
 **Nature:** Every section here is a design proposal, **not** a verified implementation. Items marked `[SPIKE-n]` are unverified until that spike records evidence (PRD B8). `WARNING` marks a hard-to-reverse decision; each points to a proposed ADR (§10). There are no API contracts, no tables and no numeric thresholds here. They belong to `docs/contracts/openapi.yaml`, `03-data-model.md` and the memory-engine slice spec.
 
 ---
@@ -314,6 +314,7 @@ sequenceDiagram
   - Operations the user context cannot perform (pre-auth, credential lookup, invitations, membership and grant administration, sealed recovery and Forget, job discovery, cross-workspace share) use narrow audited database functions that clients cannot call; there is no general RLS bypass (`03-data-model.md` §4).
   - `WARNING` → ADR-003.
 - **Project management.** A project left without a manager by a membership removal or demotion, self included, is sealed and audited; nothing is granted or transferred automatically, and it reopens only by explicit recovery. Sealing never blocks Forget (BR-040, BR-051).
+- **Close-out corrections (SCR-022).** P02 exposes existing first-use creation operations without an active project; designation decisions compare the displayed grant version atomically. The final owner-approved reliability exception shows only `Needs review` / `Reevaluation pending` for already-authorized memory, identically for visible and hidden triggers. Narrow indirect status-transition timing inference is accepted; restricted project names, IDs, records, counts, edges, evidence, explanations, diffs and triggering-event timestamps are not disclosed. Internal cause clocks/sequences do not enter public status metadata. Stale dependents are never Accepted current truth; all other privacy/tenant isolation remains unchanged (BR-017/019, EX-66).
 - **Membership.** Owners and Admins invite by verified identifier; the invite path performs no account lookup, and membership starts only on acceptance with a fresh matching sign-in and the invitation code (BR-050).
 - **Deletion authority on sealed projects.** An Owner without a grant may approve a verified lodged request blind; with no grant holder, a restricted compliance process deletes a system-selected target. Neither gives knowledge access (BR-052).
 - **Imported bundles** are untrusted input; their declarations authorize and prove nothing (BR-041).
@@ -470,4 +471,4 @@ flowchart TB
 
 The per-workspace event log (D-21) is recorded in `03-data-model.md`.
 
-**Decision log:** PRD B6 (D-01…D-50); SCR-008, SCR-009, SCR-015…SCR-021.
+**Decision log:** PRD B6 (D-01…D-51); SCR-008, SCR-009, SCR-015…SCR-022. Audit history, evidence and current gate: [foundation-audit.md](foundation-audit.md).
