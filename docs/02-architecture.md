@@ -256,7 +256,7 @@ sequenceDiagram
   2. Otherwise the submitter's BYOI agents bound to the job's project.
   3. Otherwise `PENDING — waiting for active runtime — action required`.
 
-  Another member's runtime or key is never used (D-18). E-BRAIN never supplies a key, and its cloud runs **no** LLM or embedding inference.
+  Another member's runtime or key is never used (D-18). E-BRAIN never supplies a key and does **not** host or fund LLM or embedding inference. Backend requests to external providers using the user's own BYOK credentials are permitted (SCR-011).
 - **Capability negotiation.**
   - BYOK providers declare capabilities through the adapter interface (Anthropic, OpenAI, OpenAI-compatible; D-26). A probe confirms them before assignment.
   - BYOI agents advertise what their skill supports when they claim a job.
@@ -266,7 +266,8 @@ sequenceDiagram
 - **Job execution boundary.**
   - A claim grants one time-bounded lease to exactly one claimant.
   - The claimant returns a structured proposal. The backend validates it, resolves it deterministically and commits it in one transaction.
-  - Lease expiry, revoke, key deletion or forget → the job returns to `PENDING` with no partial commit, and any late result is discarded (EX-03, EX-06, EX-17).
+  - Lease expiry, revoke or key deletion → no partial commit; the job returns to `PENDING` while it is still eligible for retry, otherwise `FAILED`. Any late result is discarded (EX-03, EX-06, EX-17; SCR-011).
+  - Forgotten input → the job terminates permanently as `FAILED` / `INPUT_FORGOTTEN`. It is never re-queued, and the error record holds no sensitive content (SCR-011).
 - **BYOK worker (D-28).**
   - A loop inside the API process drains BYOK-eligible jobs. A submission wakes the service.
   - The startup sweep reclaims expired leases.
@@ -389,7 +390,7 @@ flowchart TB
 
 | Failure | Handling |
 |---|---|
-| Agent disconnects mid-job | The lease expires → PENDING, no partial commit (EX-03). |
+| Agent disconnects mid-job | The lease expires → PENDING if still eligible for retry, otherwise FAILED; no partial commit (EX-03, SCR-011). |
 | Interrupted processing / restart | Atomic commits. The startup sweep reclaims leases. A restart never shows COMPLETED without a commit (FR-030). |
 | Duplicate submissions / retries | Idempotency keys on submit, batch, sync and complete. Content hashes for sessions (EX-02, EX-11, NFR-008). |
 | Concurrent jobs / claim race | Single-winner atomic claim (EX-04). Per-workspace event ordering serializes commits. |
@@ -432,7 +433,7 @@ flowchart TB
 - The local model's footprint.
 - 15-user load.
 
-**Proposed ADRs (hard to reverse, to be written before the slices depend on them):**
+**ADRs for hard-to-reverse decisions (accepted 3 Dec 2026):**
 - **ADR-002:** intelligence execution, job lease model and the in-process worker.
 - **ADR-003:** tenancy, the mandatory authorization layer + RLS, and the credential model.
 - **ADR-004:** retrieval and user-owned embeddings (pgvector, workspace embedding profile).

@@ -65,7 +65,8 @@ Installing E-BRAIN's tools never gives E-BRAIN the agent's AI or chat history.
   - `RUNNING` (exactly one claimant)
   - `COMPLETED` (validated and committed)
   - `FAILED` (safe reason)
-  - If the claimant is lost, the job returns to `PENDING` with no partial commit.
+  - If the claimant is lost, nothing partial is committed. The job returns to `PENDING` while it is still eligible for retry; otherwise it becomes `FAILED` (SCR-011).
+  - If the job's input is forgotten, the job terminates permanently as `FAILED` with reason `INPUT_FORGOTTEN`. It is never re-queued, and the error record holds no sensitive content (SCR-011).
 - **Claim statuses:**
   - Accepted.
   - Proposal.
@@ -276,7 +277,7 @@ Installing E-BRAIN's tools never gives E-BRAIN the agent's AI or chat history.
 - **NFR-010** Structured logs with request IDs (no PII or secrets), error tracking, uptime checks.
 - **NFR-011** Keyboard, labels and contrast. P09 status is shown by text or shape, not color alone.
 - **NFR-012** Zero → connected + attached in ≤ 10 minutes (target, unverified).
-- **NFR-013** BYOK token, time and request caps, plus bounded job leases and capped attempts, all enforced server-side. Local embedding batches are bounded.
+- **NFR-013** BYOK token, time and request caps, plus bounded job leases and capped attempts, all enforced server-side. Local and BYOK embedding workloads are bounded; exact limits are set in the retrieval slice spec (SCR-011).
 - **NFR-014** Untrusted input is data, never instructions (E2-7).
 - **NFR-015** CLI on Windows 11, macOS and Linux with Python 3.12 (A-015). The local embedding runtime is an optional install extra; the base CLI works without it [SPIKE-6].
 - **NFR-016** MVP 1 + MVP 2 in production via CI by **5 Dec 2026 08:00 IST**, with staging smoke and one rehearsed rollback.
@@ -321,7 +322,7 @@ Installing E-BRAIN's tools never gives E-BRAIN the agent's AI or chat history.
 - **BR-023** Historical views are read-only.
 - **BR-024** Sessions and evidence are never edited in place.
 - **BR-025** Organization groups knowledge but never invents it. Unclear items go to Unclassified. Pinned groups stay.
-- **BR-026** No platform LLM and no cloud-side embedding inference. No reuse of agent tokens. No silent model switch. The execution order is fixed and recorded: BYOK, then BYOI, then PENDING (SCR-008).
+- **BR-026** No platform LLM and no cloud-side embedding inference: E-BRAIN does not host or fund LLM or embedding inference. Backend requests to external providers using the user's own BYOK credentials are permitted (SCR-011). No reuse of agent tokens. No silent model switch. The execution order is fixed and recorded: BYOK, then BYOI, then PENDING (SCR-008).
 - **BR-027** Data-changing actions from Find, Inspector or links need user confirmation. Agent writes need capture consent.
 - **BR-028** Refresh, retry, back and reopen never repeat a write.
 - **BR-029** A credential is bound to one user and an explicit scope.
@@ -366,7 +367,7 @@ No assumptions remain open.
   - A platform LLM key.
   - SSO, SAML and SCIM; email invites.
   - Mobile apps.
-  - "Pick winner"; manual job retry or cancel.
+  - "Pick winner"; manual processing-job retry or cancel. (Page/API request Retry per FR-040 is in scope and never repeats a write; SCR-011.)
   - Recall of exported copies and forensic deletion guarantees.
   - Per-record audiences (FB S5 uses a restricted project).
   - A replay admin UI.
