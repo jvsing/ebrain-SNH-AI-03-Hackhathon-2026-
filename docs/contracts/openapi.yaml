@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: E-BRAIN API
-  version: 1.2.0-s01-s02
+  version: 1.2.1-s01-s02
   summary: Contract-first API source of truth for E-BRAIN (slices S01 and S02 only).
   description: |
     **Status:** Accepted at Stage 1.5 (SCR-013, SCR-014); amended by the Stage 1.6 audit corrections and
@@ -26,7 +26,12 @@ info:
     **Authentication is not authorization (ADR-003, D-31).**
     - Supabase Auth performs sign-in (GitHub OAuth primary, Google OAuth fallback; FR-001). The website
       sends the verified Supabase access token as `Authorization: Bearer` (scheme `userSession`). The backend
-      verifies issuer, audience, expiry and signature on every call. Supabase never decides E-BRAIN access.
+      verifies issuer, audience, expiry and signature on every call, **and** confirms with the auth server that
+      the session is still active, since a signed-out token still verifies (SCR-023). Signed-out, revoked,
+      removed or disabled accounts, and sessions not created by GitHub or Google OAuth, get 401
+      `UNAUTHENTICATED`. If liveness cannot be confirmed the call fails with 500 and reads and writes nothing.
+      Sign-in itself is PKCE with browser-bound, single-use state and verifier and happens outside this API.
+      Supabase never decides E-BRAIN access.
     - E-BRAIN issues per-connection credentials to the CLI (scheme `connectionCredential`). Each is bound to
       one user, one workspace and exactly one project (BR-029, SCR-012), expires, and is independently
       revocable. Only its hash is stored; the plaintext is returned exactly once.
@@ -277,8 +282,8 @@ paths:
       operationId: listMyInvitations
       summary: List invitations addressed to the signed-in user
       description: |
-        P02. The backend hashes the caller's **own** verified identities (GitHub login, provider-verified
-        email) as reported at their current sign-in and returns the pending, unexpired invitations that match. Matching is internal; nothing here
+        P02. The backend asks the auth server for the caller's **own** identities with the caller's token
+        (SCR-023), hashes the verified ones (GitHub login, provider-verified email) and returns the pending, unexpired invitations that match. Matching is internal; nothing here
         is visible to an inviter. Invitations from a workspace the caller already belongs to, declined ones
         and ones voided by a removal are not returned.
       x-ebrain-slice: S01
@@ -308,7 +313,8 @@ paths:
         Explicit acceptance creates the membership with the invited role and **no project access** (BR-005).
         The P02 confirmation says the inviting Organization will see that the caller joined. Acceptance
         verifies control of the invited identifier: the caller's sign-in must be recent (otherwise 409
-        `FRESH_SIGN_IN_REQUIRED`), its provider-verified identity must match, and the body must carry the
+        `FRESH_SIGN_IN_REQUIRED`), the provider-verified identity used at that sign-in must match (if it cannot
+        be singled out, also `FRESH_SIGN_IN_REQUIRED`; SCR-023), and the body must carry the
         acceptance code the inviter passed on. A matching username or email without the code is not enough.
         The sender's authority is re-checked. Repeating a successful acceptance returns 200 with the workspace.
         - Not addressed to the caller, wrong code, expired, cancelled, voided or unknown → 404, all identical;
@@ -1385,7 +1391,8 @@ components:
       bearerFormat: JWT
       description: |
         Supabase Auth access token for a GitHub- or Google-authenticated user (FR-001). The backend verifies
-        signature, issuer, audience and expiry on every call. Authentication only: E-BRAIN authorization is
+        signature, issuer, audience and expiry on every call and confirms the session is still active with the
+        auth server (SCR-023). Authentication only: E-BRAIN authorization is
         decided separately from memberships and grants (ADR-003).
     connectionCredential:
       type: http

@@ -17,7 +17,7 @@ Date: 2026-12-03 | Records: D-02/D-11, D-03/D-12, D-18, D-19, D-20, D-31, D-32 |
 - "My Work" is a filtered Org view, not a workspace (BR-002, FR-003). Same-named entities in different workspaces are never merged.
 
 **Authentication vs authorization**
-- Web: Supabase-verified tokens (issuer, audience, expiry). GitHub OAuth primary, Google fallback; verification never disabled (D-02/D-11, FR-001).
+- Web: Supabase-verified tokens (issuer, audience, expiry). GitHub OAuth primary, Google fallback; verification never disabled (D-02/D-11, FR-001). **[AMENDED → SCR-023]** The session must also be confirmed live, and sign-in is browser-bound PKCE.
 - CLI/MCP: E-BRAIN-issued per-connection credentials.
 - Authorization is decided on every call from current memberships, roles and project grants (FR-005).
 
@@ -77,7 +77,7 @@ Date: 2026-12-03 | Records: D-02/D-11, D-03/D-12, D-18, D-19, D-20, D-31, D-32 |
 - Resolved: the `02-architecture.md` §3H Forget actor is now aligned with BR-003 (SCR-010). Org Forget requires an Owner with explicit project authorization; an Admin may Retract but not Forget.
 
 ## Amendments — Stage 1.6 (SCR-015…SCR-021; owner approved 3 Dec 2026)
-- **Privileged paths.** Besides the user path, an engine role and a maintenance role, a fixed set of narrow `SECURITY DEFINER` functions handles pre-auth, credential lookup, invitations and matching a user's own identities, membership and grant administration, sealed recovery and Forget, job discovery and cross-workspace share. Dedicated non-login owner roles without `BYPASSRLS`; no client can execute them; every call is audited. There is no general RLS bypass. The matrix and control-table policies are in `03-data-model.md` §4. Behaviour on Supabase is `[SPIKE-2/5] unverified`.
+- **Privileged paths.** Besides the user path, an engine role and a maintenance role, a fixed set of narrow `SECURITY DEFINER` functions handles pre-auth, credential lookup, invitations (matching on hashes supplied by the identity module; **[AMENDED → SCR-023]** no function reads the auth schema), membership and grant administration, sealed recovery and Forget, job discovery and cross-workspace share. Dedicated non-login owner roles without `BYPASSRLS`; no client can execute them; every call is audited. There is no general RLS bypass. The matrix and control-table policies are in `03-data-model.md` §4. Behaviour on Supabase is `[SPIKE-2/5] unverified`.
 - **Sealed projects.** Membership removal or demotion, self included, is never blocked by project management; a project left without a manager is sealed, audited immutably and reopened only by explicit recovery (BR-038 exception, BR-040). Forget is not blocked (BR-051).
 - **Credential lifecycle.** Grant removal, member removal and sealing permanently revoke the affected credentials; a downgrade to Read turns capture consent off (BR-006).
 - **Sharing** follows BR-041; Organization → Personal is not permitted in MVP.
@@ -87,6 +87,12 @@ Date: 2026-12-03 | Records: D-02/D-11, D-03/D-12, D-18, D-19, D-20, D-31, D-32 |
 - **Restore fails closed** (BR-044): access reductions are mirrored with the forget ledger; restored credentials and BYOK keys are invalidated; data stays unavailable if current state cannot be established.
 
 **Close-out — final SCR-022 Option A, D-51 (3 Dec 2026).** The owner's explicit approval supersedes the earlier strict-zero-disclosure choice. Already-authorized memory pending dependency reevaluation has only generic `Needs review` status and `Reevaluation pending` reason, identically for visible/hidden triggers. Narrow indirect reliability-status transition timing inference is accepted; restricted project names, IDs, records, counts, edges, evidence, explanations, diffs and triggering-event timestamps remain prohibited. Internal cause clocks/sequences remain private. Stale dependents are never Accepted current truth; all other isolation remains enforced. Designation responses are bound to the displayed grant version and checked atomically. Admin/Member grant holders may lodge verified sealed-project Forget requests but cannot approve them; lodging deletes nothing. No knowledge access is granted. The [canonical foundation audit](../foundation-audit.md) records all 30 findings resolved and specification PASS; no runtime verification is claimed.
+
+## Amendment — SCR-023 (3 Dec 2026; D-52…D-54)
+- **Identity lookup.** The backend obtains the caller's own identities from the auth server with the caller's token. No database privilege on the auth schema.
+- **Sessions.** Signature, issuer, audience and expiry are necessary, not sufficient: the auth server must confirm the session, disabled accounts are refused, and an unconfirmable session is refused.
+- **Sign-in.** PKCE with browser-bound, single-use state and verifier; GitHub or Google OAuth only.
+- Trade-off: every web call depends on the auth server. Open: handling of accounts carrying an unverified identity, and CLI credentials after an out-of-band account action (SCR-023 Q1, Q2).
 
 ## Why
 Two independent barriers: the scoped layer prevents leaks by construction, and RLS catches a missed filter. Deriving scope from the verified principal blocks IDOR via client-supplied IDs. A ledger kept outside the backups is the only way a restore cannot resurrect forgotten content.

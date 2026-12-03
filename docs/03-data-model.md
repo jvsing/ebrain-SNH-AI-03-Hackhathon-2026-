@@ -1,6 +1,6 @@
 # E-BRAIN — Data Model (Stage 1.3)
 
-**Status:** Accepted foundation model, amended through the owner's final SCR-022 Option A approval (3 Dec 2026). All 30 audit findings are resolved in specification; the bounded reliability-status presentation below preserves all other isolation requirements. **Foundation gate: PASS in specification; runtime verification pending.** See [canonical audit](foundation-audit.md). · **Date:** 3 Dec 2026 · **Inputs:** `00-brief.md`, `01-prd.md` (Rev 7), `02-architecture.md`, ADR-001…004, `acceptance-scenarios.md`, `ebrain-original-edge-cases.md`, SCR-001…022.
+**Status:** Accepted foundation model, amended through the owner's final SCR-022 Option A approval (3 Dec 2026). All 30 audit findings are resolved in specification; the bounded reliability-status presentation below preserves all other isolation requirements. **Foundation gate: PASS in specification; runtime verification pending.** Amended by SCR-023 (identity lookup). See [canonical audit](foundation-audit.md). · **Date:** 3 Dec 2026 · **Inputs:** `00-brief.md`, `01-prd.md` (Rev 7), `02-architecture.md`, ADR-001…004, `acceptance-scenarios.md`, `ebrain-original-edge-cases.md`, SCR-001…023.
 **Nature:** Logical model for PostgreSQL on Supabase. No migrations, ORM models or API contracts (those come in contract PRs and `docs/contracts/openapi.yaml`). Confidence rules, decay, trust values, lease lengths, attempt caps and token caps live in the memory-engine and retrieval slice specs (D-09, ADR-002, ADR-004). `[SPIKE-n]` = unverified until that spike records evidence.
 
 **Conventions.** All IDs are UUIDs. Every tenant table carries `workspace_id`; every content table also carries `project_id`. Timestamps are `timestamptz` in UTC. Intervals are `tstzrange` `[start, end)`. Enumerations are text with CHECK constraints. Tables live in a dedicated `ebrain` schema that the Supabase Data API does not expose; `anon` and `authenticated` get no grants (TB-4, NFR-005). Every reference between tenant rows is a **composite foreign key** that carries the tenant columns (§3), so a cross-tenant or cross-project reference cannot be created by accident.
@@ -177,7 +177,7 @@ erDiagram
 | Create Organization | P | bootstrapped user; idempotency key | `workspace`, `membership`, `idempotency_record` | workspace |
 | Create project with creator grant | P | Owner/Admin or Personal owner | `project`, `project_grant`, `idempotency_record` | project |
 | Create, list, cancel invitations | P | Owner, or Admin for Member invitations; rate limits and pending caps | `invitation` of that workspace. **No read of any user or auth table** | the inviter's view: hint, role, status, times; identical for every identifier |
-| List, accept, decline my invitations | P | signed-in bootstrapped user | reads only the caller's own verified identities in the auth schema, computes their keyed hashes and matches; accept needs a fresh sign-in, a matching identity and the acceptance code, re-checks the sender's authority, then inserts `membership` with no grant | own pending invitations; the workspace on accept |
+| List, accept, decline my invitations | P | signed-in bootstrapped user | the identity module obtains the caller's own verified identities from the auth server with the caller's token and computes their keyed hashes; the function receives only hashes, reads no auth-schema table, and matches (SCR-023); accept needs a fresh sign-in, a match on the identity used at that sign-in and the acceptance code, re-checks the sender's authority, then inserts `membership` with no grant | own pending invitations; the workspace on accept |
 | Change role; remove member (self included) | P | BR-003, BR-004, expected version | `membership`; **all** of the target's grants and connections in that workspace, including projects hidden from the caller; `project.sealed_at`; connections of sealed projects; invitations sent by or voided for the target | the target member, or nothing |
 | Set or revoke a grant, or a designation flag with its write authorization | P | caller manages that project (BR-037); project not sealed; BR-038 | that project's grants; the target's connections there | the grant |
 | Accept or decline a recovery designation | P | caller's own Owner/Admin grant (flag required for acceptance); expected grant version under the workspace lock | `recovery_accepted_at` or the flag; increment `version` when changed; stale decisions mutate nothing; current-version decline of an absent flag is a no-op | the project and caller's current grant version |
@@ -236,7 +236,7 @@ erDiagram
       Acceptance or decline carries the version of the holder's grant that was displayed. The privileged path compares it under the workspace lock, rejects a mismatch atomically and increments the grant version only on a changed decision (SCR-022, EX-63). Repeating the current decision with the current version is a no-op.
   5. Recovery clears `sealed_at` in one audited transaction. Revoked connections stay revoked and consent stays off.
   6. With neither route the project stays sealed until retention deletion.
-- `[SPIKE-2/5]` RLS with `SET LOCAL` under the Supabase connection pooler, forced RLS with `SECURITY DEFINER` owner roles, and the read of a user's own identities in the auth schema are unverified.
+- `[SPIKE-2/5]` RLS with `SET LOCAL` under the Supabase connection pooler, forced RLS with `SECURITY DEFINER` owner roles are unverified. No function or role holds a privilege on the auth schema for identity matching (SCR-023); hosted identity lookup through the auth server is `[SPIKE-2]` unverified.
 
 ## 5. Evidence, provenance, entities and time
 
@@ -438,6 +438,7 @@ Drill on isolated data only (BR-035). Backup capability, mirror durability, how 
 | FR-050 · BR-033 | RETENTION operation, ledger mirror, restore order |
 | W-2 · FB baseline | Deferred / non-gating (SCR-007): no tables |
 | EX-22…EX-30 | `project.sealed_at`, recovery designation and acceptance columns, immutable audit, privileged membership, grant and recovery functions (§3, §4) |
+| EX-67…EX-71 | identity and session checks live in the identity module and auth provider; no new table or auth-schema privilege (§4, SCR-023) |
 | EX-31 · EX-32 · EX-54 | execution-context matrix, control-table policies, `invitation` and its two privileged paths (§3, §4) |
 | EX-33 · EX-34 | submission metadata, `retraction_note`, `inference_record` and inputs, record events (§5, §6) |
 | EX-35 · EX-36 · EX-38 | layered fingerprints, atomic block, PURGE job, completion rule, identity seeds (§6, §11) |
@@ -475,7 +476,7 @@ Drill on isolated data only (BR-035). Backup capability, mirror durability, how 
 **Unverified (pending spikes).**
 - Vault on Supabase Free `[SPIKE-3/5]`.
 - Ledger mirror store, free-tier backup retention, restore completeness proof and auth-account deletion `[SPIKE-5]`.
-- RLS with `SET LOCAL` under the pooler, privileged functions under forced RLS, reading a user's own current identities on a fresh sign-in, and disabling auth sign-up at shutdown `[SPIKE-2/5]`.
+- RLS with `SET LOCAL` under the pooler, privileged functions under forced RLS, obtaining a user's own current identities from the auth server on a fresh sign-in (SCR-023), and disabling auth sign-up at shutdown `[SPIKE-2/5]`.
 - Vault secret deletion and session-key invalidation at shutdown `[SPIKE-3]`.
 - The privileged maintenance deletion path for sealed projects `[SPIKE-5]`.
 - Outbound endpoint protections on the deployed stack `[SPIKE-3]`.

@@ -1,6 +1,6 @@
 # E-BRAIN — System Architecture (Stage 1.2)
 
-**Status:** Proposed high-level architecture with owner decisions through the final D-51 / SCR-022 Option A approval (3 Dec 2026). **All 30 audit findings are resolved in specification; foundation gate: PASS. Runtime behavior and all six spikes remain unverified.** See [canonical audit](foundation-audit.md). · **Inputs:** `00-brief.md`, `01-prd.md` (Rev 7), `adr/ADR-001-stack.md`, `acceptance-scenarios.md`, `ebrain-original-edge-cases.md`, SCR-001…022, page specs P01–P14.
+**Status:** Proposed high-level architecture with owner decisions through the final D-51 / SCR-022 Option A approval (3 Dec 2026). **All 30 audit findings are resolved in specification; foundation gate: PASS. Runtime behavior and all six spikes remain unverified.** Amended by SCR-023 (identity lookup, browser-bound sign-in, live sessions); SPIKE-2 is open. See [canonical audit](foundation-audit.md). · **Inputs:** `00-brief.md`, `01-prd.md` (Rev 7), `adr/ADR-001-stack.md`, `acceptance-scenarios.md`, `ebrain-original-edge-cases.md`, SCR-001…023, page specs P01–P14.
 **Nature:** Every section here is a design proposal, **not** a verified implementation. Items marked `[SPIKE-n]` are unverified until that spike records evidence (PRD B8). `WARNING` marks a hard-to-reverse decision; each points to a proposed ADR (§10). There are no API contracts, no tables and no numeric thresholds here. They belong to `docs/contracts/openapi.yaml`, `03-data-model.md` and the memory-engine slice spec.
 
 ---
@@ -81,7 +81,7 @@ E-BRAIN is a **modular monolith**: one FastAPI deployable with internal modules.
 | 2 | **FastAPI backend** | Hosts every application service; validates input; rate limits; request IDs. | Sole authority (ADR-001). |
 | 3 | **MCP server + local bridge** | Scoped tools: get context, get evidence, submit, claim/complete job. The **stdio bridge** inside the CLI is built first (D-19). The remote Streamable HTTP MCP endpoint is mounted in the API and promoted only if SPIKE-1 passes. | Both call the same services and use per-connection credentials. No unauthenticated remote MCP. |
 | 4 | **CLI + agent skills** | Install, device-code login (D-20), repo attach, import/export, sync, capture hooks, in-session extraction skill (D-17), optional local embedder. | Runs at TB-1. Holds only its own credential. |
-| 5 | **Identity and authorization** | Verifies Supabase tokens and E-BRAIN connection credentials. Resolves user → workspace → project grant → role. Owns the **mandatory scoped data-access layer** (D-31). | Every data path passes through it. |
+| 5 | **Identity and authorization** | Verifies Supabase tokens, confirms the web session is live and obtains the caller's own identities from the auth server (SCR-023), and verifies E-BRAIN connection credentials. Resolves user → workspace → project grant → role. Owns the **mandatory scoped data-access layer** (D-31). | Every data path passes through it. |
 | 6 | **Import/export + sync** | Preview, consent, secret filter, manifest, ≤ 20 MB batches, idempotent incremental sync, portable bundles (FR-007–009). | Never reads source-code bodies; never expands scope. |
 | 7 | **Session and evidence management** | Stores sessions and source evidence (append-only, never edited); assigns record IDs; tracks checkpoints and lineage. | Removal only via Forget or retention. |
 | 8 | **LangGraph memory intelligence engine** | Orchestrates the extraction → validation → resolution → commit workflow. Calls the executor for inference steps only. | Agent output is untrusted until validated. |
@@ -107,11 +107,12 @@ sequenceDiagram
   participant B as Backend
   participant C as CLI
   U->>W: Open site, see retention notice
-  W->>A: GitHub OAuth (Google fallback)
-  A-->>W: Verified session token (managed-auth metadata only)
+  W->>A: GitHub OAuth (Google fallback), PKCE bound to this browser, single use
+  A-->>W: Session token (managed-auth metadata only)
   U->>W: Acknowledge current notice version
   W->>B: Bootstrap with token and acknowledged version
-  B->>B: Verify issuer, audience, expiry. Create profile and Personal workspace once
+  B->>A: Confirm live session and get own identities (user token)
+  B->>B: Verify signature, issuer, audience, expiry. Create profile and Personal workspace once
   U->>C: ebrain login
   C->>U: Show notice, ask acknowledgment
   C->>B: Request device code with acknowledged version
@@ -304,6 +305,8 @@ sequenceDiagram
   - "My Work" is a filtered Org view.
 - **Authentication vs authorization.**
   - Authentication proves identity: Supabase-verified tokens for the web, and E-BRAIN-issued per-connection credentials for the CLI and MCP.
+  - A web token must also belong to a session the auth server confirms as active, checked on every request; if that cannot be confirmed the request is refused. This adds an auth-server dependency and latency to each web call (SCR-023, EX-68).
+  - Web sign-in is PKCE with browser-bound, single-use state and verifier; only GitHub or Google OAuth sessions are accepted (SCR-023, EX-67, EX-69).
   - Authorization is decided on every call from current memberships, roles and project grants (BR-003 matrix). Role titles alone grant no knowledge access (BR-005).
 - **Enforcement (D-31).**
   - All data access goes through one scoped data-access layer. It derives workspace and project from the verified principal and grant records.
@@ -448,7 +451,7 @@ flowchart TB
 | Spike | Architectural impact | Proposed approach | Fallback | Evidence required |
 |---|---|---|---|---|
 | SPIKE-1 MCP and connectors | Agent transport, web connectors | Stdio bridge first; remote MCP + Supabase OAuth 2.1 (beta) | Bridge only; context pack + import | Real C-1/C-2/C-3 round trips; expiry/revoke; connector eligibility per plan |
-| SPIKE-2 Identity | Same user across web, CLI and MCP | GitHub OAuth primary, Google fallback; device code | Google only | Both providers; CLI maps to the same user; token checks |
+| SPIKE-2 Identity | Same user across web, CLI and MCP | GitHub OAuth primary, Google fallback; device code | Google only | Both providers; CLI maps to the same user; token and live-session checks; copied callback refused (SCR-023) |
 | SPIKE-3 Execution | Executor, leases, BYOK | Pull-claim by the submitter's agents; Vault-stored BYOK worker in the API | Session-only BYOK (owner decision); honest PENDING | One race winner; lease return; no cross-user claim; Vault on Free; 3 adapter probes; latency |
 | SPIKE-4 3D component | P09 feasibility | Streamlit custom component over the authorized payload | Simplified 3D cluster view (owner approval) | Click, zoom and deep link with ≥ 5,000 records summarized |
 | SPIKE-5 Free stack | Hosting, backup, ledger mirror | Render, Streamlit and Supabase Free; ledger mirror store | Document limits; paid only with approval | Deploy, rollback, 15-user load, backup/restore drill re-applying the ledger |
@@ -471,4 +474,4 @@ flowchart TB
 
 The per-workspace event log (D-21) is recorded in `03-data-model.md`.
 
-**Decision log:** PRD B6 (D-01…D-51); SCR-008, SCR-009, SCR-015…SCR-022. Audit history, evidence and current gate: [foundation-audit.md](foundation-audit.md).
+**Decision log:** PRD B6 (D-01…D-54); SCR-008, SCR-009, SCR-015…SCR-023. Audit history, evidence and current gate: [foundation-audit.md](foundation-audit.md).
