@@ -28,12 +28,12 @@ def test_checked_in_contract_is_current_and_valid():
     validate(yaml.safe_load((ROOT / "docs/contracts/openapi-mvp.yaml").read_text(encoding="utf-8")))
 
 
-def test_every_operation_but_health_readiness_and_notice_requires_a_session():
+def test_every_operation_but_health_readiness_notice_and_client_config_requires_a_session():
     document = contract_app().openapi()
     open_operations = {
         op["operationId"] for item in document["paths"].values() for op in item.values() if not op.get("security")
     }
-    assert open_operations == {"getHealth", "getReadiness", "getNotice"}
+    assert open_operations == {"getHealth", "getReadiness", "getNotice", "getClientConfig"}
 
 
 def test_no_operation_accepts_a_client_chosen_workspace_or_owner():

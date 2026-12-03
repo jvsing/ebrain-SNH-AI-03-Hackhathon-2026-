@@ -2,8 +2,9 @@
 
 `scripts/export_contract.py` renders it to docs/contracts/openapi-mvp.yaml, the reviewed artifact; CI
 fails if the two differ. This module is never mounted in the running service: slices implement the
-operations. Every operation except health and notice needs a live, eligible web or agent session
-(D-54, D-59, D-62), and acts only on the caller's own Personal workspace (D-60).
+operations. Every operation except health, readiness, notice and client configuration needs a live,
+eligible web or agent session (D-54, D-59, D-62), and acts only on the caller's own Personal workspace
+(D-60).
 """
 
 from datetime import datetime
@@ -66,6 +67,18 @@ def get_readiness() -> v.Readiness:
 
 @public.get("/v1/notice", operation_id="getNotice", response_model=v.NoticeView, responses=PUBLIC, tags=["system"])
 def get_notice() -> v.NoticeView:
+    _stub()
+
+
+@public.get(
+    "/v1/client-config",
+    operation_id="getClientConfig",
+    response_model=v.ClientConfig,
+    responses=PUBLIC | _errors(503),
+    tags=["system"],
+)
+def get_client_config() -> v.ClientConfig:
+    """Public values the command-line tool needs to start its own sign-in (D-62). Never a secret."""
     _stub()
 
 
