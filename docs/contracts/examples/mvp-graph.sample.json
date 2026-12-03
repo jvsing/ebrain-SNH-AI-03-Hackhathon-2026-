@@ -1,0 +1,46 @@
+{
+  "revision": 4,
+  "generated_at": "2026-12-03T12:00:00Z",
+  "synthetic": true,
+  "truncated": false,
+  "clusters": [
+    {"id": "project:payments-demo", "label": "payments-demo", "basis": "PROJECT", "size": 6}
+  ],
+  "nodes": [
+    {"id": "subject:server-a", "kind": "SUBJECT", "label": "Server A", "cluster_id": "project:payments-demo"},
+    {
+      "id": "memory:00000000-0000-0000-0000-000000000101", "kind": "MEMORY",
+      "label": "python version: 3.10", "detail": "production", "status": "HISTORICAL", "confidence": "MEDIUM",
+      "cluster_id": "project:payments-demo", "memory_id": "00000000-0000-0000-0000-000000000101",
+      "open_path": "/?memory=00000000-0000-0000-0000-000000000101"
+    },
+    {
+      "id": "memory:00000000-0000-0000-0000-000000000102", "kind": "MEMORY",
+      "label": "python version: 3.12", "detail": "production", "status": "ACCEPTED", "confidence": "MEDIUM",
+      "cluster_id": "project:payments-demo", "memory_id": "00000000-0000-0000-0000-000000000102",
+      "open_path": "/?memory=00000000-0000-0000-0000-000000000102"
+    },
+    {
+      "id": "memory:00000000-0000-0000-0000-000000000103", "kind": "MEMORY",
+      "label": "wheel build: cp310", "status": "NEEDS_REVIEW", "confidence": "LOW",
+      "cluster_id": "project:payments-demo", "memory_id": "00000000-0000-0000-0000-000000000103"
+    },
+    {
+      "id": "evidence:00000000-0000-0000-0000-000000000201", "kind": "EVIDENCE",
+      "label": "SYNTHETIC deployment log", "cluster_id": "project:payments-demo"
+    },
+    {
+      "id": "session:00000000-0000-0000-0000-000000000301", "kind": "SESSION",
+      "label": "SYNTHETIC: runtime upgrade", "cluster_id": "project:payments-demo",
+      "session_id": "00000000-0000-0000-0000-000000000301"
+    }
+  ],
+  "edges": [
+    {"id": "e1", "source": "memory:00000000-0000-0000-0000-000000000101", "target": "subject:server-a", "kind": "ABOUT", "grouping": true},
+    {"id": "e2", "source": "memory:00000000-0000-0000-0000-000000000102", "target": "subject:server-a", "kind": "ABOUT", "grouping": true},
+    {"id": "e3", "source": "memory:00000000-0000-0000-0000-000000000102", "target": "memory:00000000-0000-0000-0000-000000000101", "kind": "SUPERSEDES", "grouping": false, "evidence_ids": ["00000000-0000-0000-0000-000000000201"]},
+    {"id": "e4", "source": "memory:00000000-0000-0000-0000-000000000103", "target": "memory:00000000-0000-0000-0000-000000000101", "kind": "DEPENDS_ON", "grouping": false, "evidence_ids": ["00000000-0000-0000-0000-000000000201"]},
+    {"id": "e5", "source": "memory:00000000-0000-0000-0000-000000000102", "target": "evidence:00000000-0000-0000-0000-000000000201", "kind": "SUPPORTED_BY", "grouping": false, "evidence_ids": ["00000000-0000-0000-0000-000000000201"]},
+    {"id": "e6", "source": "evidence:00000000-0000-0000-0000-000000000201", "target": "session:00000000-0000-0000-0000-000000000301", "kind": "FROM_SESSION", "grouping": true}
+  ]
+}
