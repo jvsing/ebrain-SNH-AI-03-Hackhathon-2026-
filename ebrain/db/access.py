@@ -31,12 +31,12 @@ class NoticeRequired(Exception):
     """The current notice is not acknowledged, so nothing of the user's is provisioned or touched (BR-045)."""
 
 
-@dataclass(frozen=True)
+@dataclass
 class Workspace:
     db: Connection
     user_id: UUID
     workspace_id: UUID
-    revision: int  # the event head, read while the workspace row is locked
+    revision: int  # the event head, read while the workspace row is locked and advanced by writes
 
 
 @dataclass(frozen=True)

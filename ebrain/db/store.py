@@ -280,6 +280,7 @@ def apply(ws: Workspace, before: WorkspaceState, changes: ChangeSet) -> Workspac
             "update ebrain.workspace set event_head_seq = %s where workspace_id = %s",
             (after.revision, ws.workspace_id),
         )
+        ws.revision = after.revision
     return after
 
 

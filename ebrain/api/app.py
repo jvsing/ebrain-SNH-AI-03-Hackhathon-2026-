@@ -4,9 +4,13 @@ Every private operation acts only on the workspace of the verified principal. No
 or workspace identifier.
 """
 
+from collections.abc import Callable
+from contextlib import AbstractContextManager
+from datetime import datetime
 from typing import Annotated
+from uuid import UUID
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -16,12 +20,16 @@ from starlette.responses import Response
 from ebrain import __version__
 from ebrain.auth.supabase import AuthUnavailable, NotEligible, Principal, Unauthenticated
 from ebrain.contracts import views
-from ebrain.db import health
-from ebrain.db.access import Database, DatabaseUnavailable, NoticeRequired
+from ebrain.contracts.engine import WorkspaceState
+from ebrain.contracts.graph import GraphPayload
+from ebrain.contracts.submission import Submission
+from ebrain.contracts.vocabulary import ClaimStatus
+from ebrain.db import health, store
+from ebrain.db.access import Database, DatabaseUnavailable, NoticeRequired, Workspace
 from ebrain.runtime import Runtime
 
-from . import notice
-from .errors import ApiError, Guard, problem
+from . import demo, mesh, notice, present, service
+from .errors import ApiError, Guard, not_found, problem
 
 bearer = HTTPBearer(auto_error=False)
 
@@ -112,4 +120,136 @@ def create_api(runtime: Runtime) -> FastAPI:
         database.acknowledge(caller, notice.NOTICE_VERSION)
         return me(caller)
 
+    _memory_routes(api, runtime, database, principal)
     return api
+
+
+def _memory_routes(api: FastAPI, runtime: Runtime, database: Database, principal: Callable[..., Principal]) -> None:
+    """Every one of these answers 409 NOTICE_ACKNOWLEDGMENT_REQUIRED until the current notice is acknowledged."""
+    Caller = Annotated[Principal, Depends(principal)]
+
+    def own(caller: Principal, *, write: bool = False) -> AbstractContextManager[Workspace]:
+        return database.workspace(caller, notice.NOTICE_VERSION, write=write)
+
+    def state_of(caller: Principal) -> WorkspaceState:
+        with own(caller) as ws:
+            return store.load_state(ws)
+
+    def records_of(caller: Principal) -> present.Records:
+        state = state_of(caller)
+        return present.Records(state, present.read_clock(state))
+
+    def fingerprint_key() -> bytes:
+        """Fails closed: there is no fallback key (BR-020)."""
+        key = runtime.settings.fingerprint_key
+        if not key:
+            raise ApiError(503, "NOT_CONFIGURED", "Submission and Forget are not configured.")
+        return key
+
+    @api.post("/v1/submissions", operation_id="submit")
+    def submit(caller: Caller, body: Submission) -> views.SubmissionResult:
+        with own(caller, write=not body.dry_run) as ws:
+            return service.submit(ws, body, fingerprint_key()).result
+
+    @api.get("/v1/memories", operation_id="listMemories")
+    def list_memories(
+        caller: Caller,
+        q: Annotated[str | None, Query(max_length=200)] = None,
+        project: str | None = None,
+        status: ClaimStatus | None = None,
+        valid_at: datetime | None = None,
+        known_at: datetime | None = None,
+        limit: Annotated[int, Query(ge=1, le=200)] = 100,
+    ) -> views.MemoryList:
+        return service.memory_list(
+            state_of(caller),
+            q=q,
+            project=project,
+            status=status,
+            valid_at=valid_at,
+            known_at=known_at,
+            limit=limit,
+        )
+
+    @api.get("/v1/memories/{memory_id}", operation_id="getMemory")
+    def get_memory(caller: Caller, memory_id: UUID) -> views.MemoryDetail:
+        found = present.memory_detail(records_of(caller), memory_id)
+        if found is None:
+            raise not_found()
+        return found
+
+    @api.post("/v1/ask", operation_id="ask")
+    def ask(caller: Caller, body: views.AskRequest) -> views.AskResult:
+        with own(caller) as ws:
+            return service.ask(ws, body)
+
+    @api.get("/v1/context", operation_id="getContext")
+    def get_context(
+        caller: Caller, project: str | None = None, limit: Annotated[int, Query(ge=1, le=100)] = 50
+    ) -> views.ContextPack:
+        return service.context_pack(state_of(caller), project, limit)
+
+    @api.get("/v1/evidence/{snapshot_id}", operation_id="getEvidence")
+    def get_evidence(caller: Caller, snapshot_id: UUID) -> views.Snapshot:
+        with own(caller) as ws:
+            return service.snapshot(ws, snapshot_id)
+
+    @api.get("/v1/conflicts", operation_id="listConflicts")
+    def list_conflicts(caller: Caller, project: str | None = None) -> views.ConflictList:
+        service.require_storable(project or "")
+        return present.conflicts(records_of(caller), project)
+
+    @api.get("/v1/sessions", operation_id="listSessions")
+    def list_sessions(
+        caller: Caller, project: str | None = None, limit: Annotated[int, Query(ge=1, le=200)] = 100
+    ) -> views.SessionList:
+        service.require_storable(project or "")
+        return present.session_list(records_of(caller), project, limit)
+
+    @api.get("/v1/sessions/{session_id}", operation_id="getSession")
+    def get_session(caller: Caller, session_id: UUID) -> views.SessionDetail:
+        found = present.session_detail(records_of(caller), session_id)
+        if found is None:
+            raise not_found()
+        return found
+
+    @api.post("/v1/forget/preview", operation_id="previewForget")
+    def preview_forget(caller: Caller, body: views.ForgetRequest) -> views.ForgetPreview:
+        state = state_of(caller)
+        fingerprint_key()
+        return service.preview_forget(state, body)
+
+    @api.post("/v1/forget/confirm", operation_id="confirmForget")
+    def confirm_forget(caller: Caller, body: views.ForgetConfirm) -> views.ForgetReceipt:
+        with own(caller, write=True) as ws:
+            return service.confirm_forget(ws, body, fingerprint_key())
+
+    @api.get("/v1/graph", operation_id="getGraph")
+    def get_graph(
+        caller: Caller,
+        project: str | None = None,
+        include_evidence: bool = False,
+        limit: Annotated[int, Query(ge=1, le=1000)] = 400,
+    ) -> GraphPayload:
+        service.require_storable(project or "")
+        return mesh.build(records_of(caller), project, include_evidence, limit)
+
+    @api.post("/v1/demo/load", operation_id="loadDemo")
+    def load_demo(caller: Caller) -> views.DemoLoadResult:
+        """All or nothing, through the same path as any submission. Repeating it stores nothing new."""
+        with own(caller, write=True) as ws:
+            key = fingerprint_key()
+            stored = 0
+            decisions: list[views.DecisionView] = []
+            for submission in demo.submissions():
+                try:
+                    done = service.submit(ws, submission, key)
+                except ApiError as refused:
+                    if refused.code != "SUBMISSION_FORGOTTEN":  # forgotten demonstration data stays forgotten
+                        raise
+                    continue
+                stored += not done.replayed and done.result.session_id is not None
+                decisions += done.result.decisions
+            if stored:
+                store.audit(ws, "DEMO_LOAD")
+        return views.DemoLoadResult(sessions_submitted=stored, decisions=decisions)

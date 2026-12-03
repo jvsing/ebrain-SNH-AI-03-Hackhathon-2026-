@@ -91,4 +91,4 @@ class Guard:
         except Exception as error:
             log.error("unhandled failure: %s", type(error).__name__)
             if not started:
-                await problem(500, "INTERNAL_ERROR", "Something went wrong. Retry.")(scope, receive, send)
+                await problem(500, "INTERNAL_ERROR", "Something went wrong. Retry.")(scope, replay, forward)
