@@ -359,7 +359,7 @@ E-brain khud decide karega: clusters, sub-clusters, nodes, lines, hierarchy aur 
 ### Knowledge kaise banti hai
 - Agent sessions, notes, documents, GitHub events, test results → meaningful facts, decisions, tasks, uncertainty. Raw messages ka dump nahi.
 - **Har original session aur source alag safe rahega.** Kai sessions ek fact ko support kar sakte hain.
-- Har agent ka session company folder mein andha-dhundh mix nahi hoga. Source/workspace unclear → **Unclassified** jab tak sahi jagah confirm na ho.
+- Har agent ka session company folder mein andha-dhundh mix nahi hoga. Source/workspace unclear ya unbound → capture **reject** hoga (SCR-012). **Unclassified** sirf granted project ke andar authorized lekin abhi unplaced knowledge ke liye hai; project permissions bypass nahi hote.
 ### Review (optional, sirf authorized editor)
  
 Find mein `show unclassified` ya `review AI Research` → naye/unclear groups aur unke peeche ka evidence.

@@ -78,7 +78,7 @@ Expected memory outcomes before and after S6 are exactly as in the original file
 ## 3. Additional scenarios (EX)
 | ID | Situation | Required behavior | Requirements |
 |---|---|---|---|
-| EX-01 | The agent submits to an unbound project, repo or branch | Rejected, or sent to Unclassified; never the wrong project | FR-011, FR-021; BR-029 |
+| EX-01 | The agent submits to an unbound project, repo or branch | Rejected; never the wrong project and never Unclassified (SCR-012) | FR-011, FR-021; BR-029 |
 | EX-02 | The same session arrives by hook and by transcript import | One session; no double corroboration | FR-009, FR-021; NFR-008 |
 | EX-03 | The user closes the terminal while the agent holds a claimed job | Job returns to PENDING; no partial commit | FR-018; BR-034 |
 | EX-04 | Claude Code and Codex race to claim one job | Exactly one claim succeeds | FR-018 |

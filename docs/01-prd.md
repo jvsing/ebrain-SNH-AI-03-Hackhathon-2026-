@@ -162,7 +162,7 @@ Installing E-BRAIN's tools never gives E-BRAIN the agent's AI or chat history.
 
 ### Memory engine
 - **FR-021** (MVP1·P07) Sessions are independent, **never-edited** records with agent, author, submitter, time, project, repo/branch and content. Removal only via FR-038 or FR-050.
-  - AC: Two sessions supporting fact F both stay viewable. Hook + import of one session gives 1 record (EX-02). A crash keeps the last checkpoint, marked incomplete. An unbound repo or branch goes to Unclassified (EX-01).
+  - AC: Two sessions supporting fact F both stay viewable. Hook + import of one session gives 1 record (EX-02). A crash keeps the last checkpoint, marked incomplete. A submission to an unbound project, repo or branch is rejected; Unclassified never bypasses project permissions (EX-01, SCR-012).
 - **FR-022** (MVP1·SPIKE-3) Extraction produces facts, decisions, tasks, relations and uncertainty, each linked to its excerpt. Plans are kept separate from completed actions.
   - AC: Redis proposed and rejected → Rejected decision (not a conflict). FB S5 is stored as a plan.
 - **FR-023** (MVP1·P05) Add Memory takes text, a required source, context, an optional effective date and an optional correction target. It returns a receipt and a job.
@@ -316,7 +316,7 @@ Installing E-BRAIN's tools never gives E-BRAIN the agent's AI or chat history.
 - **BR-017** Dependents are re-evaluated and the outcome is recorded. Only evidence-backed dependencies count.
 - **BR-018** Evidence traces to records. Summaries are labelled. Missing stays Missing. Opposing evidence is shown. Answer-time snapshots are kept.
 - **BR-019** Links never grant access. Restricted or forgotten content is never shown, not even blurred or as a count.
-- **BR-020** Forget is irreversible. It blocks retrieval from confirmation onward and overrides every historical cutoff. Exported copies cannot be recalled, and the user is told so.
+- **BR-020** Forget is irreversible. It blocks retrieval from confirmation onward and overrides every historical cutoff. Exported copies cannot be recalled, and the user is told so. Forgotten content never reappears automatically through sync, import, replay or restore; intentional reintroduction requires a separate, explicit, authorized decision (SCR-012).
 - **BR-021** A Share needs its own confirmation on P14 and both grants. It makes a sanitized copy with no live link.
 - **BR-022** Retraction ≠ deletion. The belief becomes Retracted and dependents are recomputed from surviving eligible evidence. Quarantined claims are never promoted, and the pre-retraction view is kept.
 - **BR-023** Historical views are read-only.
