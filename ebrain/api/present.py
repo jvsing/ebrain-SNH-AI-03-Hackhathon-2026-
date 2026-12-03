@@ -80,10 +80,14 @@ class Records:
         return Book(self.state, self.state.revision + 1).owner
 
     @cached_property
+    def in_effect(self) -> dict[UUID, MemoryAt]:
+        """What the engine reads as applying right now."""
+        return {m.claim.id: m for m in Engine().memories_at(self.state, Clocks(self.now, self.now, self.now))}
+
+    @cached_property
     def current(self) -> dict[UUID, MemoryAt]:
         """Every memory with a standing today. One that does not apply right now keeps its recorded version."""
-        at_now = Engine().memories_at(self.state, Clocks(self.now, self.now, self.now))
-        found = {m.claim.id: m for m in at_now}
+        found = dict(self.in_effect)
         for claim_id, claim in self.claims.items():
             if claim_id in found:
                 continue
@@ -99,6 +103,13 @@ class Records:
         if not history:
             return None
         return recorded(self.claims[claim_id], max(history, key=lambda x: (x.known_from_seq, str(x.id))))
+
+    def today(self, memory: MemoryAt) -> v.MemorySummary:
+        """A memory presented as of now, saying so when it is accepted but not what applies at this moment."""
+        shown = summary(memory)
+        if memory.status is ClaimStatus.ACCEPTED and memory.claim.id not in self.in_effect:
+            return shown.model_copy(update={"explanation": NOT_IN_EFFECT + shown.explanation})
+        return shown
 
     def support(self, record: SupportRecord) -> Support | None:
         assertion = self.assertions.get(record.assertion_id)
@@ -143,17 +154,11 @@ def recorded(claim: ClaimRecord, version: ClaimVersionRecord) -> MemoryAt:
     return MemoryAt(claim, version, version.status, version.confidence, False)
 
 
-def summary(memory: MemoryAt, now: datetime | None = None) -> v.MemorySummary:
-    """Pass `now` where the memory is presented as of today rather than as of chosen clocks."""
+def summary(memory: MemoryAt) -> v.MemorySummary:
     claim, version = memory.claim, memory.version
     code, explanation = version.reason_code, version.explanation
     if memory.stale:
         code, explanation = STALE_CODE, STALE_TEXT
-    elif now is not None and memory.status is ClaimStatus.ACCEPTED:
-        starts_later = version.valid_from is not None and version.valid_from > now
-        ended = version.valid_to is not None and version.valid_to <= now
-        if starts_later or ended:
-            explanation = NOT_IN_EFFECT + explanation
     return v.MemorySummary(
         memory_id=claim.id,
         project=claim.project,
@@ -220,7 +225,7 @@ def memory_detail(records: Records, claim_id: UUID) -> v.MemoryDetail | None:
             )
         )
     return v.MemoryDetail(
-        memory=summary(memory, records.now),
+        memory=records.today(memory),
         versions=[
             v.MemoryVersionView(
                 status=x.status,
@@ -271,7 +276,7 @@ def conflicts(records: Records, project: str | None) -> v.ConflictList:
                 scope=dict(first.scope),
                 sides=[
                     v.ConflictSide(
-                        memory=summary(m, records.now),
+                        memory=records.today(m),
                         evidence=[evidence_view(s) for s in records.supports_now(m.claim.id)],
                     )
                     for m in sides

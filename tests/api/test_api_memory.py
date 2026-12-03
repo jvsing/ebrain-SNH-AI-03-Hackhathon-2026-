@@ -141,6 +141,18 @@ def test_a_dispute_is_listed_with_both_sides_and_their_evidence(service):
     assert roles == {"SUPPORTING", "OPPOSING", "MISSING"}
 
 
+def test_an_accepted_memory_that_does_not_apply_yet_says_so(service):
+    user = service.user()
+    saved = user.say(
+        "SYNTHETIC decision record: the release train is weekly from 2030.",
+        claim("release train", "cadence", "weekly", valid_from="2030-01-01T00:00:00Z"),
+    )
+    memory = saved["decisions"][0]["memory_id"]
+    assert user.get("/v1/memories")["items"] == [] and user.get("/v1/context")["items"] == []
+    shown = user.get(f"/v1/memories/{memory}")["memory"]
+    assert shown["status"] == "ACCEPTED" and shown["explanation"].startswith("Not the value in effect")
+
+
 def test_submissions_are_idempotent_and_a_preview_stores_nothing(service):
     user = service.user()
     body = user.body("SYNTHETIC: the queue is orders.", claim("queue", "name", "orders"))
