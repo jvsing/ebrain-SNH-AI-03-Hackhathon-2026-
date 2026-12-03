@@ -1,7 +1,7 @@
-"""Writes deploy/hosted-setup.local.sql (git-ignored) for one paste into the Supabase SQL Editor.
+"""Writes <secrets dir>/hosted-setup.sql for one paste into the Supabase SQL Editor.
 
 It contains the walking-skeleton migration (0001: the restricted role and a readiness record) and the
-password VERIFIER of that role. The password itself is generated into .env and printed nowhere.
+password VERIFIER of that role. The password itself is generated into the local secrets file and printed nowhere.
 """
 
 import base64
@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import envfile  # noqa: E402
 from render_sql import render  # noqa: E402
 
-TARGET = Path(__file__).resolve().parents[1] / "deploy" / "hosted-setup.local.sql"
+TARGET = envfile.SECRETS_DIR / "hosted-setup.sql"
 
 
 def verifier(password: str, salt: bytes | None = None, rounds: int = 4096) -> str:
@@ -40,9 +40,9 @@ def main() -> None:
     if not password:
         password = secrets.token_hex(32)
         envfile.fill_empty("DATABASE_PASSWORD", password)
-    TARGET.parent.mkdir(exist_ok=True)
+    envfile.require_private_location()
     TARGET.write_text(build(password), encoding="utf-8", newline="\n")
-    print(f"Wrote {TARGET.relative_to(TARGET.parents[1])} (git-ignored). Nothing secret was printed.")
+    print(f"Wrote {TARGET}. Nothing secret was printed.")
 
 
 if __name__ == "__main__":
