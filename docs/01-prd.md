@@ -1,6 +1,6 @@
 # E-BRAIN — Product Requirements Document (PRD)
 
-**Status:** Rev 8 — incorporates the approved decisions D-01…D-57 and SCR-001…023 (3 Dec 2026). Rev 8 applies SCR-023 from SPIKE-2, which remains open (the account-state mechanism is approved for testing only). Rev 6 applied Round 1 corrections; Rev 7 resolves R2-01…R2-05, including the owner's final approval of SCR-022 Option A with strict disclosure limits. **Foundation gate: PASS in specification; runtime behavior and all six spikes remain unverified.** See [canonical audit](foundation-audit.md). · **Date:** 3 Dec 2026 · **Production deadline:** 5 Dec 2026, 08:00 IST
+**Status:** Rev 8 — incorporates the approved decisions D-01…D-57 and SCR-001…023 (3 Dec 2026). **This PRD is the full product vision. The 5 Dec 2026 delivery is the reduced deadline MVP of [SCR-024](scr/SCR-024-deadline-mvp.md) (D-58…D-67); its release gates are not claimed for that delivery.** Rev 8 applies SCR-023 from SPIKE-2, which remains open (the account-state mechanism is approved for testing only). Rev 6 applied Round 1 corrections; Rev 7 resolves R2-01…R2-05, including the owner's final approval of SCR-022 Option A with strict disclosure limits. **Foundation gate: PASS in specification; runtime behavior and all six spikes remain unverified.** See [canonical audit](foundation-audit.md). · **Date:** 3 Dec 2026 · **Production deadline:** 5 Dec 2026, 08:00 IST
 **Inputs:** `00-brief.md`, `adr/ADR-001-stack.md`, page specs P01–P14, `ebrain-original-edge-cases.md` (E1–E3, Final Boss "FB", Wildcard "W"), `acceptance-scenarios.md` (case mapping, FB adaptation, EX-01…73), `scr/`, `foundation-audit.md`.
 WHAT and WHY only. Detailed scenarios live in the two scenario files; this PRD references them instead of repeating them.
 
@@ -536,6 +536,8 @@ No assumptions remain open.
 | D-55 | Application access is denied to any account carrying an unverified identity. Recovery is secure, audited and never deletes legitimate user data automatically. Provider-side protection of the confirmation message is tested as an additional measure if supported. |
 | D-56 | Banned or deleted accounts retain no usable agent connection, not relying on manual operator action alone; fail closed when required account state cannot be verified. The mechanism is under test (D-57, SCR-023 Q3). |
 | D-57 | A narrowly scoped database trigger for account-state synchronization and automatic credential revocation is approved for testing, not yet accepted. No broad auth-schema privilege for the runtime backend; unverifiable state denies. |
+
+**Deadline MVP decisions (3 Dec 2026, SCR-024):** D-58 scope (MUST list incl. minimal 3D Mesh, stretch P1…P4, Coming Soon previews) · D-59 GitHub-only, exactly one verified GitHub identity · D-60 one Personal workspace per user · D-61 agent-driven extraction, structured web form, synchronous processing · D-62 CLI's own Supabase session replaces device code · D-63 local stdio MCP · D-64 single Render service · D-65 private GitHub repository and pushes · D-66 synthetic-only demo fallback · D-67 SCR-023 triggers not built. Full text in SCR-024.
 
 ## B7. Release gates (approved)
 All must pass in production by 5 Dec 08:00 IST with real evidence. Destructive steps run on isolated data.
