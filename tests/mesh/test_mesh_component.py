@@ -28,19 +28,12 @@ class Page:
 
     def __init__(self, monkeypatch: pytest.MonkeyPatch, navigate: str | None = None) -> None:
         self.mounts: list[dict[str, Any]] = []
-        self.query: list[dict[str, list[str]]] = []
-        self.reruns = 0
         self.navigate = navigate
         monkeypatch.setattr(component, "_component", lambda: self.mount)
-        monkeypatch.setattr(component.st, "query_params", SimpleNamespace(from_dict=self.query.append))
-        monkeypatch.setattr(component.st, "rerun", self.rerun)
 
     def mount(self, **kwargs: Any) -> SimpleNamespace:
         self.mounts.append(kwargs)
         return SimpleNamespace(navigate=self.navigate)
-
-    def rerun(self) -> None:
-        self.reruns += 1
 
     @property
     def graph(self) -> dict[str, Any]:
@@ -50,7 +43,7 @@ class Page:
 def test_only_payload_records_reach_the_browser(monkeypatch: pytest.MonkeyPatch) -> None:
     page = Page(monkeypatch)
     payload = sample()
-    render_mesh(payload)
+    assert render_mesh(payload) is None
     for key in ("nodes", "edges", "clusters"):
         assert [item["id"] for item in page.graph[key]] == [item["id"] for item in payload[key]]
     assert [(e["source"], e["target"], e["kind"], e["grouping"]) for e in page.graph["edges"]] == [
@@ -58,7 +51,6 @@ def test_only_payload_records_reach_the_browser(monkeypatch: pytest.MonkeyPatch)
     ]
     assert page.graph["synthetic"] is True
     assert page.mounts[-1]["data"]["height"] == 640
-    assert page.reruns == 0
 
 
 def test_unchanged_graph_gives_an_identical_message(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -153,19 +145,16 @@ def test_rejected_link_is_removed_and_flagged(monkeypatch: pytest.MonkeyPatch) -
     assert "evil.example" not in page.mounts[-1]["data"]["graph"]
 
 
-def test_offered_evidence_link_is_followed_inside_the_session(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_offered_evidence_link_is_returned_to_the_host_page(monkeypatch: pytest.MonkeyPatch) -> None:
     target = sample()["nodes"][1]["open_path"]
-    page = Page(monkeypatch, navigate=target)
-    render_mesh(sample())
-    assert page.query == [{"memory": ["00000000-0000-0000-0000-000000000101"]}]
-    assert page.reruns == 1
+    Page(monkeypatch, navigate=target)
+    assert render_mesh(sample()) == {"memory": ["00000000-0000-0000-0000-000000000101"]}
 
 
 @pytest.mark.parametrize("target", ["/?memory=not-offered", "//evil.example", 7, ["/?memory=1"]])
 def test_browser_cannot_choose_its_own_destination(monkeypatch: pytest.MonkeyPatch, target: Any) -> None:
-    page = Page(monkeypatch, navigate=target)
-    render_mesh(sample())
-    assert page.query == [] and page.reruns == 0
+    Page(monkeypatch, navigate=target)
+    assert render_mesh(sample()) is None
 
 
 @pytest.mark.parametrize("path", ["/evidence/1", "/?memory=1#x", "/", "/?embed=true"])

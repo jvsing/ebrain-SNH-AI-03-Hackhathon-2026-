@@ -7,6 +7,7 @@ import subprocess
 import sys
 import time
 from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -36,6 +37,28 @@ if "hostile" in st.query_params:
 render_mesh(payload, height=420)
 """
 
+# The real navigation of a signed-in user, with the Mesh on its own address, against a scripted API.
+APP_SCRIPT = f"""
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, {str(ROOT / "tests" / "web")!r})
+
+from web_fakes import FakeApi, me, memory
+
+import ebrain.web.client as client
+from ebrain.contracts import views
+from ebrain.web.ui import shell
+
+fake = FakeApi()
+fake.on("GET", "/v1/graph", json.loads(Path({str(SAMPLE)!r}).read_text(encoding="utf-8")))
+detail = {{"memory": memory(), "versions": [], "evidence": [], "relations": []}}
+fake.on("GET", "/v1/memories/{M102.split(":")[1]}", detail)
+client.default_http = fake.http
+shell.run(client.ApiClient("http://synthetic.invalid/api", "synthetic-token"), views.Me(**me()))
+"""
+
 
 @pytest.fixture(scope="module")
 def browser() -> Iterator[Any]:
@@ -48,10 +71,9 @@ def browser() -> Iterator[Any]:
         instance.close()
 
 
-@pytest.fixture(scope="module")
-def site(browser: Any, tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
-    folder = tmp_path_factory.mktemp("mesh-site")
-    (folder / "page.py").write_text(SCRIPT, encoding="utf-8")
+@contextmanager
+def serve(folder: Path, script: str) -> Iterator[str]:
+    (folder / "page.py").write_text(script, encoding="utf-8")
     (folder / "mesh_site.py").write_text(
         "from pathlib import Path\nimport streamlit as st\napp = st.App(Path(__file__).parent / 'page.py')\n",
         encoding="utf-8",
@@ -82,6 +104,18 @@ def site(browser: Any, tmp_path_factory: pytest.TempPathFactory) -> Iterator[str
     finally:
         server.terminate()
         server.wait(timeout=20)
+
+
+@pytest.fixture(scope="module")
+def site(browser: Any, tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
+    with serve(tmp_path_factory.mktemp("mesh-site"), SCRIPT) as url:
+        yield url
+
+
+@pytest.fixture(scope="module")
+def app_site(browser: Any, tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
+    with serve(tmp_path_factory.mktemp("app-site"), APP_SCRIPT) as url:
+        yield url
 
 
 def open_mesh(browser: Any, url: str) -> tuple[Any, list[str], list[str]]:
@@ -184,15 +218,23 @@ def test_hostile_labels_stay_text(browser: Any, site: str) -> None:
         page.context.close()
 
 
-def test_evidence_link_keeps_the_session(browser: Any, site: str) -> None:
-    page, _, errors = open_mesh(browser, site)
+def test_evidence_link_keeps_the_session(browser: Any, app_site: str) -> None:
+    page, _, errors = open_mesh(browser, app_site + "/mesh")
     try:
+        documents: list[str] = []
+        page.on("request", lambda r: documents.append(r.url) if r.resource_type == "document" else None)
         page.evaluate("() => { window.__same_document = true }")
-        page.locator(".find-input").fill("3.12")
-        page.locator("button.result").first.click()
-        page.locator("a.evidence-link").click()
-        page.wait_for_function("() => location.search.startsWith('?memory=')", timeout=20000)
+        for _ in range(2):  # the second round proves the reported link is not replayed or stuck
+            page.locator(".find-input").fill("python version: 3.12")
+            page.locator("button.result").first.click()
+            page.locator("a.evidence-link").click()
+            page.wait_for_url(f"{app_site}/evidence?memory={M102.split(':')[1]}", timeout=30000)
+            page.get_by_role("heading", name="Memory record").wait_for(timeout=30000)
+            page.locator('[data-testid="stSidebarNavLink"]', has_text="Memory Mesh").click()
+            page.locator(".mesh[data-state=ready]").wait_for(timeout=60000)
+            time.sleep(1)
+            assert page.url == f"{app_site}/mesh"
         assert page.evaluate("() => window.__same_document === true"), "the page was reloaded"
-        assert errors == []
+        assert documents == [] and errors == []
     finally:
         page.context.close()

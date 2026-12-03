@@ -19,9 +19,11 @@ Served from this repository so the Memory Mesh makes no third-party request at r
 Both files are unmodified. A test compares their hashes with this table.
 
 The minified build also contains the library's own dependencies (three.js revision 186 among them) and
-carries no licence comments for them. The licence file above covers `3d-force-graph` only.
+carries no licence comments for them. The licence file above covers `3d-force-graph` only. The other packages are
+listed in `THIRD_PARTY_NOTICES.md`; their licence texts are **not yet held here**.
 
 Latest at the time was 1.80.3, six days old; 1.80.1 was chosen for its longer public exposure.
 
 To update: download the new tarball from the official registry into an empty directory outside the
-repository, verify the registry integrity value, copy the same two files, and update both tables.
+repository, verify the registry integrity value, copy the same two files, update both tables and redo
+`THIRD_PARTY_NOTICES.md`.

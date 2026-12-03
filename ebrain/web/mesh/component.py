@@ -58,7 +58,7 @@ def view_model(graph: GraphPayload) -> dict[str, Any]:
 
 
 def in_app_query(target: object, view: dict[str, Any]) -> dict[str, list[str]] | None:
-    """Query parameters for an evidence link that stays on the root page, so the Streamlit session survives.
+    """Query parameters of a root-page evidence link, for the host page to follow inside its Streamlit session.
 
     The browser's value is not trusted: it must be one of the links this graph actually offered.
     """
@@ -86,11 +86,12 @@ def _component() -> Callable[..., Any]:
     return st.components.v2.component(COMPONENT_NAME, js=component_js(), css=APP_CSS.read_text(encoding="utf-8"))
 
 
-def render_mesh(payload: dict[str, Any], *, height: int = 640) -> None:
+def render_mesh(payload: dict[str, Any], *, height: int = 640) -> dict[str, list[str]] | None:
     """Draw the Memory Mesh for a graph payload. Raises `pydantic.ValidationError` on an invalid payload.
 
-    One mesh per page. A plain click on an evidence link of the form `/?...`, followed from the root page,
-    sets `st.query_params` and reruns inside the same session; other clicks behave as ordinary links.
+    One mesh per page. A plain click on an evidence link never loads a new document, which would end the
+    Streamlit session: for a link of the form `/?...` its query is returned, for that one run, and the host
+    page navigates. Any other link is only said to be unopenable here. The component itself changes nothing.
     """
     graph = GraphPayload.model_validate(payload)
     if not graph.nodes:
@@ -99,7 +100,7 @@ def render_mesh(payload: dict[str, Any], *, height: int = 640) -> None:
         st.info(EMPTY_TEXT)
         if graph.truncated:
             st.caption(TRUNCATED_TEXT)
-        return
+        return None
 
     view = view_model(graph)
     result = _component()(
@@ -110,7 +111,4 @@ def render_mesh(payload: dict[str, Any], *, height: int = 640) -> None:
         height="content",
         on_navigate_change=lambda: None,
     )
-    query = in_app_query(getattr(result, "navigate", None), view)
-    if query is not None:
-        st.query_params.from_dict(query)
-        st.rerun()
+    return in_app_query(getattr(result, "navigate", None), view)

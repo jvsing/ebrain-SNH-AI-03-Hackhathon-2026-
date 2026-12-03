@@ -8,6 +8,7 @@ import secrets
 import subprocess
 import sys
 import uuid
+from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import urlparse, urlunparse
 
@@ -26,20 +27,32 @@ def database_url(name, user=None, password=None):
     return urlunparse(parts._replace(netloc=netloc, path="/" + name))
 
 
-@pytest.fixture(scope="module")
-def database():
+def migrate(name, revision):
+    env = dict(os.environ, EBRAIN_MIGRATION_URL=database_url(name))
+    subprocess.run([sys.executable, "-m", "alembic", "upgrade", revision], cwd=ROOT, env=env, check=True)
+
+
+@contextmanager
+def disposable_database():
     if urlparse(ADMIN).hostname not in ("127.0.0.1", "localhost"):
         pytest.fail("EBRAIN_TEST_DB_URL must point at a local disposable server")
     name = "ebrain_test_" + uuid.uuid4().hex[:10]
     with psycopg.connect(ADMIN, autocommit=True) as admin:
         admin.execute(f'create database "{name}"')
-    env = dict(os.environ, EBRAIN_MIGRATION_URL=database_url(name))
-    subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], cwd=ROOT, env=env, check=True)
-    with psycopg.connect(database_url(name), autocommit=True) as admin:
-        admin.execute(f"alter role ebrain_app password '{APP_PASSWORD}'")
-    yield name
-    with psycopg.connect(ADMIN, autocommit=True) as admin:
-        admin.execute(f'drop database "{name}" with (force)')
+    try:
+        yield name
+    finally:
+        with psycopg.connect(ADMIN, autocommit=True) as admin:
+            admin.execute(f'drop database "{name}" with (force)')
+
+
+@pytest.fixture(scope="module")
+def database():
+    with disposable_database() as name:
+        migrate(name, "head")
+        with psycopg.connect(database_url(name), autocommit=True) as admin:
+            admin.execute(f"alter role ebrain_app password '{APP_PASSWORD}'")
+        yield name
 
 
 def app(database):
@@ -86,6 +99,48 @@ def test_every_table_has_forced_row_level_security(database):
         ).fetchall()
     assert len(rows) == 16
     assert all(enabled and forced for _, enabled, forced in rows), rows
+
+
+def app_meta_state(name):
+    with psycopg.connect(database_url(name)) as db:
+        flags = db.execute(
+            "select relrowsecurity, relforcerowsecurity from pg_class where oid = 'ebrain.app_meta'::regclass"
+        ).fetchone()
+        found = db.execute(
+            "select policyname, cmd, roles::text[], qual, with_check from pg_policies "
+            "where schemaname = 'ebrain' and tablename = 'app_meta'"
+        ).fetchall()
+    return flags, found
+
+
+APP_META_STATE = ((True, False), [("app_meta_read", "SELECT", ["ebrain_app"], "true", None)])
+
+
+def test_runtime_role_reads_but_cannot_write_app_meta(database):
+    assert app_meta_state(database) == APP_META_STATE
+    with app(database) as db:
+        assert db.execute("select key, value from ebrain.app_meta").fetchall() == [("baseline", "0002")]
+    for statement in (
+        "insert into ebrain.app_meta (key, value) values ('planted', 'x')",
+        "update ebrain.app_meta set value = 'x'",
+        "delete from ebrain.app_meta",
+        "truncate ebrain.app_meta",
+    ):
+        with pytest.raises(psycopg.errors.InsufficientPrivilege), app(database) as db:
+            db.execute(statement)
+
+
+def test_memory_migration_accepts_the_hand_made_hosted_policy(database):
+    """The hosted project at 0001 already has RLS on app_meta and the owner's policy."""
+    with disposable_database() as name:
+        migrate(name, "0001")
+        with psycopg.connect(database_url(name), autocommit=True) as admin:
+            admin.execute("alter table ebrain.app_meta enable row level security")
+            admin.execute("create policy app_meta_read on ebrain.app_meta for select to ebrain_app using (true)")
+        migrate(name, "head")
+        assert app_meta_state(name) == APP_META_STATE
+        with app(name) as db:
+            assert db.execute("select value from ebrain.app_meta").fetchall() == [("0002",)]
 
 
 def test_one_owner_cannot_see_change_or_plant_anothers_rows(database):

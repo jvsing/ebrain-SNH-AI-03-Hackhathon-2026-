@@ -1,6 +1,8 @@
 """MVP memory schema (SCR-024 C0): a subset of the data model for one Personal workspace per user.
 
-Row-level security is enabled and forced on every table. The scoped access layer sets app.user_id and
+Row-level security is enabled and forced on every table created here. The readiness record app_meta (0001) holds
+no user data: it ends with row-level security enabled, not forced, and one read policy for the runtime role, the
+state of the hosted project. The scoped access layer sets app.user_id and
 app.workspace_id per transaction from the verified principal, never from client input (ADR-003, D-31).
 Composite foreign keys keep every reference inside one workspace.
 
@@ -290,11 +292,22 @@ def policies() -> list[str]:
     return statements
 
 
+# The hosted project already has RLS on app_meta and, added by hand, this policy; a fresh database has neither.
+# Dropping first makes both end in the same state. The migration owner is not subject to unforced RLS.
+APP_META = [
+    "alter table ebrain.app_meta enable row level security",
+    "alter table ebrain.app_meta no force row level security",
+    "drop policy if exists app_meta_read on ebrain.app_meta",
+    "create policy app_meta_read on ebrain.app_meta for select to ebrain_app using (true)",
+]
+
+
 def upgrade() -> None:
     for statement in [
         *TABLES,
         *INDEXES,
         *policies(),
+        *APP_META,
         "update ebrain.app_meta set value = '0002' where key = 'baseline'",
     ]:
         op.execute(statement)

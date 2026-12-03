@@ -67,10 +67,10 @@ function safeOpenPath(path) {
   return path;
 }
 
-// Only a root-page query link can be followed inside the running Streamlit session.
-function staysInSession(path) {
+// Only a root-page query link can be handed to the host page, which follows it inside the running session.
+function followableInSession(path) {
   const url = new URL(path, window.location.href);
-  if (url.pathname !== "/" || window.location.pathname !== "/" || !url.search || url.hash) return false;
+  if (url.pathname !== "/" || !url.search || url.hash) return false;
   return ![...url.searchParams.keys()].some((key) => ["embed", "embed_options"].includes(key.toLowerCase()));
 }
 
@@ -333,14 +333,18 @@ function createMesh(host, graphText, height, remembered) {
       const link = el("a", "evidence-link", "Evidence");
       link.setAttribute("href", path);
       link.target = "_self";
+      const refusal = el("p", "muted link-refusal",
+        "Not opened: loading this link here would sign you out. Use the Evidence page instead.");
+      refusal.hidden = true;
+      // A plain click never loads a new document: that would end the session. Modified clicks open elsewhere.
       link.addEventListener("click", (event) => {
         if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-        if (!staysInSession(path)) return;
         event.preventDefault();
         event.stopPropagation();
-        api.navigate(path);
+        if (followableInSession(path)) api.navigate(path);
+        else refusal.hidden = false;
       });
-      evidence.append(link, el("div", "path", path));
+      evidence.append(link, el("div", "path", path), refusal);
     } else {
       evidence.appendChild(el("p", "muted", node.open_path_rejected || node.open_path
         ? "The stored link was rejected: only links within this site are opened."
