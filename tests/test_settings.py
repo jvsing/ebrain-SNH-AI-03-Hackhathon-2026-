@@ -2,6 +2,7 @@
 
 import base64
 import json
+import secrets
 
 import pytest
 
@@ -59,3 +60,14 @@ def test_local_relaxations_need_the_local_flag_and_a_local_host():
     assert load(local | {"EBRAIN_ENV": "local"}).auth
     with pytest.raises(ConfigurationError):
         load({"EBRAIN_ENV": "local", "APP_URL": "http://ebrain.example"})
+
+
+def test_the_fingerprint_key_is_optional_never_defaulted_and_never_shown():
+    assert load(GOOD).fingerprint_key is None
+    value = secrets.token_urlsafe(32)  # generated per run
+    settings = load(GOOD | {"EBRAIN_FINGERPRINT_KEY": value})
+    assert settings.fingerprint_key == value.encode()
+    assert value not in repr(settings)
+    with pytest.raises(ConfigurationError) as refused:
+        load(GOOD | {"EBRAIN_FINGERPRINT_KEY": value[:12]})
+    assert value[:12] not in str(refused.value)

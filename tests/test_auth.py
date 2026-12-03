@@ -111,13 +111,8 @@ def test_api_answers_match_the_contract(fake):
     assert client.get("/health").json()["status"] == "ok"
     assert client.get("/v1/me").status_code == 401
     headers = {"Authorization": f"Bearer {fake.token()}"}
-    body = client.get("/v1/me", headers=headers).json()
-    assert body == {
-        "user_id": fake.user_id,
-        "github_login": "synthetic-dev",
-        "notice_acknowledged": False,
-        "workspace_id": None,
-    }
+    response = client.get("/v1/me", headers=headers)  # no database here: nothing is claimed about the account
+    assert (response.status_code, response.json()["code"]) == (503, "DATABASE_UNAVAILABLE")
     for change, status, code in [
         ({"identities": []}, 403, "ACCOUNT_NOT_ELIGIBLE"),
         ({"user_status": 401}, 401, "UNAUTHENTICATED"),
