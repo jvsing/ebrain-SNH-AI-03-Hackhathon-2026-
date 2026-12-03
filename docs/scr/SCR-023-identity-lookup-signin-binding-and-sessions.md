@@ -1,5 +1,5 @@
 # SCR-023: Identity lookup, browser-bound sign-in and live sessions
-Raised by: agent, from SPIKE-2     Task: Stage 2 SPIKE-2     Status: Owner approved D-52…D-54 on 3 Dec 2026; questions Q1 and Q2 are OPEN
+Raised by: agent, from SPIKE-2     Task: Stage 2 SPIKE-2     Status: Owner approved D-52…D-56 on 3 Dec 2026 (Q1 option A, Q2 account-level revocation); the D-56 mechanism (Q3) and the Option C test are OPEN
 Date: 3 Dec 2026
 
 ## What conflicts or is unclear
@@ -39,16 +39,47 @@ Sign-in binding:
 
 97 checks passed on branch `spike/02-identity-authentication` (`spikes/02-identity/`), using Supabase CLI 2.101.0, auth server v2.188.1, Postgres 17.6 and mock providers; the second provider is a stand-in and Google was not emulated. Item 4 relies on observed behaviour: after a repeat sign-in the used identity's update time equalled the token's sign-in time. That is not a documented guarantee and must be confirmed hosted.
 
-## Open questions for the owner
+## Q1 and Q2, as raised
 
-**Q1 — Account contaminated by an unverified identity.** A refused unverified sign-in leaves an auth account carrying the claimed address, and the auth server e-mails that address a confirmation link. After the address owner clicked it, the auth server issued the unverified identity a session, and the owner's later verified sign-in joined the same account. The identity stayed marked unverified. A leftover record also blocked a real user from linking a second provider.
-- **A (recommended, used experimentally in the spike):** the backend refuses any account carrying an identity not marked verified, and an operator removes the contaminated auth account so the owner can sign in cleanly. Consequence: until removal the real owner is locked out. Needs a restricted, audited removal procedure.
-- B: refuse only sessions whose current sign-in used the unverified identity. Less lockout; depends on singling out that identity on every request, which rests on the observed behaviour above.
-- C: stop the confirmation e-mail being usable (provider mail settings). Not verified; must be tested hosted. Could complement A.
+- **Q1 — Account contaminated by an unverified identity.** A refused unverified sign-in leaves an auth account carrying the claimed address, and the auth server e-mails that address a confirmation link. After the address owner clicked it, the auth server issued the unverified identity a session, and the owner's later verified sign-in joined the same account. The identity stayed marked unverified. A leftover record also blocked a real user from linking a second provider. Options: **A** refuse any account carrying an unverified identity; B refuse only sessions that used it (relies on undocumented behaviour); C make the confirmation e-mail unusable through provider settings, as extra protection.
+- **Q2 — CLI credentials after an out-of-band ban or deletion.** E-BRAIN connection credentials survived both in the spike.
 
-FR-001 already requires that an unverified identity is refused (EX-71). Which mechanism, and who removes leftover records, is not decided. P01 should not be built until it is.
+## Decision (owner, 3 Dec 2026)
 
-**Q2 — CLI credentials when the auth account is disabled or deleted outside E-BRAIN.** Connection credentials are E-BRAIN's own and are not revoked by web sign-out. In the spike they also survived banning or deleting the auth account. No approved requirement covers an out-of-band auth action. Recommendation: the operator runbook revokes the account's connections when it disables an account; decide in the S02 slice spec.
+- **D-55 — Unverified identities (Q1: option A).** Application access is denied to any account carrying an unverified identity. A secure, audited recovery process is defined, and legitimate user data is never deleted automatically. Option C is to be tested as additional protection if the provider supports it; it never replaces the denial.
+- **D-56 — Account-level CLI revocation (Q2).** Banned or deleted accounts retain no usable agent connection. This does not rely on manual operator action alone. Access fails closed when the account's required authorization state cannot be verified.
+
+### Applying D-55 and D-56
+
+1. "Application access" covers web and agent connections. The account state required for any call is: the account exists, is not banned, and carries no identity that is not marked verified.
+2. A banned or deleted account's connections are revoked permanently and its unused device authorizations discarded. Lifting a ban revives nothing (BR-006).
+3. A contaminated account is denied on every surface and its connections are revoked, because one may have been approved before the contamination was seen.
+4. State that cannot be verified denies the call. That alone revokes nothing and deletes nothing.
+
+### Recovery process for a contaminated account (defines D-55)
+
+1. **Deny and record.** Access is refused and a content-free audit event records account ID, reason code and time. The denial shows no account detail. Nothing is removed.
+2. **Preserve.** The account's E-BRAIN data stays untouched and unreadable through the account. Retention and authorized Forget still apply.
+3. **Request.** The claimant asks the operator for recovery. No self-service path exists in the pilot.
+4. **Establish authority.** The claimant shows control of a **verified** identity already on the account through a fresh sign-in at that provider. An unverified identity, an e-mail address alone or a username never counts. If authority cannot be established, the account stays denied until retention.
+5. **Repair, restricted and audited.** After explicit confirmation of the exact account and identity, the operator removes only the unverified identity, ends every session and removes any password. The account and its data are not deleted. The audit records operator, time, account ID, identity provider and reason, with no content.
+6. **Account with no verified identity.** It cannot be recovered. Its auth record may be removed, as a separate explicit and audited step, only after confirming it holds no E-BRAIN data.
+7. **Return.** Access returns only when a later check shows the required state. Revoked connections stay revoked; each needs a new device authorization.
+
+Whether an operator can remove a single identity on the hosted service is not verified; if it cannot, the account stays denied and this is raised again.
+
+## Open: Q3 — how agent calls learn the account state (D-56)
+
+An agent call carries no user token, so the D-52 lookup cannot serve it, and D-52 introduces no privilege on the auth schema. Options, none tested or adopted:
+- **A (recommended to test first):** a database trigger on the auth account and identity tables, installed once at setup, writes the account state into an E-BRAIN table and revokes connections in the same transaction. The runtime roles gain nothing on the auth schema; a missing or unreadable state denies. Needs trigger creation on provider-owned tables, unverified hosted, and your agreement that setup-time trigger access is compatible with D-52.
+- B: the backend asks the auth server's administrative interface on each call. Direct and current, but needs the project's secret key at run time, which can read and delete every account.
+- C: periodic reconciliation only. Leaves a window in which a banned account still works; does not meet D-56 alone.
+
+Until Q3 is settled and tested, D-56 is not implemented in the spike and agent access cannot be built.
+
+## Open: Option C test
+
+Not tested. Candidates: remove the usable link from the confirmation message, and check whether the hosted default mailer delivers to addresses outside the project team. Whether either is supported on the free plan is unverified.
 
 ## Follow-up for SPIKE-5
 
@@ -56,4 +87,4 @@ The retention requirement deletes pilot auth accounts through the maintenance pa
 
 ## Docs updated
 
-PRD (FR-001, BR-050, NFR-005, D-52…D-54, SPIKE-2 row, scenario ranges), architecture, data model, global UX, ADR-003, OpenAPI (descriptions only; no operation, schema or response added), acceptance scenarios EX-67…EX-71, and P01. SPIKE-2 stays open until hosted integration and security checks pass. The canonical foundation audit is a dated record and is not rewritten; the items above arose after it.
+PRD (FR-001, BR-050, NFR-005, D-52…D-54, SPIKE-2 row, scenario ranges), architecture, data model, global UX, ADR-003, OpenAPI (descriptions only; no operation, schema or response added), acceptance scenarios EX-67…EX-73, and P01. D-55 and D-56 amend BR-006 and add D-55, D-56, EX-72 and EX-73. SPIKE-2 stays open until hosted integration and security checks pass. The canonical foundation audit is a dated record and is not rewritten; the items above arose after it.

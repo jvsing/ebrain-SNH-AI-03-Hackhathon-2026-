@@ -92,7 +92,8 @@ Date: 2026-12-03 | Records: D-02/D-11, D-03/D-12, D-18, D-19, D-20, D-31, D-32 |
 - **Identity lookup.** The backend obtains the caller's own identities from the auth server with the caller's token. No database privilege on the auth schema.
 - **Sessions.** Signature, issuer, audience and expiry are necessary, not sufficient: the auth server must confirm the session, disabled accounts are refused, and an unconfirmable session is refused.
 - **Sign-in.** PKCE with browser-bound, single-use state and verifier; GitHub or Google OAuth only.
-- Trade-off: every web call depends on the auth server. Open: handling of accounts carrying an unverified identity, and CLI credentials after an out-of-band account action (SCR-023 Q1, Q2).
+- **Account state (D-55, D-56).** Accounts carrying an unverified identity are denied on every surface, with audited non-destructive recovery. Banned or deleted accounts keep no usable agent connection, automatically; unverifiable state denies.
+- Trade-off: every web call depends on the auth server. Open: how agent calls verify account state without a user token (SCR-023 Q3).
 
 ## Why
 Two independent barriers: the scoped layer prevents leaks by construction, and RLS catches a missed filter. Deriving scope from the verified principal blocks IDOR via client-supplied IDs. A ledger kept outside the backups is the only way a restore cannot resurrect forgotten content.

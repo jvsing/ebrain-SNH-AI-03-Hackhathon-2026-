@@ -306,6 +306,7 @@ sequenceDiagram
 - **Authentication vs authorization.**
   - Authentication proves identity: Supabase-verified tokens for the web, and E-BRAIN-issued per-connection credentials for the CLI and MCP.
   - A web token must also belong to a session the auth server confirms as active, checked on every request; if that cannot be confirmed the request is refused. This adds an auth-server dependency and latency to each web call (SCR-023, EX-68).
+  - Accounts that are banned, deleted or carry an unverified identity are denied on web and agent surfaces, fail closed (D-55, D-56). The agent-side state check is undecided (SCR-023 Q3).
   - Web sign-in is PKCE with browser-bound, single-use state and verifier; only GitHub or Google OAuth sessions are accepted (SCR-023, EX-67, EX-69).
   - Authorization is decided on every call from current memberships, roles and project grants (BR-003 matrix). Role titles alone grant no knowledge access (BR-005).
 - **Enforcement (D-31).**
@@ -474,4 +475,4 @@ flowchart TB
 
 The per-workspace event log (D-21) is recorded in `03-data-model.md`.
 
-**Decision log:** PRD B6 (D-01…D-54); SCR-008, SCR-009, SCR-015…SCR-023. Audit history, evidence and current gate: [foundation-audit.md](foundation-audit.md).
+**Decision log:** PRD B6 (D-01…D-56); SCR-008, SCR-009, SCR-015…SCR-023. Audit history, evidence and current gate: [foundation-audit.md](foundation-audit.md).

@@ -48,7 +48,7 @@ Source: existing `02_frontendbehaviours_Spec_in_depth.md` (A = architecture.docx
 
 **Notice acknowledgment (SCR-019, BR-045):** First sign-in ke baad (ya notice ka naya version aane par) user current notice version acknowledge karta hai; tabhi account data aur Personal workspace banta hai. Sign-in se sirf auth provider ka zaroori account record banta hai (managed-auth metadata, application data nahi) — notice yeh batata hai. Acknowledge na kare toh kuch provision nahi hota. Pilot shutdown (26 Dec) ke baad naya account nahi banta (auth provider par naye sign-up bhi band); purane users view/export/retraction/Forget ke liye sign in kar sakte hain. Saved provider API keys shutdown par delete ho jaati hain. External GitHub/Google account delete karne ka koi daawa nahi.
 
-**Sign-in security (SCR-023):** Sign-in usi browser mein poora hota hai jahan shuru hua (PKCE, one-time). Callback link dusre browser mein kholne se login nahi hota (EX-67). Session confirm na ho paaye toh safe error + Retry, koi data nahi (EX-68). Email/password login nahi hai (EX-69).
+**Sign-in security (SCR-023):** Sign-in usi browser mein poora hota hai jahan shuru hua (PKCE, one-time). Callback link dusre browser mein kholne se login nahi hota (EX-67). Session confirm na ho paaye toh safe error + Retry, koi data nahi (EX-68). Email/password login nahi hai (EX-69). Account par koi unverified identity ho toh access band: safe "account needs recovery" message, koi data nahi; recovery operator ke audited process se, data apne aap delete nahi hota (EX-73).
 
 **Change log:** SCR-023 applied 3 Dec 2026. SCR-001 applied 2 Dec 2026 (D-02, D-11, D-13). SCR-019 applied 3 Dec 2026 (versioned acknowledgment, pilot end). SCR-020 applied 3 Dec 2026 (pilot shutdown).
 

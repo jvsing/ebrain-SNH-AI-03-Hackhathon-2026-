@@ -1,7 +1,7 @@
 # E-BRAIN — Product Requirements Document (PRD)
 
-**Status:** Rev 8 — incorporates the approved decisions D-01…D-54 and SCR-001…023 (3 Dec 2026). Rev 8 applies SCR-023 from SPIKE-2, which remains open (two questions there are undecided). Rev 6 applied Round 1 corrections; Rev 7 resolves R2-01…R2-05, including the owner's final approval of SCR-022 Option A with strict disclosure limits. **Foundation gate: PASS in specification; runtime behavior and all six spikes remain unverified.** See [canonical audit](foundation-audit.md). · **Date:** 3 Dec 2026 · **Production deadline:** 5 Dec 2026, 08:00 IST
-**Inputs:** `00-brief.md`, `adr/ADR-001-stack.md`, page specs P01–P14, `ebrain-original-edge-cases.md` (E1–E3, Final Boss "FB", Wildcard "W"), `acceptance-scenarios.md` (case mapping, FB adaptation, EX-01…71), `scr/`, `foundation-audit.md`.
+**Status:** Rev 8 — incorporates the approved decisions D-01…D-56 and SCR-001…023 (3 Dec 2026). Rev 8 applies SCR-023 from SPIKE-2, which remains open (how agent calls verify account state is undecided). Rev 6 applied Round 1 corrections; Rev 7 resolves R2-01…R2-05, including the owner's final approval of SCR-022 Option A with strict disclosure limits. **Foundation gate: PASS in specification; runtime behavior and all six spikes remain unverified.** See [canonical audit](foundation-audit.md). · **Date:** 3 Dec 2026 · **Production deadline:** 5 Dec 2026, 08:00 IST
+**Inputs:** `00-brief.md`, `adr/ADR-001-stack.md`, page specs P01–P14, `ebrain-original-edge-cases.md` (E1–E3, Final Boss "FB", Wildcard "W"), `acceptance-scenarios.md` (case mapping, FB adaptation, EX-01…73), `scr/`, `foundation-audit.md`.
 WHAT and WHY only. Detailed scenarios live in the two scenario files; this PRD references them instead of repeating them.
 
 # Part A — Summary (simple English)
@@ -96,6 +96,7 @@ Installing E-BRAIN's tools never gives E-BRAIN the agent's AI or chat history.
   - AC: Given a new GitHub or Google user, when sign-in completes, then they see the notice, acknowledge its current version and only then reach P02 (BR-045). Given no acknowledgment, then no application data is provisioned. Given an unverified identity, then sign-in is refused and nothing is created. Given an expired session on a deep link, then P01 follows, and after sign-in the target opens only if still authorized.
   - AC (sign-in binding, SCR-023): Sign-in uses PKCE whose authorization state and verifier are bound to the starting browser and usable once. A callback copied to another browser establishes no session (EX-67). Only GitHub or Google OAuth sign-ins are accepted (EX-69).
   - AC (live session, SCR-023): Every web request verifies the token and confirms with the auth server that the session is still active; a signed-out, revoked, removed or disabled account is refused, and so is a request whose session cannot be confirmed (EX-68).
+  - AC (account state, SCR-023): An account carrying an identity not marked verified is denied on every surface; nothing is deleted automatically, and access returns only through the audited recovery process of SCR-023 (EX-71, EX-73).
 - **FR-002** (MVP1·P02) A Personal workspace is created automatically on first sign-in. Any user can create an Org and becomes its Owner.
   - AC: Given first sign-in, then exactly one Personal workspace exists. Given Org X is created, then the creator is its only Owner and X holds no Personal data.
   - AC (first use, SCR-022): Given a bootstrapped user with no project, P02 offers explicit Create Organization without an active project, and Create project for their selected Personal workspace. An Org Owner/Admin can create its first project there too; a Member cannot. No default project is silently created. Continue stays disabled until a granted, unsealed project is selected; a Member without grants sees an empty state. Creation stops at pilot shutdown (EX-64).
@@ -335,7 +336,7 @@ Installing E-BRAIN's tools never gives E-BRAIN the agent's AI or chat history.
 
 - **BR-004** An Org always keeps ≥ 1 Owner.
 - **BR-005** Titles, roles and AI groups grant no knowledge access. Only project grants do, and grant changes are recorded.
-- **BR-006** Revocation takes effect immediately on every surface and every credential. Removing a project grant permanently revokes that user's credentials bound to the project; granting again needs a fresh authorization. A downgrade from Read+Write to Read turns capture consent off, and a later upgrade does not turn it back on (SCR-019).
+- **BR-006** Revocation takes effect immediately on every surface and every credential. Removing a project grant permanently revokes that user's credentials bound to the project; granting again needs a fresh authorization. A downgrade from Read+Write to Read turns capture consent off, and a later upgrade does not turn it back on (SCR-019). A banned or deleted account keeps no usable agent connection, automatically and without relying on operator action; an account carrying an unverified identity is denied and its connections are revoked; a call whose required account state cannot be verified is refused (D-55, D-56, SCR-023; EX-72).
 - **BR-007** Nothing is imported without preview and consent. Connected is not consent to capture.
 - **BR-008** Secrets are excluded before storage and never shown back.
 - **BR-009** Conflict outcomes come from the deterministic rules. The UI never picks a winner.
@@ -532,6 +533,8 @@ No assumptions remain open.
 | D-52 | Verified identity information comes from the auth server using the authenticated user's own token. No privilege on the auth schema is introduced. Replaces the privileged identity read of SCR-016/020. |
 | D-53 | Sign-in uses PKCE with browser-bound, single-use authorization state and verifier. A callback copied to another browser establishes no session. |
 | D-54 | A verified JWT signature does not show an active session; session liveness is confirmed separately. |
+| D-55 | Application access is denied to any account carrying an unverified identity. Recovery is secure, audited and never deletes legitimate user data automatically. Provider-side protection of the confirmation message is tested as an additional measure if supported. |
+| D-56 | Banned or deleted accounts retain no usable agent connection, not relying on manual operator action alone; fail closed when required account state cannot be verified. The mechanism is open (SCR-023 Q3). |
 
 ## B7. Release gates (approved)
 All must pass in production by 5 Dec 08:00 IST with real evidence. Destructive steps run on isolated data.
@@ -559,7 +562,7 @@ All must pass in production by 5 Dec 08:00 IST with real evidence. Destructive s
   - Install and adoption: FR-006–009.
   - Agents and continuity: FR-011–016.
   - Web limits and fallback: FR-013–015.
-  - Multi-user and isolation: FR-001–005, BR-001–006, BR-017/019, BR-037–041, BR-050, NFR-001, NFR-005 (EX-22…EX-32, EX-40, EX-43, EX-54, EX-60…EX-71). EX-66 specifies the owner's bounded reliability-status exception; runtime privacy tests remain unrun.
+  - Multi-user and isolation: FR-001–005, BR-001–006, BR-017/019, BR-037–041, BR-050, NFR-001, NFR-005 (EX-22…EX-32, EX-40, EX-43, EX-54, EX-60…EX-73). EX-66 specifies the owner's bounded reliability-status exception; runtime privacy tests remain unrun.
   - Capture and organization: FR-021, FR-022, FR-029, FR-049, FR-054, BR-045–048 (EX-42, EX-45, EX-46, EX-50, EX-52).
   - Conflict, time, provenance, confidence, self-healing, replay: FR-024–028, FR-052, BR-009–017, BR-022, BR-030–032, BR-049 (EX-33, EX-34, EX-38, EX-47…EX-49, EX-51).
   - Evidence: FR-032–034, FR-045, BR-043 (EX-37).
@@ -570,7 +573,7 @@ All must pass in production by 5 Dec 08:00 IST with real evidence. Destructive s
   - P01 FR-001 · P02 FR-002/003/004 · P03 FR-035 · P04 FR-031.
   - P05 FR-023 · P06 FR-024/054 · P07 FR-036 · P08 FR-037.
   - P10–12 FR-039 · P13 FR-004 · P14 FR-038 · P09 FR-041–048.
-- **Original cases and EX-01…71:** full mapping in `acceptance-scenarios.md` §1 and §3.
+- **Original cases and EX-01…73:** full mapping in `acceptance-scenarios.md` §1 and §3.
 - **Risks:**
   - About 3 days for 54 FRs. All are gated except FR-053. SCR-015…022 add work against the unchanged target of 5 Dec 08:00 IST. Foundation PASS is specification-only; it does not certify release readiness or any unrun spike.
   - The D-09 rules must be written first.

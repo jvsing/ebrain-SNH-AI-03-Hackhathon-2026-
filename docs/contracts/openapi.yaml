@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: E-BRAIN API
-  version: 1.2.1-s01-s02
+  version: 1.2.2-s01-s02
   summary: Contract-first API source of truth for E-BRAIN (slices S01 and S02 only).
   description: |
     **Status:** Accepted at Stage 1.5 (SCR-013, SCR-014); amended by the Stage 1.6 audit corrections and
@@ -32,6 +32,9 @@ info:
       `UNAUTHENTICATED`. If liveness cannot be confirmed the call fails with 500 and reads and writes nothing.
       Sign-in itself is PKCE with browser-bound, single-use state and verifier and happens outside this API.
       Supabase never decides E-BRAIN access.
+    - An account that is banned, deleted or carries an unverified identity is refused on both schemes; an
+      unverifiable account state also refuses the call (D-55, D-56). Its connections are revoked, so agent calls
+      get 401 `REAUTHENTICATION_REQUIRED`.
     - E-BRAIN issues per-connection credentials to the CLI (scheme `connectionCredential`). Each is bound to
       one user, one workspace and exactly one project (BR-029, SCR-012), expires, and is independently
       revocable. Only its hash is stored; the plaintext is returned exactly once.

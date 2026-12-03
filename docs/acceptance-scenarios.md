@@ -5,7 +5,7 @@
 - This file holds:
   - the mapping of those cases to requirements,
   - the FB adaptation to the approved permission model,
-  - the additional scenarios EX-01…71.
+  - the additional scenarios EX-01…73.
 
 **Rules:**
 - Fixtures are synthetic and use their specified UTC clocks.
@@ -151,7 +151,9 @@ Expected memory outcomes before and after S6 are exactly as in the original file
 | EX-68 | Use a still-unexpired, correctly signed web token after sign-out, global sign-out, removal of the session, disabling or deletion of the account; and while the auth server cannot be reached | Every request is refused; nothing is read or written. A signature check alone never counts as an active session `[SPIKE-2]` | FR-001, FR-005; BR-006; NFR-005; D-54, SCR-023 |
 | EX-69 | Call with a session created by e-mail/password, anonymous or any non-GitHub, non-Google method | Refused; nothing provisioned. Those methods are also off at the auth provider `[SPIKE-2]` | FR-001; SCR-023 |
 | EX-70 | Link two providers with one verified address; sign in with each; change the name at one; refresh a token; then try acceptance with an old sign-in; use different addresses | One account for the same verified address, two for different ones. Only the identity used at a recent interactive sign-in counts for acceptance; a refresh does not make a sign-in recent; if the identity cannot be singled out, a fresh sign-in is required. Identities come from the auth server for the caller's own token; user-editable metadata is never used `[SPIKE-2]` | FR-001, FR-004; BR-050; D-52, SCR-023 |
-| EX-71 | An unverified provider identity claims another person's address: sign in; the address owner then signs in verified; separately, the address owner clicks the confirmation message that attempt caused, and both try again | The unverified identity never obtains a usable E-BRAIN session and no application data is created for it, before or after the click. Recovery of a contaminated account is open (SCR-023 Q1) `[SPIKE-2]` | FR-001; BR-045, BR-050; SCR-023 |
+| EX-71 | An unverified provider identity claims another person's address: sign in; the address owner then signs in verified; separately, the address owner clicks the confirmation message that attempt caused, and both try again | The unverified identity never obtains a usable E-BRAIN session and no application data is created for it, before or after the click. A contaminated account is denied on every surface until recovered (EX-73) `[SPIKE-2]` | FR-001; BR-045, BR-050; SCR-023 |
+| EX-72 | Ban, then delete, an account that holds live agent connections and an approved but uncollected device code; lift a ban; make the account state unverifiable | Every agent call is refused without an operator acting; connections are revoked and the code unusable; lifting the ban revives nothing; unverifiable state refuses the call and deletes nothing `[SPIKE-2]` | BR-006, BR-029; NFR-005; D-56, SCR-023 |
+| EX-73 | Recover a contaminated account: claimant with no verified identity; claimant with an e-mail or username only; claimant with a fresh sign-in on a verified identity | Only the last proceeds. After explicit confirmation only the unverified identity is removed, sessions end, the account and its data remain, connections are not revived, and a content-free audit records the action; the others stay denied and nothing is deleted `[SPIKE-2]` | FR-001; BR-006; D-55, SCR-023 |
 
 **R2-01 resolution (SCR-022 Option A, D-51):** the owner's explicit final approval supersedes the prior strict-zero-disclosure selection. EX-66 defines the bounded public presentation and retained privacy requirements. This is specification coverage; its runtime acceptance tests have not been executed.
 
