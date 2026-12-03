@@ -1,6 +1,6 @@
 """Read-only checks of the hosted project and, if given, the deployed service. Prints no secrets.
 
-python scripts/preflight.py                      settings in .env: auth provider and database
+python scripts/preflight.py                      local secrets file: auth provider and database
 python scripts/preflight.py --no-database        auth provider only
 python scripts/preflight.py --url https://...    also the deployed service
 """
