@@ -13,7 +13,8 @@ select = ["E", "F", "I", "UP", "B", "S"]
 ignore = ["S101"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S105", "S106", "S608"]
+"tests/**" = ["S105", "S106", "S603", "S607", "S608"]
+"tests/local/mock_providers.py" = ["S104"]  # local mock; the container must reach it
 "ebrain/db/migrations/**" = ["S608", "E501"]
 "scripts/**" = ["S603", "S607"]
 

@@ -1,0 +1,21 @@
+# Render Blueprint. Free plan only (INR 0). Secrets are entered in the dashboard, never stored here.
+services:
+  - type: web
+    name: ebrain
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_PASSWORD
+        sync: false
+      - key: EBRAIN_FINGERPRINT_KEY
+        generateValue: true

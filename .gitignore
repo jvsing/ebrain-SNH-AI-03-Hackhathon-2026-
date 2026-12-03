@@ -1,4 +1,5 @@
 # Secrets and environment
+*.local.sql
 .env
 .env.*
 !.env.example

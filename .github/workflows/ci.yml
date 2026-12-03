@@ -1,0 +1,64 @@
+name: ci
+
+# Deterministic gates (playbook §8). Render deploys main only when these pass (render.yaml: checksPass).
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust  # disposable database inside this runner only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check ebrain scripts tests
+      - run: ruff format --check ebrain scripts tests
+      - run: mypy
+      - run: python scripts/export_contract.py --check
+      - run: pytest
+        env:
+          EBRAIN_TEST_DB_URL: postgresql://postgres@127.0.0.1:5432/postgres
+
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest git /repo --redact --no-banner
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t ebrain:ci .
+      - name: Boot under free-tier limits
+        run: |
+          docker run -d --name ebrain --memory=512m --memory-swap=512m --cpus=0.1 -p 10000:10000 ebrain:ci
+          for i in $(seq 1 90); do curl -fsS http://127.0.0.1:10000/api/health && break; sleep 2; done
+          curl -fsS http://127.0.0.1:10000/api/health
+          curl -fsS --max-time 60 -o /dev/null http://127.0.0.1:10000/
+          curl -fsS --max-time 60 http://127.0.0.1:10000/_stcore/health
+          test "$(docker inspect -f '{{.State.OOMKilled}}' ebrain)" = "false"
+          docker stats --no-stream ebrain
+      - if: failure()
+        run: docker logs ebrain

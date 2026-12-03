@@ -4,6 +4,7 @@ Needs EBRAIN_TEST_DB_URL: a superuser URL of a DISPOSABLE database server. Skipp
 """
 
 import os
+import secrets
 import subprocess
 import sys
 import uuid
@@ -16,7 +17,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 ADMIN = os.environ.get("EBRAIN_TEST_DB_URL", "")
 pytestmark = pytest.mark.skipif(not ADMIN, reason="EBRAIN_TEST_DB_URL not set")
-APP_PASSWORD = "test-only-password"
+APP_PASSWORD = secrets.token_hex(16)  # generated per run; nothing fixed to leak
 
 
 def database_url(name, user=None, password=None):
