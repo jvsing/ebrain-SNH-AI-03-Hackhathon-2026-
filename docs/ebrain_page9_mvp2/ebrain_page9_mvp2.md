@@ -225,7 +225,7 @@ Find kholte hi current selection ke hisaab se kuch useful suggestions milenge. R
 | Disputed | Do allowed records aapas mein takra rahe hain — dono sides dikhengi |
 | Stale / Needs review | Purana ya bina verify |
 | Historical | Pehle sach tha, ab nahi |
-| Quarantined | Kamzor / unverified / ambiguous / injection-flagged claim — kabhi accepted nahi hua, answer mein nahi aayega |
+| Quarantined | Kamzor / unverified / ambiguous claim — kabhi accepted nahi hua, answer mein nahi aayega. Injection-flagged content se koi claim banta hi nahi; woh extraction se pehle block hota hai (SCR-019) |
 | Retracted | Galat maana gaya belief (jaise galat server ka log) — kabhi "pehle sach tha" nahi dikhega |
 | Pending | Process ho raha hai — accepted nahi dikhega; active runtime na ho toh "waiting for active runtime" |
 
@@ -401,6 +401,7 @@ AI ka suggested group official department nahi hai aur kisi ko access nahi deta.
 | Access denied / revoke | Purana sensitive view saaf; Choose Workspace (02) |
 | Evidence link forward hua | Sign-in + access check; allowed nahi toh denied message |
 | Evidence delete / forget hua | "Unavailable" ya redacted; wapas restore nahi |
+| Evidence View ka kuch content viewer nahi dekh sakta (SCR-017, BR-043) | Saved question/summary hide, hidden records omit, sirf ek generic "Unavailable"; hidden count ya totals nahi |
 | Refresh / reopen | Allowed view wapas; koi write dobara nahi |
 | Group badla / merge hua | Same cheez follow; na mile toh explanation + parent/overview |
  

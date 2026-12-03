@@ -1,6 +1,6 @@
 # E-BRAIN — System Architecture (Stage 1.2)
 
-**Status:** Proposed high-level architecture with owner decisions D-17…D-32 (3 Dec 2026). · **Inputs:** `00-brief.md`, `01-prd.md` (Rev 4), `adr/ADR-001-stack.md`, `acceptance-scenarios.md`, `ebrain-original-edge-cases.md`, SCR-001…009, page specs P01–P14.
+**Status:** Proposed high-level architecture with owner decisions D-17…D-32 (3 Dec 2026), amended by the Stage 1.6 corrections D-37…D-41 review decisions D-42…D-47 and final decisions D-48…D-50 (owner approved 3 Dec 2026). · **Inputs:** `00-brief.md`, `01-prd.md` (Rev 6), `adr/ADR-001-stack.md`, `acceptance-scenarios.md`, `ebrain-original-edge-cases.md`, SCR-001…021, page specs P01–P14.
 **Nature:** Every section here is a design proposal, **not** a verified implementation. Items marked `[SPIKE-n]` are unverified until that spike records evidence (PRD B8). `WARNING` marks a hard-to-reverse decision; each points to a proposed ADR (§10). There are no API contracts, no tables and no numeric thresholds here. They belong to `docs/contracts/openapi.yaml`, `03-data-model.md` and the memory-engine slice spec.
 
 ---
@@ -108,13 +108,18 @@ sequenceDiagram
   participant C as CLI
   U->>W: Open site, see retention notice
   W->>A: GitHub OAuth (Google fallback)
-  A-->>W: Verified session token
-  W->>B: First call with token
-  B->>B: Verify issuer, audience, expiry. Create Personal workspace once
+  A-->>W: Verified session token (managed-auth metadata only)
+  U->>W: Acknowledge current notice version
+  W->>B: Bootstrap with token and acknowledged version
+  B->>B: Verify issuer, audience, expiry. Create profile and Personal workspace once
   U->>C: ebrain login
-  C->>B: Request device code
+  C->>U: Show notice, ask acknowledgment
+  C->>B: Request device code with acknowledged version
   B-->>C: Code + approval URL
-  U->>W: Approve code on P08, choose workspace and project
+  U->>W: Enter code on P08
+  W->>B: Inspect code (rate limited)
+  B-->>W: Requesting agent, label, scope
+  U->>W: Acknowledge notice, choose workspace and project, approve
   W->>B: Approve (user token)
   C->>B: Poll
   B-->>C: Per-connection scoped, expiring credential
@@ -148,13 +153,17 @@ sequenceDiagram
   participant E as Engine
   AG->>C: Checkpoint extraction proposal with excerpts
   C->>B: Submit, scoped credential, capture consent checked
-  B->>E: Validate schema, scope, excerpt exists, injection flags
+  B->>B: Screen for injection before anything else, flagged content goes no further
+  B->>E: Validate schema, scope, excerpt exists
   E->>E: Deterministic resolution and commit gate
   E-->>B: Events committed, projections updated in same transaction
   AG->>C: Session end hook
-  C->>B: Upload transcript, job created for remaining extraction
-  Note over B: Job waits for the submitter's eligible source (flow E)
+  C->>B: Upload transcript
+  B->>B: Extraction job for segments no accepted checkpoint covered, summary job for the session
+  Note over B: Dispatched jobs wait for the submitter's eligible source (flow E)
 ```
+
+A checkpoint proposal is the user's own agent submitting under capture consent. It is not a dispatched job and does not follow the BYOK → BYOI order. All evidence of one session shares one independence root (BR-047).
 
 ### D. Fresh Codex session retrieves the committed context
 ```mermaid
@@ -204,9 +213,9 @@ sequenceDiagram
   B->>E: New claim, Server A Python 3.12, valid from T2
   E->>E: Alias-resolve subject, compare scope and valid time
   E-->>B: Replace. Close 3.10 at T2 as Historical. 3.12 Accepted
-  B->>B: One transaction: event and projections, known time = commit time
+  B->>B: One transaction: event, projections and all transitive dependents marked Needs review, known time = commit time
   B->>J: Enqueue dependency re-evaluation
-  J->>J: Mark transitive dependents Needs review, evaluate each once
+  J->>J: Evaluate each dependent once
   J-->>B: Outcome re-confirmed, changed, or still Needs review with reason
 ```
 
@@ -237,11 +246,14 @@ sequenceDiagram
   O->>B: Retract source with reason
   B->>B: Append retraction event, belief becomes Retracted
   B->>RP: Recompute dependents from surviving eligible evidence
-  F->>B: Forget target after preview and confirm
-  B->>B: Block retrieval immediately
-  B->>B: Purge content, extracts, quotes, FTS, vectors, caches
-  B->>L: Content-free stub: record ids and one-way hashes
-  RP->>RP: Replay at any cutoff skips forgotten ids
+  F->>B: Forget target after preview and confirm, sealed projects included
+  B->>B: Re-check authority and preview revision
+  B->>B: One transaction: block all affected content, write ledger entries, create purge job
+  B->>B: Purge job removes content, extracts, summaries, quotes, FTS, vectors, caches, retried until done
+  B->>L: Content-free entries: record ids and keyed fingerprints
+  B->>B: Verification pass finds no content for any ledger record
+  L-->>B: Mirror confirmed, only now is the Forget reported completed
+  RP->>RP: Replay at any cutoff skips forgotten ids and keeps identity seeds
 ```
 
 ## 4. Adaptive intelligence architecture (SCR-008)
@@ -251,7 +263,7 @@ sequenceDiagram
   - *Active*: an eligible source that can execute right now.
   - *Pending job*: input that is preserved and waiting.
   The UI shows connection state and runtime activity as separate fields.
-- **Execution order per job.**
+- **Execution order per dispatched job** (in-session proposals: BR-047).
   1. The submitter's BYOK: configured, probed healthy, and capable of the operation.
   2. Otherwise the submitter's BYOI agents bound to the job's project.
   3. Otherwise `PENDING — waiting for active runtime — action required`.
@@ -273,10 +285,12 @@ sequenceDiagram
   - The startup sweep reclaims expired leases.
   - While Render Free sleeps, jobs wait. The UI says so honestly. `[SPIKE-3/5]`
 - **Key custody (D-25).**
-  - Keys are stored in Supabase Vault, are write-only, and are decrypted only for the duration of a call.
+  - Keys are stored in Supabase Vault, are write-only, and are decrypted only for the duration of a call. All provider keys are purged or invalidated at pilot shutdown (BR-046).
   - Keys are never sent to agents, logs, exports, memory or other users.
   - Session-only keys are supported. `[SPIKE-3: Vault on Free]`
-- **Provenance.** Every inference-derived record stores its execution source (kind, provider or agent, reported model, connection or key reference, time).
+- **Provenance.** Every inference-derived record stores its execution source (kind, provider or agent, reported model, connection or key reference, time). Session summaries and accepted semantic reviews are stored records that replay reads and never regenerates.
+- **Outbound calls (BR-042).** One guarded client carries user keys: HTTPS only, validated public addresses pinned for the connection, no redirects, bounded time and size, no raw response bodies in errors, keys sent only to their approved endpoint. The generic adapter is limited to allow-listed endpoints until this is demonstrated `[SPIKE-3]`.
+- **Reprocessing and stops.** Eligible terminal failures can be explicitly reprocessed as new jobs (BR-048). All inference stops at pilot end (BR-046).
 - **Deterministic operations need no inference.** This covers Ask (FTS), history, evidence, conflict rules over stored claims, replay and forget.
 
 `WARNING` The executor contract and the job-lease model → ADR-002.
@@ -297,14 +311,20 @@ sequenceDiagram
   - PostgreSQL RLS adds defense in depth, with the scope set per transaction. The backend uses a non-superuser role.
   - Parameterized isolation tests cover every endpoint and MCP tool (NFR-001).
   - The same filter runs before FTS, vector ranking, counts, aliases, edges, errors and exports.
+  - Operations the user context cannot perform (pre-auth, credential lookup, invitations, membership and grant administration, sealed recovery and Forget, job discovery, cross-workspace share) use narrow audited database functions that clients cannot call; there is no general RLS bypass (`03-data-model.md` §4).
   - `WARNING` → ADR-003.
+- **Project management.** A project left without a manager by a membership removal or demotion, self included, is sealed and audited; nothing is granted or transferred automatically, and it reopens only by explicit recovery. Sealing never blocks Forget (BR-040, BR-051).
+- **Membership.** Owners and Admins invite by verified identifier; the invite path performs no account lookup, and membership starts only on acceptance with a fresh matching sign-in and the invitation code (BR-050).
+- **Deletion authority on sealed projects.** An Owner without a grant may approve a verified lodged request blind; with no grant holder, a restricted compliance process deletes a system-selected target. Neither gives knowledge access (BR-052).
+- **Imported bundles** are untrusted input; their declarations authorize and prove nothing (BR-041).
 - **Credentials.**
   - Each agent connection has its own credential, bound to one user and an explicit workspace/project scope. Credentials are expiring and independently revocable (A-014, BR-029).
-  - Revocation is checked on every call (BR-006). Committed memory stays.
+  - Revocation is checked on every call (BR-006). Losing the grant revokes the credential permanently. Committed memory stays.
 - **Consent.**
   - Import requires a preview and approval (BR-007).
   - Capture requires per-project consent (FR-049).
-  - Shares require P14 confirmation even when an agent prepares them.
+  - Shares require P14 confirmation even when an agent prepares them, in the directions and with the authority of BR-041.
+  - The retention notice is acknowledged by version before provisioning or capture on every onboarding surface (BR-045).
 - **Untrusted inputs.**
   - Agent and BYOK output, imported files, transcripts and submitted vectors are *data*, never instructions (NFR-014).
   - Excerpts must exist in the source (EX-05).
@@ -312,8 +332,8 @@ sequenceDiagram
   - Secrets are filtered before storage (BR-008).
 - **Evidence links.** A link carries only an opaque snapshot ID. The viewer's own grants are re-checked, so a forwarded link reveals nothing (BR-019, RG-7).
 - **Deletion and restore.**
-  - Forget blocks retrieval at confirmation and then purges content.
-  - The content-free ledger is mirrored outside the backups (D-32). Every restore re-applies the ledger and the retention deletion **before** serving (BR-033).
+  - Forget blocks retrieval atomically at confirmation and then purges content through a durable job.
+  - The content-free ledger and access reductions are mirrored outside the backups (D-32). Every restore re-applies them and the retention deletion, revokes credentials and keys, and serves only if current state is established (BR-033, BR-044).
   - The retention target is ≤ 7-day backup residue, **unverified** `[SPIKE-5]`.
 
 ## 6. Memory lifecycle and storage boundaries
@@ -382,8 +402,9 @@ flowchart TB
 - **Migrations.** Alembic, expand/contract, single head.
 - **Rollback.** Redeploy the previous Render/Streamlit revision. Migrations stay backward compatible for one release. Rollback is rehearsed once (RG-1).
 - **Backups.** Supabase-managed backup capability and restore are **unverified** `[SPIKE-5]`.
-- **Restore runbook.** Restore → re-apply the forget ledger and retention deletion → verify → serve.
-- **Retention deletion (9 Jan 2027 08:00 IST).** Proposed: a scheduled Actions workflow calls an authenticated maintenance operation, with a runbook fallback.
+- **Restore runbook.** Restore in isolation → revoke credentials and keys → re-apply forgets, access reductions and retention → verify → serve only if current state is established, otherwise stay unavailable (`03-data-model.md` §11).
+- **Pilot shutdown (26 Dec 2026 08:00 IST).** New provisioning, capture and processing stop, every agent credential is revoked and every provider key is purged or invalidated; website viewing and export, Forget, retraction, deletion, retention and compliance operations continue (BR-046; data lifecycle in `03-data-model.md` §11).
+- **Retention deletion (9 Jan 2027 08:00 IST).** Proposed: a scheduled Actions workflow calls an authenticated maintenance operation, with a runbook fallback. It includes the pilot's managed-auth accounts.
 - **Capacity.** Free-tier quotas, cold starts, Vault and pgvector availability, and 15 concurrent users are **all unverified**. Nothing here assumes they hold.
 
 ## 9. Failure handling and cost guardrails
@@ -395,11 +416,20 @@ flowchart TB
 | Duplicate submissions / retries | Idempotency keys on submit, batch, sync and complete. Content hashes for sessions (EX-02, EX-11, NFR-008). |
 | Concurrent jobs / claim race | Single-winner atomic claim (EX-04). Per-workspace event ordering serializes commits. |
 | Stale writes | Revision checks → revision conflict, no lost update (EX-13, FR-004). |
-| Invalid extraction | Schema, scope and excerpt validation and injection flags → rejected or quarantined. Nothing is accepted (EX-05, E2-7). |
+| Invalid extraction | Schema, scope and excerpt validation → rejected or quarantined. Nothing is accepted (EX-05). |
+| Injection-flagged input | Blocked before any inference step; stored as flagged data with a content-free audit record (E2-7, BR-031). |
 | Provider unavailable / key invalid | The probe fails → no assignment. A mid-call failure → bounded attempts → PENDING or FAILED with a safe reason. No silent model switch. |
 | Embedding runtime missing | FTS fallback. Pending embeddings are backfilled later (EX-18). |
 | Cold start | The UI and CLI show a "waking" status. Retries are idempotent (EX-11). |
 | Authorization revoked | Checked on every call. Late results are discarded (EX-06). The UI clears the scope. |
+| Purge, verification or ledger mirror fails or is unavailable | Content stays blocked; the Forget stays pending and is retried; it is not reported completed without deletion evidence (BR-051). |
+| Forget lodged on a sealed project without authority | Recorded and kept pending; nothing is deleted and nothing is reported complete, unless validly approved (BR-052). |
+| Stale, guessed or unauthorized deletion approval | Refused like an unknown request; nothing is disclosed or deleted. |
+| Unsupported or unverifiable bundle | Rejected whole; nothing stored. |
+| Terminal job failure | Eligible failures can be explicitly reprocessed as a new job (BR-048). |
+| Stale Forget or Share preview | Rejected with a revision conflict; nothing changes. |
+| Unsafe provider endpoint | Refused before any key is sent; no raw response is shown (BR-042). |
+| Restore state not provable | Restored data stays unavailable (BR-044). |
 
 **Cost guardrails.**
 - E-BRAIN pays for no inference. Users own BYOK and agent costs.
@@ -440,4 +470,4 @@ flowchart TB
 
 The per-workspace event log (D-21) is recorded in `03-data-model.md`.
 
-**Decision log:** PRD B6 (D-01…D-32); SCR-008, SCR-009.
+**Decision log:** PRD B6 (D-01…D-50); SCR-008, SCR-009, SCR-015…SCR-021.

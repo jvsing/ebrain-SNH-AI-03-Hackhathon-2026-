@@ -62,6 +62,15 @@ Source: existing `02_frontendbehaviours_Spec_in_depth.md` (A = architecture.docx
   - A saved key processes Riya's jobs even when all agents are closed. Only Riya's own sources run Riya's jobs (D-18).
 - **Local embeddings (D-27, D-29):** a status line: "Local embedding runtime: installed / not installed · profile all-MiniLM-L6-v2 · N records pending embedding". When it is missing, Ask uses keyword search. Nothing is blocked.
 
+**4b. Stage 1.6 (SCR-016, SCR-018, SCR-019):**
+- **Device approval:** code daalo → [ Check code ] requesting agent, transport, connection label, time aur scope (ek project, capture off) dikhata hai, warning ke saath: "sirf apna shuru kiya login approve karein" → retention notice acknowledge → project chuno → [ Approve ]. Unknown/expired code kuch nahi dikhata; attempts rate limited.
+- **Onboarding notice (BR-045):** `ebrain login`, agent skill / web connector setup, context pack / transcript import aur capture consent ON karne se pehle current notice dikhta hai; CLI login aur capture ke liye version acknowledgment zaroori.
+- **Access lifecycle (BR-006):** project grant remove, member removal ya project seal hone par connection permanently revoke; dobara grant milne par naya login. Read+Write → Read par capture consent apne aap OFF.
+- **Failed state:** sirf safe reason code, provider ka raw text kabhi nahi.
+- **Custom endpoint (BR-042):** sirf HTTPS public endpoint (port 443); private/local/internal address, redirect ya unsafe URL refuse; key sirf approved endpoint ko jaati hai; endpoint badalne par key dobara aur naya probe. Safety deployed stack par verify hone tak sirf allow-listed endpoints.
+- **Pilot shutdown (BR-046):** saare agent connection credentials revoke, pending device codes discard, naya connection aur capture band. Saved BYOK keys Vault se purge, session keys invalid, nayi key band. CLI export bhi band; **website export (P08/P14) deletion tak chalu rehna zaroori** (Org: Owner/Admin with grant; Personal: owner). View aur revoke status dikhte hain.
+- **Bundle import (BR-041, SCR-020):** doosre workspace kind (ya bina declared kind) ka bundle saaf reason ke saath reject; kuch store nahi hota. Bundle untrusted input hai: unknown format/version, schema/size/reference fail ya bina quoted evidence wala claim — poora bundle reject. Bundle ke daave (kind, source, author, dates) se koi authority ya trust nahi milta; ek import ke saare records ek hi unverified source maane jaate hain.
+
 **5. Data:** Agent connection records, connector method, scoped agent identity, permission, last verified activity, saved session progress, job ID. Exact connection and import method undecided.  
 **6. States:** Initial disconnected; connecting/verifying; success verified connection or import accepted (distinct); empty no connections; error connection ya import failure; disabled missing permission; offline disconnected/unknown with Retry.  
 **7. Validation:** Explicit consent, valid scope, permitted capture fields, valid session export; secrets never displayed in logs or restored from form.  

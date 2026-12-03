@@ -25,7 +25,7 @@ Date: 2026-12-03 | Records: D-02/D-11, D-03/D-12, D-18, D-19, D-20, D-31, D-32 |
 - The BR-003 matrix is canonical; it is not copied here.
 - Roles: Owner, Admin, Member. Per-project Read or Read+Write grants.
 - Role titles and AI groups grant no knowledge access; only project grants do (BR-005). An Org keeps ≥ 1 Owner (BR-004).
-- Members are added by verified account identifier only; no email is sent (FR-004). Grant changes are recorded; stale grant edits are rejected.
+- Members are added by verified account identifier only; no email is sent (FR-004). Grant changes are recorded; stale grant edits are rejected. **[AMENDED → SCR-020]** Membership is by invitation and acceptance; the invite path performs no account lookup (BR-050).
 
 **Mandatory authorization (D-31)**
 - Every data path goes through one scoped data-access layer.
@@ -50,7 +50,7 @@ Date: 2026-12-03 | Records: D-02/D-11, D-03/D-12, D-18, D-19, D-20, D-31, D-32 |
 - The UI clears scoped state and returns to P02 (FR-005). Late results are discarded (EX-06). Committed memory stays.
 
 **Sharing**
-- P14 confirmation is required even when an agent prepared the share. Needs both grants.
+- P14 confirmation is required even when an agent prepared the share. Needs both grants. **[AMENDED → SCR-018]** Exact role, access level and permitted directions are BR-041.
 - Makes a sanitized copy with no live link (BR-021). A destination revoked during preview blocks the share (FR-038).
 
 **Evidence links**
@@ -58,13 +58,13 @@ Date: 2026-12-03 | Records: D-02/D-11, D-03/D-12, D-18, D-19, D-20, D-31, D-32 |
 - A forwarded link reveals nothing (BR-019, FR-033).
 
 **Forget**
-- Authority per BR-003: Org project content by an Owner with a grant on that project; Personal content by its owner.
+- Authority per BR-003: Org project content by an Owner with a grant on that project; Personal content by its owner. **[AMENDED → SCR-021]** Sealed projects add the deletion-only paths of BR-052.
 - Preview → irreversible confirm → immediate retrieval block → purge content, extracts, summaries, quotes, echoes, FTS, vectors and caches → content-free stub (FR-038, BR-030, EX-20).
 - The whole episode is purged if selective removal is unsafe.
 - Overrides every historical cutoff and replay (BR-020). Exported copies cannot be recalled; the user is told.
 
 **Retention**
-- Deletion at 9 Jan 2027 08:00 IST (FR-050). BYOK keys are purged (NFR-006). A receipt remains.
+- Deletion at 9 Jan 2027 08:00 IST (FR-050). BYOK keys are purged (NFR-006). A receipt remains. **[AMENDED → SCR-021]** BYOK keys are already purged at pilot shutdown.
 
 **Backup restoration boundary (D-32, BR-033)**
 - A content-free forget/deletion ledger (record IDs + one-way hashes) is mirrored to a store outside the database backup.
@@ -75,6 +75,16 @@ Date: 2026-12-03 | Records: D-02/D-11, D-03/D-12, D-18, D-19, D-20, D-31, D-32 |
 **Open (non-blocking)**
 - Membership, grant, credential and ledger tables are fixed in `03-data-model.md`; credential lifetimes in the slice spec; API shapes in `docs/contracts/openapi.yaml`.
 - Resolved: the `02-architecture.md` §3H Forget actor is now aligned with BR-003 (SCR-010). Org Forget requires an Owner with explicit project authorization; an Admin may Retract but not Forget.
+
+## Amendments — Stage 1.6 (SCR-015…SCR-021; owner approved 3 Dec 2026)
+- **Privileged paths.** Besides the user path, an engine role and a maintenance role, a fixed set of narrow `SECURITY DEFINER` functions handles pre-auth, credential lookup, invitations and matching a user's own identities, membership and grant administration, sealed recovery and Forget, job discovery and cross-workspace share. Dedicated non-login owner roles without `BYPASSRLS`; no client can execute them; every call is audited. There is no general RLS bypass. The matrix and control-table policies are in `03-data-model.md` §4. Behaviour on Supabase is `[SPIKE-2/5] unverified`.
+- **Sealed projects.** Membership removal or demotion, self included, is never blocked by project management; a project left without a manager is sealed, audited immutably and reopened only by explicit recovery (BR-038 exception, BR-040). Forget is not blocked (BR-051).
+- **Credential lifecycle.** Grant removal, member removal and sealing permanently revoke the affected credentials; a downgrade to Read turns capture consent off (BR-006).
+- **Sharing** follows BR-041; Organization → Personal is not permitted in MVP.
+- **Forget** blocks atomically at confirmation, purges through a durable job and completes only on deletion evidence: purge, verification and ledger mirror.
+- **Pilot shutdown** revokes every connection credential, purges or invalidates every provider key and stops provisioning, capture and processing; Forget, retraction and compliance operations continue (BR-046).
+- **Deletion-only exception.** On sealed projects an Organization Owner may approve a verified lodged request without a grant, and a restricted compliance process serves cases with no grant holder. Both are narrow audited maintenance paths that give no knowledge access (BR-052). Exclusions use keyed origin, session, content and segment fingerprints.
+- **Restore fails closed** (BR-044): access reductions are mirrored with the forget ledger; restored credentials and BYOK keys are invalidated; data stays unavailable if current state cannot be established.
 
 ## Why
 Two independent barriers: the scoped layer prevents leaks by construction, and RLS catches a missed filter. Deriving scope from the verified principal blocks IDOR via client-supplied IDs. A ledger kept outside the backups is the only way a restore cannot resurrect forgotten content.

@@ -49,7 +49,7 @@ Target INR 0 hosting for a 2–3 week pilot: Streamlit Community Cloud, Render F
 - **Adaptive Intelligence Execution (D-23, SCR-008):** one executor for all inference. Priority: the submitter's BYOK (if configured, healthy and capable) → the submitter's own BYOI agents bound to the project → `PENDING — waiting for active runtime — action required`. Only the submitter's own sources may run the job (D-18). The execution source is recorded in provenance. No platform key, ever.
 - **BYOK custody and providers (D-25, D-26):**
   - Keys are encrypted in Supabase Vault, write-only, and decrypted only in the backend at call time.
-  - Keys can be rotated or deleted, and are purged at retention. Session-only use remains an option.
+  - Keys can be rotated or deleted, and are purged at retention. Session-only use remains an option. **[AMENDED → SCR-021]** Keys are purged or invalidated at pilot shutdown (BR-046).
   - A provider-neutral adapter interface with a capability probe. MVP adapters: Anthropic, OpenAI, generic OpenAI-compatible.
   - Vault on Supabase Free is **unverified** (SPIKE-3/5).
 - **Worker host (D-28):**

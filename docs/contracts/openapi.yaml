@@ -1,23 +1,25 @@
 openapi: 3.1.0
 info:
   title: E-BRAIN API
-  version: 1.0.0-s01-s02
-  summary: Contract-first API source of truth for E-BRAIN (Stage 1.5, slices S01 and S02 only).
+  version: 1.1.0-s01-s02
+  summary: Contract-first API source of truth for E-BRAIN (slices S01 and S02 only).
   description: |
-    **Status:** Accepted — owner approved 3 Dec 2026 (Stage 1.5; SCR-013, SCR-014). Covers only S01 and S02.
+    **Status:** Accepted at Stage 1.5 (SCR-013, SCR-014); amended by the Stage 1.6 audit corrections and
+    decisions (SCR-015…SCR-021), owner approved 3 Dec 2026. Covers only S01 and S02.
     Later slices add their own deltas (playbook law 4). No endpoint is implemented. Every example uses
     synthetic data. Values marked `x-ebrain-provisional` are finalized in their slice specs before
     implementation (D-36).
 
     **Slices**
-    - **S01: Identity and tenancy.** Profile bootstrap after managed sign-in, the Personal workspace,
-      Organization creation, the workspace and project picker, members added by verified identifier,
-      roles, member removal, projects and per-project grants. FR-001…FR-005, BR-001…BR-006,
-      BR-037…BR-039, NFR-001, NFR-005 (D-36).
-    - **S02: Agent connections** (D-36). CLI device-code login
-      approved on P08, per-connection scoped credentials, connection state vs runtime activity, per-project
-      capture consent on/off, revocation and credential verification. FR-006, FR-010, FR-037 (connect,
-      verify, revoke only), FR-049 (consent toggle only), BR-006, BR-007, BR-029, BR-034, A-014, NFR-005.
+    - **S01: Identity and tenancy.** Retention notice, profile bootstrap after managed sign-in, the Personal
+      workspace, Organization creation, the workspace and project picker, members invited by verified
+      identifier and invitation acceptance, roles, member removal, projects, per-project grants, sealed
+      projects and their recovery. FR-001…FR-005, FR-050 (notice and pilot shutdown), BR-001…BR-006,
+      BR-037…BR-040, BR-045, BR-046, BR-050, NFR-001, NFR-005 (D-36).
+    - **S02: Agent connections** (D-36). CLI device-code login inspected and approved on P08, per-connection
+      scoped credentials, connection state vs runtime activity, per-project capture consent on/off,
+      revocation and credential verification. FR-006, FR-010, FR-037 (connect, verify, revoke only), FR-049
+      (consent toggle only), BR-006, BR-007, BR-029, BR-034, BR-045, BR-046, A-014, NFR-005.
 
     **Authentication is not authorization (ADR-003, D-31).**
     - Supabase Auth performs sign-in (GitHub OAuth primary, Google OAuth fallback; FR-001). The website
@@ -34,16 +36,49 @@ info:
     resource outside the caller's grants returns **404 `NOT_FOUND`**, identical to a resource that does not
     exist. **403 `FORBIDDEN`** is used only when the caller can already see the target and lacks the role or
     access for the action. No response — errors, lists, counts or examples — reveals the name, count,
-    existence or relationships of an ungranted workspace, project, member or record (BR-019, FR-033).
+    existence or relationships of an ungranted workspace, project, member or record (BR-019, FR-033). The one
+    permitted disclosure, a verified deletion request shown to Organization Owners, belongs to a later slice
+    (BR-052).
 
-    **Project visibility and management (BR-037, BR-038, SCR-013).**
+    **Project visibility and management (BR-037…BR-040, SCR-013, SCR-015, SCR-020).**
     - Every surface lists only projects the caller holds a grant on, Owners and Admins included. Roles never
       grant project access, and there is no self-grant path to an ungranted project.
     - A new project gives its creator an explicit READ_WRITE grant in the same transaction.
-    - An Owner or Admin manages a project's grants only while holding READ_WRITE on it.
-    - A project always keeps at least one manager (Owner or Admin with READ_WRITE). A change that would remove
-      the last one returns 409 `LAST_PROJECT_MANAGER_REQUIRED`, naming no project and giving no count; an
-      authorized transfer must come first.
+    - An Owner or Admin manages a project's grants only while holding READ_WRITE on it. An Admin manager may
+      grant an Owner access or raise it, but never reduce or revoke it.
+    - A **grant change** that would remove a project's last manager (Owner or Admin with READ_WRITE) returns
+      409 `LAST_PROJECT_MANAGER_REQUIRED`, naming no project and giving no count. It can only concern the
+      caller's own grant.
+    - A **membership removal or role demotion**, including one's own, is never rejected for that reason and
+      its response never depends on which projects the person managed. A project left without a manager is
+      **sealed**: normal operations are blocked, its connections are revoked, and only existing grant holders
+      see it (as `SEALED`). Forget is not blocked (BR-051). Each removal, demotion and sealing is written to
+      the immutable audit record. No grant or manager privilege moves automatically.
+    - A sealed project stays sealed until an eligible person explicitly accepts recovery
+      (`recoverSealedProject`): either a current Owner or Admin who holds READ_WRITE on it (for example after
+      an Owner promotes a READ_WRITE member), or a designee who was flagged by a manager before the sealing
+      and accepted the designation (`respondToRecoveryDesignation`). A designation alone gives no access.
+      Recovery raises a designee's READ grant only if the designating manager authorized that change and the
+      designee accepts it again while recovering.
+
+    **Membership by invitation (BR-050, SCR-020).** Owners and Admins invite by GitHub login or email.
+    Nobody can learn from any response, list or processing step whether an identifier has an account: the
+    invite operation performs no account lookup, and a decline is not shown to the inviter. Membership starts
+    only when the invitee, matched internally on their own verified identifiers, accepts with a recent
+    sign-in and the one-time acceptance code that only the inviter receives. A GitHub username is a changeable
+    label, not an identity; membership binds to the account. Joining grants no project access. No email is
+    sent.
+
+    **Credential lifecycle (BR-006).** Revoking a grant, removing a member or sealing a project permanently
+    revokes the affected connection credentials; granting again needs a new device authorization. A
+    downgrade to READ turns capture consent off.
+
+    **Pilot shutdown (BR-046).** At 26 Dec 2026 08:00 IST every connection credential is revoked, pending
+    device authorizations are discarded, pending invitations are cancelled and capture consent turns off. Operations that provision new
+    accounts, Organizations, projects, connections or memberships by invitation, or enable capture, return
+    409 `PILOT_ENDED`. Website reads, access reductions, grant management on existing projects and
+    sealed-project recovery continue until deletion, as do Forget, retraction and website export (later
+    slices). Stored and session-only provider keys are purged or invalidated at shutdown.
 
     **Errors.** Every non-2xx response is `application/problem+json` (`Problem`), with a stable `code`, a
     safe `title`, the `request_id` (NFR-010), and no stack traces, content or restricted hints (O-4, FR-040).
@@ -56,20 +91,25 @@ info:
     - A replay with the same key and body creates nothing and returns the original resource, re-read under
       the caller's **current** authorization (404 if access was lost). The same key with a different body
       returns 409 `IDEMPOTENCY_KEY_REUSED`. Record retention is bounded and set in the S01 slice spec.
-    - Operations with a natural key (bootstrap, add member, set grant, set consent, approve device code,
-      revoke) are idempotent by that key, as each operation states.
+    - Operations with a natural key (bootstrap, invite, accept invitation, set grant, set consent, approve
+      device code, revoke) are idempotent by that key, as each operation states.
 
     **Revision conflicts (FR-004 AC, EX-13).** Memberships and grants carry a `version`. Updates and deletes
     send `expected_version`; a mismatch returns 409 `REVISION_CONFLICT` with no detail and changes nothing.
     The client refreshes before resubmitting (P13 §4).
 
-    **Retention notice (FR-050, FR-001).** FR-050 requires disclosure before first use and that the notice
-    is shown before any data is stored. FR-001 requires that the user reaches P02 having seen it. No approved
-    document requires a stored acknowledgment, and the data model has none. P01 shows the notice before the
-    sign-in buttons, and `bootstrapIdentity` (the first write) is callable only with a session obtained there,
-    so no endpoint is needed. Adding an acknowledgment record would need an SCR.
+    **Retention notice and acknowledgment (FR-050, BR-045, SCR-019).** `getRetentionNotice` returns the
+    current notice and its version. Sign-in creates necessary managed-auth metadata in the auth provider,
+    which the notice discloses; it is not application data. The current version must be acknowledged before
+    `bootstrapIdentity` provisions application data, before the CLI starts a device authorization, when the
+    user approves it, and when capture is enabled. A missing or outdated version returns 409
+    `NOTICE_ACKNOWLEDGMENT_REQUIRED` and writes nothing.
 
-    **Not in this contract.** MCP tool schemas map separately to the same services (ADR-001).
+    **Not in this contract.** MCP tool schemas map separately to the same services (ADR-001). Share, Forget,
+    snapshot, upload, import, job, reprocessing, replay and BYOK operations belong to later slices. Forget
+    on a sealed project, lodged Forget requests, their Owner approval and the restricted compliance process
+    (BR-051, BR-052) arrive with the Forget slice. The one permitted disclosure there is that an Organization
+    Owner receives verified deletion requests, with no project detail.
     Remote MCP transport is `[SPIKE-1]` unverified; the same-identity proof across web and CLI is
     `[SPIKE-2]` unverified.
   x-ebrain-provisional:
@@ -77,7 +117,10 @@ info:
     S01:
       - idempotency_record retention
       - Idempotency-Key length bounds
-      - rate limits for bootstrapIdentity and addMember
+      - rate limits for bootstrapIdentity and createInvitation
+      - invitation expiry, pending caps, identifier normalization and identifier-hint masking
+      - acceptance-code format and the recent sign-in window
+      - retention notice text and version format
     S02:
       - credential lifetime (Connection.expires_at)
       - device-code expiry
@@ -85,7 +128,7 @@ info:
       - user_code, device_code and credential formats and lengths
       - rate limits
       - the "active now" window (RuntimeActivity)
-      - connection-state transitions (ConnectionState)
+      - connection-state transitions and failure reasons (ConnectionState, ConnectionFailureReason)
   contact:
     name: E-BRAIN project owner
   license:
@@ -103,6 +146,8 @@ tags:
     description: S01 — projects and the caller's access.
   - name: Members
     description: S01 — Organization members and roles (Owner/Admin management, P13).
+  - name: Invitations
+    description: S01 — membership by invitation and acceptance (P13, P02).
   - name: Grants
     description: S01 — per-project Read / Read+Write grants (P13).
   - name: Device authorization
@@ -117,6 +162,29 @@ security:
 
 paths:
   # ───────────────────────────── S01 · Identity ─────────────────────────────
+  /v1/retention-notice:
+    get:
+      tags: [Identity]
+      operationId: getRetentionNotice
+      summary: Get the current retention notice and its version
+      description: |
+        Public and read-only. Used by P01, P08, `ebrain login` and agent onboarding to show the notice that
+        is then acknowledged by version (BR-045). Contains no user or tenant data.
+      x-ebrain-slice: S01
+      x-ebrain-requirements: [FR-050, BR-045, BR-046]
+      x-ebrain-authorization: None (public).
+      security: []
+      responses:
+        '200':
+          description: The current notice.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RetentionNotice' }
+              examples:
+                current: { $ref: '#/components/examples/RetentionNoticeCurrent' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
   /v1/me/bootstrap:
     post:
       tags: [Identity]
@@ -132,17 +200,20 @@ paths:
         - Natural idempotency: at most one Personal workspace per user (`workspace` partial unique index).
           Concurrent first calls create one workspace.
         - No email or OAuth identifier is copied into E-BRAIN tables or returned (data model §11).
+        - The body must acknowledge the current notice version; the acknowledgment is stored with the profile
+          in the same transaction. Otherwise 409 `NOTICE_ACKNOWLEDGMENT_REQUIRED` and nothing is created. An
+          existing user records a newer version the same way (200).
+        - After pilot end no new profile is created (409 `PILOT_ENDED`); existing users still receive 200.
       x-ebrain-slice: S01
-      x-ebrain-requirements: [FR-001, FR-002, BR-001, NFR-005]
+      x-ebrain-requirements: [FR-001, FR-002, FR-050, BR-001, BR-045, BR-046, NFR-005]
       x-ebrain-authorization: Any caller with a valid Supabase session for a provider-verified identity.
       requestBody:
-        required: false
+        required: true
         content:
           application/json:
-            schema:
-              type: object
-              additionalProperties: false
-              maxProperties: 0
+            schema: { $ref: '#/components/schemas/BootstrapRequest' }
+            examples:
+              acknowledge: { $ref: '#/components/examples/BootstrapAcknowledge' }
       responses:
         '201':
           description: Profile and Personal workspace created on this call.
@@ -152,7 +223,7 @@ paths:
               examples:
                 firstSignIn: { $ref: '#/components/examples/BootstrapFirst' }
         '200':
-          description: Already bootstrapped; nothing changed.
+          description: Already bootstrapped; nothing changed except a newly acknowledged notice version.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/BootstrapResult' }
@@ -166,6 +237,7 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
               examples:
                 unverified: { $ref: '#/components/examples/ProblemIdentityNotVerified' }
+        '409': { $ref: '#/components/responses/NoticeOrPilotConflict' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
@@ -189,6 +261,105 @@ paths:
                 riya: { $ref: '#/components/examples/CurrentUserRiya' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '409': { $ref: '#/components/responses/BootstrapRequired' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/me/invitations:
+    get:
+      tags: [Invitations]
+      operationId: listMyInvitations
+      summary: List invitations addressed to the signed-in user
+      description: |
+        P02. The backend hashes the caller's **own** verified identities (GitHub login, provider-verified
+        email) as reported at their current sign-in and returns the pending, unexpired invitations that match. Matching is internal; nothing here
+        is visible to an inviter. Invitations from a workspace the caller already belongs to, declined ones
+        and ones voided by a removal are not returned.
+      x-ebrain-slice: S01
+      x-ebrain-requirements: [FR-004, BR-050, NFR-001]
+      x-ebrain-authorization: Any bootstrapped user; only invitations matching the caller's own identities.
+      responses:
+        '200':
+          description: The caller's pending invitations.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MyInvitationList' }
+              examples:
+                one: { $ref: '#/components/examples/MyInvitationListKaran' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '409': { $ref: '#/components/responses/BootstrapRequired' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/me/invitations/{invitation_id}/accept:
+    parameters:
+      - $ref: '#/components/parameters/InvitationId'
+    post:
+      tags: [Invitations]
+      operationId: acceptInvitation
+      summary: Accept an invitation and become a member
+      description: |
+        Explicit acceptance creates the membership with the invited role and **no project access** (BR-005).
+        The P02 confirmation says the inviting Organization will see that the caller joined. Acceptance
+        verifies control of the invited identifier: the caller's sign-in must be recent (otherwise 409
+        `FRESH_SIGN_IN_REQUIRED`), its provider-verified identity must match, and the body must carry the
+        acceptance code the inviter passed on. A matching username or email without the code is not enough.
+        The sender's authority is re-checked. Repeating a successful acceptance returns 200 with the workspace.
+        - Not addressed to the caller, wrong code, expired, cancelled, voided or unknown → 404, all identical;
+          attempts are rate limited.
+        - After pilot shutdown → 409 `PILOT_ENDED`.
+      x-ebrain-slice: S01
+      x-ebrain-requirements: [FR-004, BR-005, BR-028, BR-046, BR-050]
+      x-ebrain-authorization: The signed-in user whose verified identity the invitation matches.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AcceptInvitationRequest' }
+            examples:
+              withCode: { $ref: '#/components/examples/AcceptInvitation' }
+      responses:
+        '200':
+          description: Membership created (or already present from this invitation).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Workspace' }
+              examples:
+                joined: { $ref: '#/components/examples/WorkspaceShopCoMember' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/AcceptConflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/me/invitations/{invitation_id}/decline:
+    parameters:
+      - $ref: '#/components/parameters/InvitationId'
+    post:
+      tags: [Invitations]
+      operationId: declineInvitation
+      summary: Decline an invitation
+      description: |
+        Hides the invitation from the caller. The inviter sees no change: it stays `PENDING` until it expires,
+        exactly like an invitation to an identifier with no account. Repeating returns 204.
+      x-ebrain-slice: S01
+      x-ebrain-requirements: [FR-004, BR-028, BR-050]
+      x-ebrain-authorization: The signed-in user whose verified identity the invitation matches.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              maxProperties: 0
+      responses:
+        '204':
+          description: Declined.
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/BootstrapRequired' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
 
@@ -225,8 +396,9 @@ paths:
         Any bootstrapped user can create an Organization and becomes its only Owner (FR-002). The new
         Organization holds no Personal data and has no projects (BR-001).
         Requires `Idempotency-Key`, recorded atomically with the Organization (SCR-014).
+        After pilot end a new Organization is refused (409 `PILOT_ENDED`).
       x-ebrain-slice: S01
-      x-ebrain-requirements: [FR-002, BR-001, BR-004, BR-028, NFR-008]
+      x-ebrain-requirements: [FR-002, BR-001, BR-004, BR-028, BR-046, NFR-008]
       x-ebrain-authorization: Any bootstrapped user.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -324,8 +496,9 @@ paths:
         - The creator receives an explicit READ_WRITE grant on the new project in the same transaction
           (BR-037). The creator is therefore its first manager (BR-038).
         - Requires `Idempotency-Key`, recorded atomically with the project (SCR-014).
+        - After pilot end a new project is refused (409 `PILOT_ENDED`).
       x-ebrain-slice: S01
-      x-ebrain-requirements: [FR-004, BR-003, BR-005, BR-028, BR-037, BR-038, NFR-008]
+      x-ebrain-requirements: [FR-004, BR-003, BR-005, BR-028, BR-037, BR-038, BR-046, NFR-008]
       x-ebrain-authorization: Org Owner or Admin; Personal owner.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -371,9 +544,11 @@ paths:
         Used by P02 Continue and by every page load, refresh, back and deep link to re-check the active scope
         (FR-005). Returns the caller's current access (`READ` or `READ_WRITE`) so the UI can disable write
         actions with a reason (UX §1 rule 2). A project without the caller's grant returns 404, identical to a
-        missing project; the client then clears the scope and returns to P02.
+        missing project; the client then clears the scope and returns to P02. A `SEALED` project is returned
+        to its grant holders so the client can show it as locked; no other project operation serves its
+        content (BR-040).
       x-ebrain-slice: S01
-      x-ebrain-requirements: [FR-003, FR-004, FR-005, BR-005, BR-006, NFR-001]
+      x-ebrain-requirements: [FR-003, FR-004, FR-005, BR-005, BR-006, BR-040, NFR-001]
       x-ebrain-authorization: A grant on the project (any level), or the Personal owner.
       responses:
         '200':
@@ -386,6 +561,97 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/BootstrapRequired' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/workspaces/{workspace_id}/projects/{project_id}/recovery-designation:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceId'
+      - $ref: '#/components/parameters/ProjectId'
+    put:
+      tags: [Projects]
+      operationId: respondToRecoveryDesignation
+      summary: Accept or decline being a project's recovery designee
+      description: |
+        The caller's own grant on this project was flagged by a manager (`setProjectGrant`). Accepting is
+        explicit consent to be the recovery designee (including, where `recovery_grants_write` is true, the
+        manager's authorization that recovery may raise the grant to READ_WRITE); it changes no access and gives no authority while the
+        project has managers. Declining removes the flag. Allowed before or after sealing, and after pilot
+        shutdown. Every response is audited.
+        - A grant holder without a flag receives 403. A caller without a grant receives 404.
+        - Repeating the same decision returns 200 with no change.
+      x-ebrain-slice: S01
+      x-ebrain-requirements: [FR-004, BR-005, BR-028, BR-040]
+      x-ebrain-authorization: The holder of a flagged grant who is an Org Owner or Admin.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DesignationResponseRequest' }
+            examples:
+              accept: { $ref: '#/components/examples/DesignationAccept' }
+      responses:
+        '200':
+          description: The project with the caller's current designation state.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Project' }
+              examples:
+                accepted: { $ref: '#/components/examples/ProjectRefundsDesignee' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/BootstrapRequired' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/workspaces/{workspace_id}/projects/{project_id}/recover:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceId'
+      - $ref: '#/components/parameters/ProjectId'
+    post:
+      tags: [Projects]
+      operationId: recoverSealedProject
+      summary: Explicitly accept recovery of a sealed project
+      description: |
+        The only way a sealed project reopens (BR-040). The body is an explicit acceptance. The caller must be
+        a current Org Owner or Admin who already holds a grant on the project and either
+        - **Route A:** holds READ_WRITE on it (for example, a READ_WRITE member an Owner has since promoted);
+          their access does not change; or
+        - **Route B:** is its recovery designee and has accepted the designation. A READ grant becomes
+          READ_WRITE only if the designation authorized it **and** the body carries `accept_write_access: true`;
+          without the authorization the caller receives 403, and without the second acceptance 422.
+        Recovery creates no grant, opens no other project, revives no connection and turns on no capture.
+        Successful and refused attempts are audited.
+        - A grant holder who is not eligible receives 403. A caller without a grant receives 404; there is no
+          Owner self-grant.
+        - Repeating a successful recovery returns 200 with no change. Calling it on a project that is not
+          sealed, without already managing it, returns 409 `PROJECT_NOT_SEALED`.
+        - Allowed after pilot shutdown.
+      x-ebrain-slice: S01
+      x-ebrain-requirements: [FR-004, BR-003, BR-005, BR-028, BR-040, BR-046]
+      x-ebrain-authorization: An Org Owner or Admin eligible by route A or route B.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RecoverProjectRequest' }
+            examples:
+              accept: { $ref: '#/components/examples/RecoverAccept' }
+      responses:
+        '200':
+          description: The recovered project.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Project' }
+              examples:
+                recovered: { $ref: '#/components/examples/ProjectRefundsReadWrite' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/NotSealedOrBootstrap' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
@@ -419,66 +685,103 @@ paths:
         '422': { $ref: '#/components/responses/ValidationFailed' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
-    post:
-      tags: [Members]
-      operationId: addMember
-      summary: Add an existing user by verified account identifier
-      description: |
-        Adds an already-registered user identified by a GitHub login or a provider-verified email (FR-004,
-        SCR-005). No email is sent and no placeholder account is created.
 
-        - No verified account matches → 422 `NO_VERIFIED_ACCOUNT`; nothing is created (FR-004 AC).
-        - Role: an Owner may add with any role; an Admin may add only `MEMBER` (promoting to Admin or Owner is
-          Owner-only, BR-003). An Admin requesting `ADMIN` or `OWNER` receives 403.
-        - Adding a member grants no project access; grants are separate (BR-005).
-        - Natural idempotency on (workspace, user): repeating the same add with the same role returns 200 and the
-          existing membership; the same user with a different role returns 409 `ALREADY_MEMBER`.
-        - Rate limited, because the identifier is looked up against registered accounts (NFR-005).
+  /v1/workspaces/{workspace_id}/invitations:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceId'
+    get:
+      tags: [Invitations]
+      operationId: listInvitations
+      summary: List this Organization's invitations (Owner/Admin)
+      description: |
+        P13. Shows only what the inviter supplied (a masked hint), the role, status and times. A declined
+        invitation, and one to an identifier with no account, both stay `PENDING` until expiry. An `ACCEPTED`
+        invitation reflects the invitee's explicit acceptance.
       x-ebrain-slice: S01
-      x-ebrain-requirements: [FR-004, BR-003, BR-005, BR-028, NFR-005, NFR-008]
+      x-ebrain-requirements: [FR-004, BR-003, BR-050, NFR-001]
+      x-ebrain-authorization: Org Owner or Admin.
+      responses:
+        '200':
+          description: The Organization's invitations.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InvitationList' }
+              examples:
+                pending: { $ref: '#/components/examples/InvitationListShopCo' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/ForbiddenOrNotAllowed' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/BootstrapRequired' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    post:
+      tags: [Invitations]
+      operationId: createInvitation
+      summary: Invite someone by verified identifier
+      description: |
+        Records an invitation for a GitHub login or email (FR-004). **No account, user or auth table is read.**
+        The status code, body and processing are the same whether the identifier has an account, has none, is
+        unverified, belongs to a current member or previously declined. No email is sent and no account or
+        placeholder is created. Only a keyed hash and a masked hint of the identifier are stored.
+        - Role: an Owner may invite with any role; an Admin only `MEMBER` (otherwise 403, decided from the
+          caller's role alone).
+        - The response carries a one-time acceptance code, which the inviter passes to the intended person.
+          Only its hash is stored and no other response shows it.
+        - Repeating an invitation that is still pending, with the same role, returns the same record with a new
+          code (the earlier code stops working); after the person was removed it counts as a new offer, with no
+          visible difference.
+        - Rate limits and pending caps depend only on the caller's and the workspace's own counts (429).
+        - 422 covers malformed input only. After pilot shutdown → 409 `PILOT_ENDED`.
+      x-ebrain-slice: S01
+      x-ebrain-requirements: [FR-004, BR-003, BR-005, BR-019, BR-028, BR-046, BR-050, NFR-005]
       x-ebrain-authorization: Org Owner (any role) or Admin (MEMBER only).
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/AddMemberRequest' }
+            schema: { $ref: '#/components/schemas/CreateInvitationRequest' }
             examples:
-              byGithub: { $ref: '#/components/examples/AddMemberGithub' }
-              byEmail: { $ref: '#/components/examples/AddMemberEmail' }
+              byGithub: { $ref: '#/components/examples/InviteGithub' }
+              byEmail: { $ref: '#/components/examples/InviteEmail' }
       responses:
-        '201':
-          description: Member added.
+        '202':
+          description: Invitation recorded. This says nothing about whether any account matches.
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Member' }
+              schema: { $ref: '#/components/schemas/CreatedInvitation' }
               examples:
-                added: { $ref: '#/components/examples/MemberKaran' }
-        '200':
-          description: Same user already a member with the same role; nothing changed.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Member' }
-              examples:
-                replay: { $ref: '#/components/examples/MemberKaran' }
+                recorded: { $ref: '#/components/examples/InvitationCreated' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/ForbiddenOrNotAllowed' }
         '404': { $ref: '#/components/responses/NotFound' }
-        '409':
-          description: The user is already a member with a different role, or the profile is not bootstrapped.
-          content:
-            application/problem+json:
-              schema: { $ref: '#/components/schemas/Problem' }
-              examples:
-                alreadyMember: { $ref: '#/components/examples/ProblemAlreadyMember' }
-                bootstrap: { $ref: '#/components/examples/ProblemBootstrapRequired' }
-        '422':
-          description: Invalid input, or no verified account matches the identifier. Nothing was created.
-          content:
-            application/problem+json:
-              schema: { $ref: '#/components/schemas/Problem' }
-              examples:
-                noAccount: { $ref: '#/components/examples/ProblemNoVerifiedAccount' }
-                invalid: { $ref: '#/components/examples/ProblemValidation' }
+        '409': { $ref: '#/components/responses/BootstrapOrPilotConflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/workspaces/{workspace_id}/invitations/{invitation_id}:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceId'
+      - $ref: '#/components/parameters/InvitationId'
+    delete:
+      tags: [Invitations]
+      operationId: cancelInvitation
+      summary: Cancel an invitation
+      description: |
+        Cancels a pending invitation of this Organization. Cancelling one that is already closed returns 204
+        and changes nothing. An Admin may cancel only `MEMBER` invitations.
+      x-ebrain-slice: S01
+      x-ebrain-requirements: [FR-004, BR-003, BR-028, BR-050]
+      x-ebrain-authorization: Org Owner, or Admin for MEMBER invitations.
+      responses:
+        '204':
+          description: Cancelled or already closed.
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/ForbiddenOrNotAllowed' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/BootstrapRequired' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
 
@@ -494,14 +797,17 @@ paths:
         Promoting or demoting an Owner or Admin is Owner-only (BR-003); with only three roles this makes every
         role change Owner-only. An Admin receives 403.
         - The last Owner cannot be demoted → 409 `LAST_OWNER_REQUIRED` (BR-004).
-        - Demoting an Owner or Admin to MEMBER when they are the last manager of any project → 409
-          `LAST_PROJECT_MANAGER_REQUIRED`, naming no project (BR-038). Both rules are checked in the same
-          transaction under a workspace row lock (data model §3).
+        - A demotion, including an Owner's own, is never rejected because of project management. Any project
+          left without a manager is sealed in the same transaction, and the response is the same either way
+          (BR-038 exception, BR-040). Demotion to MEMBER clears the person's recovery designations.
+        - Promoting a member never unseals a project or transfers management by itself: a promoted READ_WRITE
+          member must explicitly accept recovery (`recoverSealedProject`).
+        - The change and each resulting sealing are written to the immutable audit record.
         - `expected_version` mismatch → 409 `REVISION_CONFLICT`, nothing changed (FR-004 AC).
         - Setting the current role again with the current version returns 200 with no change.
         - Role changes grant no knowledge access (BR-005).
       x-ebrain-slice: S01
-      x-ebrain-requirements: [FR-004, BR-003, BR-004, BR-005, BR-038]
+      x-ebrain-requirements: [FR-004, BR-003, BR-004, BR-005, BR-019, BR-038, BR-040]
       x-ebrain-authorization: Org Owner.
       requestBody:
         required: true
@@ -533,15 +839,19 @@ paths:
         An Owner may remove Members, Admins and other Owners; an Admin may remove only members whose role is
         `MEMBER` (BR-039). An Admin targeting an Owner or Admin receives 403.
         - The last Owner can never be removed → 409 `LAST_OWNER_REQUIRED` (BR-004).
-        - A target who is the last manager of any project → 409 `LAST_PROJECT_MANAGER_REQUIRED`, naming no
-          project and giving no count; a transfer must come first (BR-038).
+        - A removal, including an Owner removing themselves, is never rejected because of project management.
+          Any project left without a manager is sealed in the same transaction. The 204 response, and every
+          later response to the caller, is the same whether or not hidden projects were affected, and the
+          caller gains no grant (BR-040). The removal and each sealing are written to the immutable audit record.
+        - Invitations the removed user sent are cancelled, and any addressed to them from this Organization
+          become void without changing what inviters see (BR-050).
         - In the same transaction the removal deletes the user's grants in this Organization and revokes their
           agent connections bound to it, effective on the next call (BR-006, BR-039). Their Personal workspace
           and other Organizations are unaffected. Committed memory stays.
         - `expected_version` mismatch → 409 `REVISION_CONFLICT`.
         - Repeating a successful removal returns 404 (the membership no longer exists); nothing else changes.
       x-ebrain-slice: S01
-      x-ebrain-requirements: [FR-004, FR-005, BR-003, BR-004, BR-006, BR-038, BR-039]
+      x-ebrain-requirements: [FR-004, FR-005, BR-003, BR-004, BR-006, BR-019, BR-038, BR-039, BR-040]
       x-ebrain-authorization: Org Owner (any target) or Admin (MEMBER targets only).
       parameters:
         - $ref: '#/components/parameters/ExpectedVersionQuery'
@@ -568,7 +878,8 @@ paths:
       description: |
         P13 grant editor. The caller must be an Org Owner or Admin **and** hold READ_WRITE on this project
         (BR-037). Without any grant the project is invisible (404). A caller who holds a grant but is a Member,
-        or holds only READ, receives 403.
+        or holds only READ, receives 403. On a sealed project, even a person now eligible receives 409
+        `PROJECT_SEALED` until recovery is accepted.
       x-ebrain-slice: S01
       x-ebrain-requirements: [FR-004, BR-003, BR-005, BR-037, NFR-001]
       x-ebrain-authorization: Org Owner or Admin with READ_WRITE on the project.
@@ -583,7 +894,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/ForbiddenOrNotAllowed' }
         '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/BootstrapRequired' }
+        '409': { $ref: '#/components/responses/SealedOrBootstrap' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
@@ -602,19 +913,29 @@ paths:
         - Change: send the current `expected_version`; a mismatch → 409 `REVISION_CONFLICT` (stale grant edit,
           FR-004 AC). Nothing changes.
         - The target must be a member of this Organization (otherwise 404).
-        - An Admin cannot set grants for an Owner (BR-003 "not Owners") → 403.
+        - An Admin may create an Owner's grant, raise it (READ → READ_WRITE) or add a recovery designation,
+          but lowering an Owner's access or clearing an Owner's designation → 403 (BR-037).
         - The caller needs READ_WRITE on this project (BR-037). A project without the caller's grant is 404, so
           nobody can grant themselves into an ungranted project.
         - Downgrading the last manager (Owner or Admin with READ_WRITE) to READ → 409
           `LAST_PROJECT_MANAGER_REQUIRED`, naming no project (BR-038).
         - Removing Write (READ_WRITE → READ) takes effect on the next call on every surface: writes fail and Ask
-          still works (FR-004 AC, BR-006).
+          still works (FR-004 AC, BR-006). In the same transaction capture consent is turned off on the
+          target's connections for this project; a later upgrade does not turn it back on.
+        - `recovery_designee` may be true only for a target who is an Owner or Admin (otherwise 422). Setting it
+          creates a designation that has no effect until the target accepts it; clearing it removes the
+          acceptance too. Omitted means unchanged (false on create) (BR-040).
+        - `recovery_may_grant_write: true` explicitly authorizes recovery to raise a READ designee to
+          READ_WRITE; it is allowed only with a designation (otherwise 422). Changing it returns the designation
+          to `PENDING_ACCEPTANCE`. Omitted means unchanged (false on create). An Admin cannot clear it for an
+          Owner.
+        - On a sealed project → 409 `PROJECT_SEALED`; no grant changes until recovery.
         - The change is recorded in a content-free audit event (BR-005).
-        - Natural idempotency: repeating a successful change with the returned version and the same access
+        - Natural idempotency: repeating a successful change with the returned version and the same values
           returns 200 with no change.
       x-ebrain-slice: S01
-      x-ebrain-requirements: [FR-004, FR-005, BR-003, BR-005, BR-006, BR-028, BR-037, BR-038]
-      x-ebrain-authorization: Org Owner (any member) or Admin (non-Owner members), holding READ_WRITE on the project.
+      x-ebrain-requirements: [FR-004, FR-005, BR-003, BR-005, BR-006, BR-028, BR-037, BR-038, BR-040]
+      x-ebrain-authorization: Org Owner (any member) or Admin (non-Owner members; for Owners only adding or raising access), holding READ_WRITE on the project.
       requestBody:
         required: true
         content:
@@ -650,9 +971,10 @@ paths:
       operationId: revokeProjectGrant
       summary: Revoke a member's grant on a project
       description: |
-        The UI shows a confirmation first (C-08). Revocation is immediate on every surface and credential,
-        including agent connections bound to the project (BR-006, FR-005). The revoked user's scoped data
-        becomes inaccessible, and their UI returns to P02. Committed memory stays.
+        The UI shows a confirmation first (C-08). Revocation is immediate on every surface (BR-006, FR-005). In
+        the same transaction the user's agent connections bound to the project are **permanently revoked**;
+        granting again does not revive them. The revoked user's scoped data becomes inaccessible, and their UI
+        returns to P02. Committed memory stays.
         - An Admin cannot revoke an Owner's grant → 403. The caller needs READ_WRITE on this project (BR-037).
         - Revoking the last manager's grant (including the caller's own) → 409 `LAST_PROJECT_MANAGER_REQUIRED`,
           naming no project (BR-038).
@@ -686,11 +1008,13 @@ paths:
         high-entropy `device_code` (kept by the CLI, stored only as a hash) and a short single-use `user_code`
         the user enters on P08 while signed in (D-20, FR-006).
         - Nothing is linked to any user, workspace or project until approval.
+        - `ebrain login` shows the retention notice and requires acknowledgment first; the body carries that
+          version (409 `NOTICE_ACKNOWLEDGMENT_REQUIRED` otherwise). After pilot end → 409 `PILOT_ENDED`.
         - Rate limited per client (NFR-005). A retry creates a separate, independent request that simply expires
           if unused.
         - Lifetime and polling interval come from the S02 slice spec.
       x-ebrain-slice: S02
-      x-ebrain-requirements: [FR-006, NFR-005, A-014]
+      x-ebrain-requirements: [FR-006, BR-045, BR-046, NFR-005, A-014]
       x-ebrain-authorization: None (public). Issues no access by itself.
       security: []
       requestBody:
@@ -708,6 +1032,7 @@ paths:
               schema: { $ref: '#/components/schemas/DeviceAuthorization' }
               examples:
                 started: { $ref: '#/components/examples/DeviceAuthorizationStarted' }
+        '409': { $ref: '#/components/responses/NoticeOrPilotConflict' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
@@ -720,6 +1045,7 @@ paths:
       description: |
         The CLI polls with its `device_code`. Unauthenticated; the device code is the proof.
         - Not yet approved → 400 `AUTHORIZATION_PENDING`. Polling faster than the interval → 400 `SLOW_DOWN`.
+        - After pilot shutdown every pending request is discarded → 400 `DEVICE_CODE_INVALID`.
         - Unknown, expired or already used → 400 `DEVICE_CODE_INVALID` (one code; no distinction is exposed).
         - Approved → 200 with the **plaintext credential, returned exactly once**, and the connection summary.
           The device authorization is then consumed; later polls return `DEVICE_CODE_INVALID`. If this response
@@ -757,6 +1083,44 @@ paths:
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
 
+  /v1/device-authorizations/inspect:
+    post:
+      tags: [Device authorization]
+      operationId: inspectDeviceAuthorization
+      summary: Show what a device code is asking for, before approving it
+      description: |
+        The signed-in user enters the `user_code` on P08 and sees the requesting agent, transport, connection
+        label, request times and the scope that approval would give, before choosing a project. Read-only;
+        POST keeps the code out of URLs and logs.
+        - The agent kind and label come from the unauthenticated requester and are shown as untrusted text,
+          with a warning to approve only a login the user started.
+        - Unknown, expired, used or already approved code → 404 `NOT_FOUND`.
+        - Rate limited together with approval, because the code is short (NFR-005).
+      x-ebrain-slice: S02
+      x-ebrain-requirements: [FR-006, BR-007, BR-029, NFR-005]
+      x-ebrain-authorization: Any signed-in, bootstrapped user holding the code.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InspectDeviceAuthorizationRequest' }
+            examples:
+              inspect: { $ref: '#/components/examples/InspectDevice' }
+      responses:
+        '200':
+          description: The pending request.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DeviceRequestInfo' }
+              examples:
+                pending: { $ref: '#/components/examples/DeviceRequestClaudeCode' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/BootstrapRequired' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
   /v1/device-authorizations/approve:
     post:
       tags: [Device authorization]
@@ -772,8 +1136,13 @@ paths:
           short (NFR-005).
         - Natural idempotency: re-approving the same code by the same user with the same scope, before the CLI
           collects the credential, returns 200 and the same connection; nothing new is created.
+        - P08 shows the inspection result (`inspectDeviceAuthorization`) and the retention notice first; the
+          body carries the acknowledged version (409 `NOTICE_ACKNOWLEDGMENT_REQUIRED` otherwise).
+        - A sealed project → 409 `PROJECT_SEALED`. After pilot end → 409 `PILOT_ENDED`.
+        - If the grant is lost or the project sealed before the CLI collects the credential, the connection is
+          revoked and polling returns `DEVICE_CODE_INVALID`.
       x-ebrain-slice: S02
-      x-ebrain-requirements: [FR-006, FR-010, BR-007, BR-028, BR-029, NFR-005, A-014]
+      x-ebrain-requirements: [FR-006, FR-010, BR-006, BR-007, BR-028, BR-029, BR-040, BR-045, BR-046, NFR-005, A-014]
       x-ebrain-authorization: Signed-in user with a grant on the chosen project, or the Personal owner.
       requestBody:
         required: true
@@ -799,7 +1168,7 @@ paths:
                 replay: { $ref: '#/components/examples/ConnectionConnecting' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/BootstrapRequired' }
+        '409': { $ref: '#/components/responses/ApprovalConflict' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
@@ -881,11 +1250,18 @@ paths:
           READ receives 403.
         - Turning consent **off** is always allowed for the connection's owner. Capture stops at once; committed
           knowledge stays (FR-049 AC).
-        - A revoked connection → 409 `CONNECTION_REVOKED`.
-        - Idempotent: setting the current state again returns 200 with no change.
+        - Turning consent on requires `acknowledged_notice_version` equal to the current version (409
+          `NOTICE_ACKNOWLEDGMENT_REQUIRED`). After pilot shutdown, turning it on returns 409 `PILOT_ENDED`;
+          every connection is then already revoked and consent off (BR-045, BR-046).
+        - A grant downgrade to READ turns consent off automatically (BR-006).
+        - A revoked connection → 409 `CONNECTION_REVOKED`. A user whose grant was removed sees 404, and that
+          connection is already revoked.
+        - Idempotent: setting the current state again returns 200 with no change, except that enabling with a
+          newer current notice version records that acknowledgment. Capture is accepted only while the
+          connection's acknowledged version is current.
         - Capture itself (submissions, hooks) is outside S02.
       x-ebrain-slice: S02
-      x-ebrain-requirements: [FR-049, BR-003, BR-007, BR-027, BR-028]
+      x-ebrain-requirements: [FR-049, BR-003, BR-006, BR-007, BR-027, BR-028, BR-045, BR-046]
       x-ebrain-authorization: The connection's owner; READ_WRITE on the project (or Personal owner) to enable.
       requestBody:
         required: true
@@ -906,7 +1282,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/ConnectionRevokedOrBootstrap' }
+        '409': { $ref: '#/components/responses/ConsentConflict' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
@@ -921,7 +1297,7 @@ paths:
         `REAUTHENTICATION_REQUIRED` (FR-006 AC, BR-006). Committed memory stays (FR-010 AC).
         - Idempotent: revoking an already revoked connection returns 200 with the same `revoked_at`.
         - Without a current grant on the project the connection is invisible (404); losing the grant has
-          already disabled the credential (BR-006).
+          already permanently revoked the credential (BR-006).
       x-ebrain-slice: S02
       x-ebrain-requirements: [FR-006, FR-010, FR-037, BR-006, BR-028]
       x-ebrain-authorization: The connection's owner, with a current grant on its project.
@@ -962,12 +1338,16 @@ paths:
         Called by the CLI (`ebrain whoami` / Verify) with the connection credential. Shows the same identity as
         P08 (FR-006 AC). The scope comes only from the credential, never from client IDs (architecture §3D).
         - Revoked or expired credential → 401 `REAUTHENTICATION_REQUIRED` (the CLI asks the user to log in again).
-        - The user no longer holds a grant on the bound project (or membership was removed) → 403
-          `SCOPE_NOT_AUTHORIZED`. The response names nothing about the project.
+          This includes credentials revoked because the grant or membership was removed or the project was
+          sealed (BR-006). The response names nothing about the project.
+        - At pilot shutdown every connection credential is revoked, so this returns 401 (BR-046).
+        - The grant and membership are still re-checked on every call; any mismatch is answered the same way.
         - A successful authenticated call updates the connection's runtime activity (`last_active_at`); this is
           bookkeeping, not consent and not processing (BR-034).
+        - The CLI and agent skill compare `connection.acknowledged_notice_version` with `getRetentionNotice`
+          and re-run onboarding before further capture when they differ (BR-045).
       x-ebrain-slice: S02
-      x-ebrain-requirements: [FR-006, FR-010, BR-006, BR-029, BR-034, NFR-005]
+      x-ebrain-requirements: [FR-006, FR-010, BR-006, BR-029, BR-034, BR-045, NFR-005]
       x-ebrain-authorization: A valid, unexpired, unrevoked connection credential whose user still holds a grant on the bound project.
       security:
         - connectionCredential: []
@@ -980,13 +1360,6 @@ paths:
               examples:
                 riyaClaudeCode: { $ref: '#/components/examples/AgentSessionRefunds' }
         '401': { $ref: '#/components/responses/ReauthenticationRequired' }
-        '403':
-          description: The bound scope is no longer authorized.
-          content:
-            application/problem+json:
-              schema: { $ref: '#/components/schemas/Problem' }
-              examples:
-                scope: { $ref: '#/components/examples/ProblemScopeNotAuthorized' }
         '429': { $ref: '#/components/responses/RateLimited' }
         '500': { $ref: '#/components/responses/InternalError' }
 
@@ -1026,6 +1399,12 @@ components:
       in: path
       required: true
       description: Target user. Must be a member of the workspace (otherwise 404).
+      schema: { $ref: '#/components/schemas/Uuid' }
+    InvitationId:
+      name: invitation_id
+      in: path
+      required: true
+      description: An invitation visible to the caller in the way the operation states (otherwise 404).
       schema: { $ref: '#/components/schemas/Uuid' }
     ConnectionId:
       name: connection_id
@@ -1101,42 +1480,96 @@ components:
           examples:
             bootstrap: { $ref: '#/components/examples/ProblemBootstrapRequired' }
     IdempotencyOrBootstrapConflict:
-      description: The Idempotency-Key was reused with a different body, or the profile is not bootstrapped.
+      description: The Idempotency-Key was reused with a different body, the profile is not bootstrapped, or the pilot has ended.
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
           examples:
             keyReused: { $ref: '#/components/examples/ProblemIdempotencyKeyReused' }
             bootstrap: { $ref: '#/components/examples/ProblemBootstrapRequired' }
+            pilotEnded: { $ref: '#/components/examples/ProblemPilotEnded' }
+    NoticeOrPilotConflict:
+      description: The current retention notice version was not acknowledged, or the pilot has ended. Nothing was written.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            notice: { $ref: '#/components/examples/ProblemNoticeRequired' }
+            pilotEnded: { $ref: '#/components/examples/ProblemPilotEnded' }
+    ApprovalConflict:
+      description: Profile not bootstrapped, notice not acknowledged, project sealed, or pilot ended. Nothing was written.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            bootstrap: { $ref: '#/components/examples/ProblemBootstrapRequired' }
+            notice: { $ref: '#/components/examples/ProblemNoticeRequired' }
+            sealed: { $ref: '#/components/examples/ProblemProjectSealed' }
+            pilotEnded: { $ref: '#/components/examples/ProblemPilotEnded' }
+    BootstrapOrPilotConflict:
+      description: The profile is not bootstrapped, or the pilot has shut down. Nothing was written.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            bootstrap: { $ref: '#/components/examples/ProblemBootstrapRequired' }
+            pilotEnded: { $ref: '#/components/examples/ProblemPilotEnded' }
+    AcceptConflict:
+      description: A recent sign-in is needed, the profile is not bootstrapped, or the pilot has shut down. Nothing was written.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            freshSignIn: { $ref: '#/components/examples/ProblemFreshSignIn' }
+            bootstrap: { $ref: '#/components/examples/ProblemBootstrapRequired' }
+            pilotEnded: { $ref: '#/components/examples/ProblemPilotEnded' }
+    SealedOrBootstrap:
+      description: The project is sealed, or the profile is not bootstrapped.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            sealed: { $ref: '#/components/examples/ProblemProjectSealed' }
+            bootstrap: { $ref: '#/components/examples/ProblemBootstrapRequired' }
+    NotSealedOrBootstrap:
+      description: The project is not sealed, or the profile is not bootstrapped.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            notSealed: { $ref: '#/components/examples/ProblemProjectNotSealed' }
+            bootstrap: { $ref: '#/components/examples/ProblemBootstrapRequired' }
     RevisionOrManagerConflict:
       description: |
-        Stale `expected_version`, a create collided with an existing grant, or the change would remove the
-        project's last manager (BR-038). Nothing changed.
+        Stale `expected_version`, a create collided with an existing grant, the grant change would remove
+        the project's last manager (BR-038), or the project is sealed. Nothing changed.
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
           examples:
             stale: { $ref: '#/components/examples/ProblemRevisionConflict' }
             lastManager: { $ref: '#/components/examples/ProblemLastProjectManager' }
+            sealed: { $ref: '#/components/examples/ProblemProjectSealed' }
     RevisionOrOwnerConflict:
       description: |
-        Stale `expected_version`, or the change would leave the Organization without an Owner (BR-004) or a
-        project without a manager (BR-038). Nothing changed.
+        Stale `expected_version`, or the change would leave the Organization without an Owner (BR-004).
+        Nothing changed. Project management never causes this conflict (BR-040).
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
           examples:
             stale: { $ref: '#/components/examples/ProblemRevisionConflict' }
             lastOwner: { $ref: '#/components/examples/ProblemLastOwner' }
-            lastManager: { $ref: '#/components/examples/ProblemLastProjectManager' }
-    ConnectionRevokedOrBootstrap:
-      description: The connection is revoked, or the profile is not bootstrapped.
+    ConsentConflict:
+      description: The connection is revoked, the profile is not bootstrapped, the notice was not acknowledged, or the pilot has ended.
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
           examples:
             revoked: { $ref: '#/components/examples/ProblemConnectionRevoked' }
             bootstrap: { $ref: '#/components/examples/ProblemBootstrapRequired' }
+            notice: { $ref: '#/components/examples/ProblemNoticeRequired' }
+            pilotEnded: { $ref: '#/components/examples/ProblemPilotEnded' }
     ValidationFailed:
       description: Request failed validation. Field errors name only the request's own fields.
       content:
@@ -1213,14 +1646,16 @@ components:
         - OPERATION_NOT_ALLOWED
         - NOT_FOUND
         - VALIDATION_FAILED
-        - NO_VERIFIED_ACCOUNT
-        - ALREADY_MEMBER
         - LAST_OWNER_REQUIRED
         - LAST_PROJECT_MANAGER_REQUIRED
         - REVISION_CONFLICT
         - IDEMPOTENCY_KEY_REUSED
         - CONNECTION_REVOKED
-        - SCOPE_NOT_AUTHORIZED
+        - NOTICE_ACKNOWLEDGMENT_REQUIRED
+        - PILOT_ENDED
+        - FRESH_SIGN_IN_REQUIRED
+        - PROJECT_SEALED
+        - PROJECT_NOT_SEALED
         - AUTHORIZATION_PENDING
         - SLOW_DOWN
         - DEVICE_CODE_INVALID
@@ -1273,14 +1708,44 @@ components:
           maxLength: 200
 
     # ── S01 · Identity ──
+    NoticeVersion:
+      type: string
+      minLength: 1
+      maxLength: 32
+      pattern: '^[A-Za-z0-9._-]+$'
+      description: Version of the retention notice (BR-045).
+    RetentionNotice:
+      type: object
+      required: [version, text, pilot_ends_at, deletion_at]
+      additionalProperties: false
+      x-ebrain-provisional: Notice text and version format are finalized in the S01 slice spec.
+      properties:
+        version: { $ref: '#/components/schemas/NoticeVersion' }
+        text:
+          type: string
+          minLength: 1
+          maxLength: 4000
+          description: |
+            States the pilot shutdown, what stops then (including agent connections), what remains (website
+            viewing, export, retraction, Forget), that saved provider keys are then deleted, the deletion time, the unverified backup target, the
+            managed-auth metadata created at sign-in, and that external provider accounts are not deleted.
+        pilot_ends_at: { $ref: '#/components/schemas/Timestamp' }
+        deletion_at: { $ref: '#/components/schemas/Timestamp' }
+    BootstrapRequest:
+      type: object
+      required: [acknowledged_notice_version]
+      additionalProperties: false
+      properties:
+        acknowledged_notice_version: { $ref: '#/components/schemas/NoticeVersion' }
     CurrentUser:
       type: object
-      required: [user_id, display_name, personal_workspace_id]
+      required: [user_id, display_name, personal_workspace_id, acknowledged_notice_version]
       additionalProperties: false
       properties:
         user_id: { $ref: '#/components/schemas/Uuid' }
         display_name: { $ref: '#/components/schemas/DisplayName' }
         personal_workspace_id: { $ref: '#/components/schemas/Uuid' }
+        acknowledged_notice_version: { $ref: '#/components/schemas/NoticeVersion' }
     BootstrapResult:
       type: object
       required: [user, personal_workspace]
@@ -1326,7 +1791,7 @@ components:
     # ── S01 · Projects ──
     Project:
       type: object
-      required: [project_id, workspace_id, name, caller_access]
+      required: [project_id, workspace_id, name, caller_access, status, recovery_designation, recovery_grants_write, recovery_available]
       additionalProperties: false
       properties:
         project_id: { $ref: '#/components/schemas/Uuid' }
@@ -1335,6 +1800,19 @@ components:
         caller_access:
           $ref: '#/components/schemas/Access'
           description: The caller's current grant on this project (READ_WRITE for the Personal owner).
+        status:
+          type: string
+          enum: [ACTIVE, SEALED]
+          description: SEALED blocks normal operations until recovery; Forget remains (BR-040). Shown only to grant holders.
+        recovery_designation:
+          $ref: '#/components/schemas/RecoveryDesignation'
+          description: The caller's own designation on this project.
+        recovery_grants_write:
+          type: boolean
+          description: True when the caller's designation authorizes raising their grant to READ_WRITE at recovery.
+        recovery_available:
+          type: boolean
+          description: True only when the project is sealed and the caller may call `recoverSealedProject`.
     ProjectList:
       type: object
       required: [items]
@@ -1370,7 +1848,7 @@ components:
           type: array
           items: { $ref: '#/components/schemas/Member' }
     VerifiedIdentifier:
-      description: An already-registered, provider-verified account identifier (FR-004, SCR-005).
+      description: A GitHub login or email to invite (FR-004, BR-050). Supplying it reveals nothing about accounts.
       oneOf:
         - $ref: '#/components/schemas/GithubLoginIdentifier'
         - $ref: '#/components/schemas/VerifiedEmailIdentifier'
@@ -1392,7 +1870,7 @@ components:
           minLength: 1
           maxLength: 39
           pattern: '^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$'
-          description: GitHub login of an account already registered in E-BRAIN.
+          description: A GitHub login. A changeable label, not an identity; it need not belong to any account.
     VerifiedEmailIdentifier:
       type: object
       required: [kind, value]
@@ -1405,8 +1883,8 @@ components:
           type: string
           format: email
           maxLength: 254
-          description: Provider-verified email of an already-registered account. Used for lookup only; never stored or returned.
-    AddMemberRequest:
+          description: An email address. Stored only as a keyed hash and masked hint; the full value is never returned.
+    CreateInvitationRequest:
       type: object
       required: [identifier, role]
       additionalProperties: false
@@ -1415,6 +1893,76 @@ components:
         role:
           $ref: '#/components/schemas/Role'
           description: Admins may only send MEMBER.
+    Invitation:
+      type: object
+      required: [invitation_id, identifier_kind, identifier_hint, role, status, created_at, expires_at]
+      additionalProperties: false
+      description: The inviter's view. Identical in shape and content whether or not any account matches.
+      properties:
+        invitation_id: { $ref: '#/components/schemas/Uuid' }
+        identifier_kind:
+          type: string
+          enum: [GITHUB_LOGIN, VERIFIED_EMAIL]
+        identifier_hint:
+          type: string
+          maxLength: 254
+          description: Masked form of what the inviter typed.
+        role: { $ref: '#/components/schemas/Role' }
+        status:
+          type: string
+          enum: [PENDING, ACCEPTED, CANCELLED, EXPIRED]
+          description: There is deliberately no declined status (BR-050).
+        created_at: { $ref: '#/components/schemas/Timestamp' }
+        expires_at:
+          $ref: '#/components/schemas/Timestamp'
+          description: Lifetime is set in the S01 slice spec.
+    AcceptanceCode:
+      type: string
+      minLength: 8
+      maxLength: 64
+      pattern: '^[A-Z0-9-]+$'
+      description: One-time secret the inviter passes to the intended person. Stored only as a hash.
+    CreatedInvitation:
+      type: object
+      required: [invitation, acceptance_code]
+      additionalProperties: false
+      x-ebrain-provisional: Code format and length are finalized in the S01 slice spec.
+      properties:
+        invitation: { $ref: '#/components/schemas/Invitation' }
+        acceptance_code: { $ref: '#/components/schemas/AcceptanceCode' }
+    AcceptInvitationRequest:
+      type: object
+      required: [acceptance_code]
+      additionalProperties: false
+      properties:
+        acceptance_code: { $ref: '#/components/schemas/AcceptanceCode' }
+    InvitationList:
+      type: object
+      required: [items]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Invitation' }
+    MyInvitation:
+      type: object
+      required: [invitation_id, workspace_name, role, invited_by, expires_at]
+      additionalProperties: false
+      description: An invitation addressed to the caller.
+      properties:
+        invitation_id: { $ref: '#/components/schemas/Uuid' }
+        workspace_name: { $ref: '#/components/schemas/Name' }
+        role: { $ref: '#/components/schemas/Role' }
+        invited_by: { $ref: '#/components/schemas/DisplayName' }
+        expires_at: { $ref: '#/components/schemas/Timestamp' }
+    MyInvitationList:
+      type: object
+      required: [items]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/MyInvitation' }
     ChangeRoleRequest:
       type: object
       required: [role, expected_version]
@@ -1426,13 +1974,17 @@ components:
     # ── S01 · Grants ──
     Grant:
       type: object
-      required: [project_id, user_id, display_name, access, version]
+      required: [project_id, user_id, display_name, access, recovery_designation, recovery_write_authorized, version]
       additionalProperties: false
       properties:
         project_id: { $ref: '#/components/schemas/Uuid' }
         user_id: { $ref: '#/components/schemas/Uuid' }
         display_name: { $ref: '#/components/schemas/DisplayName' }
         access: { $ref: '#/components/schemas/Access' }
+        recovery_designation: { $ref: '#/components/schemas/RecoveryDesignation' }
+        recovery_write_authorized:
+          type: boolean
+          description: A manager explicitly authorized recovery to raise this grant to READ_WRITE.
         version: { $ref: '#/components/schemas/Version' }
     GrantList:
       type: object
@@ -1448,11 +2000,42 @@ components:
       additionalProperties: false
       properties:
         access: { $ref: '#/components/schemas/Access' }
+        recovery_designee:
+          type: boolean
+          description: Optional. Allowed true only for an Owner or Admin. Flags the grant; the target must accept. Omitted means unchanged (false on create).
+        recovery_may_grant_write:
+          type: boolean
+          description: Optional. Explicitly authorizes recovery to raise a READ designee to READ_WRITE. Only with a designation.
         expected_version:
           description: null to create a new grant; the current version to change an existing one.
           oneOf:
             - $ref: '#/components/schemas/Version'
             - type: 'null'
+
+    RecoveryDesignation:
+      type: string
+      enum: [NONE, PENDING_ACCEPTANCE, ACCEPTED]
+      description: Recovery-designee state of a grant (BR-040). It adds no access or authority.
+    DesignationResponseRequest:
+      type: object
+      required: [decision]
+      additionalProperties: false
+      properties:
+        decision:
+          type: string
+          enum: [ACCEPT, DECLINE]
+    RecoverProjectRequest:
+      type: object
+      required: [accept_recovery]
+      additionalProperties: false
+      properties:
+        accept_recovery:
+          type: boolean
+          const: true
+          description: Explicit acceptance of becoming a manager of this sealed project.
+        accept_write_access:
+          type: boolean
+          description: Required true when recovery would raise the caller's grant from READ to READ_WRITE.
 
     # ── S02 · Agent connections ──
     AgentKind:
@@ -1505,7 +2088,7 @@ components:
             - type: 'null'
     Connection:
       type: object
-      required: [connection_id, workspace_id, project_id, agent_kind, transport, label, connection_state, runtime, capture_consent, created_at, expires_at, revoked_at]
+      required: [connection_id, workspace_id, project_id, agent_kind, transport, label, connection_state, failure_reason, runtime, capture_consent, acknowledged_notice_version, created_at, expires_at, revoked_at]
       additionalProperties: false
       description: One of the caller's agent connections. Never contains the credential or its hash.
       properties:
@@ -1516,8 +2099,14 @@ components:
         transport: { $ref: '#/components/schemas/Transport' }
         label: { $ref: '#/components/schemas/ConnectionLabel' }
         connection_state: { $ref: '#/components/schemas/ConnectionState' }
+        failure_reason:
+          description: Safe reason code when the state is FAILED; otherwise null.
+          oneOf:
+            - $ref: '#/components/schemas/ConnectionFailureReason'
+            - type: 'null'
         runtime: { $ref: '#/components/schemas/RuntimeActivity' }
         capture_consent: { $ref: '#/components/schemas/CaptureConsent' }
+        acknowledged_notice_version: { $ref: '#/components/schemas/NoticeVersion' }
         created_at: { $ref: '#/components/schemas/Timestamp' }
         expires_at:
           $ref: '#/components/schemas/Timestamp'
@@ -1526,6 +2115,11 @@ components:
           oneOf:
             - $ref: '#/components/schemas/Timestamp'
             - type: 'null'
+    ConnectionFailureReason:
+      type: string
+      x-ebrain-provisional: The final set is fixed with the state transitions in the S02 slice spec.
+      enum: [CREDENTIAL_NOT_COLLECTED, VERIFICATION_FAILED, CREDENTIAL_EXPIRED]
+      description: Fixed safe code. Never free text, provider output or content.
     ConnectionList:
       type: object
       required: [items]
@@ -1547,16 +2141,53 @@ components:
       properties:
         enabled:
           type: boolean
+        acknowledged_notice_version:
+          $ref: '#/components/schemas/NoticeVersion'
+          description: Required when `enabled` is true.
+      if:
+        properties:
+          enabled: { const: true }
+        required: [enabled]
+      then:
+        required: [acknowledged_notice_version]
 
     # ── S02 · Device authorization ──
     StartDeviceAuthorizationRequest:
       type: object
-      required: [agent_kind, transport, label]
+      required: [agent_kind, transport, label, acknowledged_notice_version]
       additionalProperties: false
       properties:
         agent_kind: { $ref: '#/components/schemas/AgentKind' }
         transport: { $ref: '#/components/schemas/Transport' }
         label: { $ref: '#/components/schemas/ConnectionLabel' }
+        acknowledged_notice_version: { $ref: '#/components/schemas/NoticeVersion' }
+    InspectDeviceAuthorizationRequest:
+      type: object
+      required: [user_code]
+      additionalProperties: false
+      properties:
+        user_code:
+          type: string
+          pattern: '^[A-Z0-9]{4}-[A-Z0-9]{4}$'
+    DeviceRequestInfo:
+      type: object
+      required: [agent_kind, transport, label, requested_at, expires_at, requested_scope, capture_consent_granted]
+      additionalProperties: false
+      description: What a pending device code asks for. Contains no code, hash, user or tenant data.
+      properties:
+        agent_kind: { $ref: '#/components/schemas/AgentKind' }
+        transport: { $ref: '#/components/schemas/Transport' }
+        label: { $ref: '#/components/schemas/ConnectionLabel' }
+        requested_at: { $ref: '#/components/schemas/Timestamp' }
+        expires_at: { $ref: '#/components/schemas/Timestamp' }
+        requested_scope:
+          type: string
+          const: SINGLE_PROJECT
+          description: A credential bound to the approver and exactly one project the approver chooses (SCR-012).
+        capture_consent_granted:
+          type: boolean
+          const: false
+          description: Approval never enables capture (BR-007).
     DeviceAuthorization:
       type: object
       x-ebrain-provisional: device_code length, user_code format, expiry and interval are finalized in the S02 slice spec.
@@ -1592,12 +2223,13 @@ components:
           maxLength: 256
     ApproveDeviceAuthorizationRequest:
       type: object
-      required: [user_code, workspace_id, project_id]
+      required: [user_code, workspace_id, project_id, acknowledged_notice_version]
       additionalProperties: false
       properties:
         user_code:
           type: string
           pattern: '^[A-Z0-9]{4}-[A-Z0-9]{4}$'
+        acknowledged_notice_version: { $ref: '#/components/schemas/NoticeVersion' }
         workspace_id:
           $ref: '#/components/schemas/Uuid'
           description: Requested workspace; authorized before use (D-31).
@@ -1637,6 +2269,7 @@ components:
           user_id: 0b6f3c1e-5a1d-4f2e-9c7a-1f0e2d3c4b5a
           display_name: Riya (synthetic)
           personal_workspace_id: 7d1e2f3a-4b5c-4d6e-8f70-819203a4b5c6
+          acknowledged_notice_version: '2026-12-03.1'
         personal_workspace:
           workspace_id: 7d1e2f3a-4b5c-4d6e-8f70-819203a4b5c6
           kind: PERSONAL
@@ -1650,6 +2283,7 @@ components:
           user_id: 0b6f3c1e-5a1d-4f2e-9c7a-1f0e2d3c4b5a
           display_name: Riya (synthetic)
           personal_workspace_id: 7d1e2f3a-4b5c-4d6e-8f70-819203a4b5c6
+          acknowledged_notice_version: '2026-12-03.1'
         personal_workspace:
           workspace_id: 7d1e2f3a-4b5c-4d6e-8f70-819203a4b5c6
           kind: PERSONAL
@@ -1661,6 +2295,7 @@ components:
         user_id: 0b6f3c1e-5a1d-4f2e-9c7a-1f0e2d3c4b5a
         display_name: Riya (synthetic)
         personal_workspace_id: 7d1e2f3a-4b5c-4d6e-8f70-819203a4b5c6
+        acknowledged_notice_version: '2026-12-03.1'
     WorkspaceListRiya:
       summary: Personal plus one Organization membership
       value:
@@ -1700,6 +2335,10 @@ components:
             workspace_id: 3a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d
             name: Refunds
             caller_access: READ_WRITE
+            status: ACTIVE
+            recovery_designation: NONE
+            recovery_grants_write: false
+            recovery_available: false
     CreateProjectRefunds:
       value:
         name: Refunds
@@ -1709,6 +2348,10 @@ components:
         workspace_id: 3a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d
         name: Refunds
         caller_access: READ_WRITE
+        status: ACTIVE
+        recovery_designation: NONE
+        recovery_grants_write: false
+        recovery_available: false
     ProjectRefundsRead:
       summary: After Write was removed — writes disabled, Ask allowed
       value:
@@ -1716,6 +2359,10 @@ components:
         workspace_id: 3a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d
         name: Refunds
         caller_access: READ
+        status: ACTIVE
+        recovery_designation: NONE
+        recovery_grants_write: false
+        recovery_available: false
     MemberListShopCo:
       value:
         items:
@@ -1731,24 +2378,6 @@ components:
             display_name: Riya (synthetic)
             role: MEMBER
             version: 1
-    AddMemberGithub:
-      value:
-        identifier:
-          kind: GITHUB_LOGIN
-          value: karan-example
-        role: MEMBER
-    AddMemberEmail:
-      value:
-        identifier:
-          kind: VERIFIED_EMAIL
-          value: karan@example.com
-        role: MEMBER
-    MemberKaran:
-      value:
-        user_id: 4a5b6c7d-8e9f-40a1-b2c3-d4e5f6a7b8c9
-        display_name: Karan (synthetic)
-        role: MEMBER
-        version: 1
     ChangeRolePromote:
       value:
         role: ADMIN
@@ -1766,11 +2395,15 @@ components:
             user_id: 2f3e4d5c-6b7a-4891-a0b1-c2d3e4f5a6b7
             display_name: Dev (synthetic)
             access: READ_WRITE
+            recovery_designation: NONE
+            recovery_write_authorized: false
             version: 1
           - project_id: 5c4b3a29-1807-46f5-a4b3-c2d1e0f9a8b7
             user_id: 0b6f3c1e-5a1d-4f2e-9c7a-1f0e2d3c4b5a
             display_name: Riya (synthetic)
             access: READ_WRITE
+            recovery_designation: NONE
+            recovery_write_authorized: false
             version: 3
     SetGrantCreate:
       value:
@@ -1786,6 +2419,8 @@ components:
         user_id: 4a5b6c7d-8e9f-40a1-b2c3-d4e5f6a7b8c9
         display_name: Karan (synthetic)
         access: READ_WRITE
+        recovery_designation: NONE
+        recovery_write_authorized: false
         version: 1
     GrantRiyaRead:
       value:
@@ -1793,12 +2428,15 @@ components:
         user_id: 0b6f3c1e-5a1d-4f2e-9c7a-1f0e2d3c4b5a
         display_name: Riya (synthetic)
         access: READ
+        recovery_designation: NONE
+        recovery_write_authorized: false
         version: 4
     StartDeviceClaudeCode:
       value:
         agent_kind: CLAUDE_CODE
         transport: STDIO_BRIDGE
         label: riya-laptop
+        acknowledged_notice_version: '2026-12-03.1'
     DeviceAuthorizationStarted:
       value:
         device_code: dc_SYNTHETIC_EXAMPLE_0000000000000000000000000000
@@ -1811,6 +2449,7 @@ components:
         device_code: dc_SYNTHETIC_EXAMPLE_0000000000000000000000000000
     ApproveDeviceRefunds:
       value:
+        acknowledged_notice_version: '2026-12-03.1'
         user_code: ABCD-1234
         workspace_id: 3a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d
         project_id: 5c4b3a29-1807-46f5-a4b3-c2d1e0f9a8b7
@@ -1826,6 +2465,7 @@ components:
           transport: STDIO_BRIDGE
           label: riya-laptop
           connection_state: CONNECTED
+          failure_reason: null
           runtime:
             active_now: false
             last_active_at: null
@@ -1833,6 +2473,7 @@ components:
             enabled: false
             consented_at: null
             revoked_at: null
+          acknowledged_notice_version: '2026-12-03.1'
           created_at: '2026-12-04T05:01:10Z'
           expires_at: '2026-12-11T05:01:10Z'
           revoked_at: null
@@ -1845,6 +2486,7 @@ components:
         transport: STDIO_BRIDGE
         label: riya-laptop
         connection_state: CONNECTING
+        failure_reason: null
         runtime:
           active_now: false
           last_active_at: null
@@ -1852,6 +2494,7 @@ components:
           enabled: false
           consented_at: null
           revoked_at: null
+        acknowledged_notice_version: '2026-12-03.1'
         created_at: '2026-12-04T05:01:10Z'
         expires_at: '2026-12-11T05:01:10Z'
         revoked_at: null
@@ -1865,6 +2508,7 @@ components:
         transport: STDIO_BRIDGE
         label: riya-laptop
         connection_state: CONNECTED
+        failure_reason: null
         runtime:
           active_now: false
           last_active_at: '2026-12-04T05:12:00Z'
@@ -1872,6 +2516,7 @@ components:
           enabled: false
           consented_at: null
           revoked_at: null
+        acknowledged_notice_version: '2026-12-03.1'
         created_at: '2026-12-04T05:01:10Z'
         expires_at: '2026-12-11T05:01:10Z'
         revoked_at: null
@@ -1884,6 +2529,7 @@ components:
         transport: STDIO_BRIDGE
         label: riya-laptop
         connection_state: CONNECTED
+        failure_reason: null
         runtime:
           active_now: true
           last_active_at: '2026-12-04T05:20:30Z'
@@ -1891,6 +2537,7 @@ components:
           enabled: true
           consented_at: '2026-12-04T05:21:00Z'
           revoked_at: null
+        acknowledged_notice_version: '2026-12-03.1'
         created_at: '2026-12-04T05:01:10Z'
         expires_at: '2026-12-11T05:01:10Z'
         revoked_at: null
@@ -1903,6 +2550,7 @@ components:
         transport: STDIO_BRIDGE
         label: riya-laptop
         connection_state: DISCONNECTED
+        failure_reason: null
         runtime:
           active_now: false
           last_active_at: '2026-12-04T05:20:30Z'
@@ -1910,6 +2558,7 @@ components:
           enabled: false
           consented_at: '2026-12-04T05:21:00Z'
           revoked_at: '2026-12-04T06:00:00Z'
+        acknowledged_notice_version: '2026-12-03.1'
         created_at: '2026-12-04T05:01:10Z'
         expires_at: '2026-12-11T05:01:10Z'
         revoked_at: '2026-12-04T06:00:00Z'
@@ -1923,6 +2572,7 @@ components:
             transport: STDIO_BRIDGE
             label: riya-laptop
             connection_state: CONNECTED
+            failure_reason: null
             runtime:
               active_now: true
               last_active_at: '2026-12-04T05:20:30Z'
@@ -1930,6 +2580,7 @@ components:
               enabled: true
               consented_at: '2026-12-04T05:21:00Z'
               revoked_at: null
+            acknowledged_notice_version: '2026-12-03.1'
             created_at: '2026-12-04T05:01:10Z'
             expires_at: '2026-12-11T05:01:10Z'
             revoked_at: null
@@ -1940,6 +2591,7 @@ components:
             transport: STDIO_BRIDGE
             label: riya-laptop
             connection_state: CONNECTED
+            failure_reason: null
             runtime:
               active_now: false
               last_active_at: '2026-12-04T05:12:00Z'
@@ -1947,12 +2599,14 @@ components:
               enabled: false
               consented_at: null
               revoked_at: null
+            acknowledged_notice_version: '2026-12-03.1'
             created_at: '2026-12-04T05:03:40Z'
             expires_at: '2026-12-11T05:01:10Z'
             revoked_at: null
     CaptureConsentOn:
       value:
         enabled: true
+        acknowledged_notice_version: '2026-12-03.1'
     CaptureConsentOff:
       value:
         enabled: false
@@ -1962,6 +2616,7 @@ components:
           user_id: 0b6f3c1e-5a1d-4f2e-9c7a-1f0e2d3c4b5a
           display_name: Riya (synthetic)
           personal_workspace_id: 7d1e2f3a-4b5c-4d6e-8f70-819203a4b5c6
+          acknowledged_notice_version: '2026-12-03.1'
         workspace:
           workspace_id: 3a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d
           kind: ORG
@@ -1973,6 +2628,10 @@ components:
           workspace_id: 3a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d
           name: Refunds
           caller_access: READ_WRITE
+          status: ACTIVE
+          recovery_designation: NONE
+          recovery_grants_write: false
+          recovery_available: false
         connection:
           connection_id: 8b7a6958-4736-4251-a0f9-e8d7c6b5a493
           workspace_id: 3a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d
@@ -1981,6 +2640,7 @@ components:
           transport: STDIO_BRIDGE
           label: riya-laptop
           connection_state: CONNECTED
+          failure_reason: null
           runtime:
             active_now: true
             last_active_at: '2026-12-04T05:20:30Z'
@@ -1988,9 +2648,110 @@ components:
             enabled: true
             consented_at: '2026-12-04T05:21:00Z'
             revoked_at: null
+          acknowledged_notice_version: '2026-12-03.1'
           created_at: '2026-12-04T05:01:10Z'
           expires_at: '2026-12-11T05:01:10Z'
           revoked_at: null
+
+    RetentionNoticeCurrent:
+      value:
+        version: '2026-12-03.1'
+        text: >-
+          Pilot ends 26 Dec 2026 08:00 IST; capture, ingestion, AI processing and agent connections stop then; saved provider keys are deleted.
+          Website viewing, export, retraction and Forget remain until pilot data and pilot sign-in accounts
+          are deleted on 9 Jan 2027 08:00 IST.
+          Backups are targeted to clear within 7 days after that (not yet verified). Signing in creates an
+          account record with our sign-in provider. Your GitHub or Google account is not deleted by us.
+        pilot_ends_at: '2026-12-26T02:30:00Z'
+        deletion_at: '2027-01-09T02:30:00Z'
+    BootstrapAcknowledge:
+      value:
+        acknowledged_notice_version: '2026-12-03.1'
+    InspectDevice:
+      value:
+        user_code: ABCD-1234
+    DeviceRequestClaudeCode:
+      value:
+        agent_kind: CLAUDE_CODE
+        transport: STDIO_BRIDGE
+        label: riya-laptop
+        requested_at: '2026-12-04T05:00:00Z'
+        expires_at: '2026-12-04T05:15:00Z'
+        requested_scope: SINGLE_PROJECT
+        capture_consent_granted: false
+    ProblemNoticeRequired:
+      value: { type: /problems/notice-acknowledgment-required, title: Read and acknowledge the current retention notice first, status: 409, code: NOTICE_ACKNOWLEDGMENT_REQUIRED, request_id: req_22SYNTHETIC }
+    ProblemPilotEnded:
+      value: { type: /problems/pilot-ended, title: The pilot has ended. Viewing export retraction and Forget remain available, status: 409, code: PILOT_ENDED, request_id: req_23SYNTHETIC }
+    ProblemFreshSignIn:
+      value: { type: /problems/fresh-sign-in-required, title: Sign in again to accept this invitation, status: 409, code: FRESH_SIGN_IN_REQUIRED, request_id: req_25SYNTHETIC }
+    ProblemProjectSealed:
+      value: { type: /problems/project-sealed, title: This project is locked, status: 409, code: PROJECT_SEALED, request_id: req_24SYNTHETIC }
+    ProblemProjectNotSealed:
+      value: { type: /problems/project-not-sealed, title: This project is not locked, status: 409, code: PROJECT_NOT_SEALED, request_id: req_15SYNTHETIC }
+
+    InviteGithub:
+      value:
+        identifier:
+          kind: GITHUB_LOGIN
+          value: karan-example
+        role: MEMBER
+    InviteEmail:
+      value:
+        identifier:
+          kind: VERIFIED_EMAIL
+          value: karan@example.com
+        role: MEMBER
+    InvitationCreated:
+      summary: The same response whether or not any account matches
+      value:
+        invitation:
+          invitation_id: c1d2e3f4-5a6b-4c7d-8e9f-0a1b2c3d4e5f
+          identifier_kind: GITHUB_LOGIN
+          identifier_hint: ka***le
+          role: MEMBER
+          status: PENDING
+          created_at: '2026-12-04T05:00:00Z'
+          expires_at: '2026-12-11T05:00:00Z'
+        acceptance_code: SYNTH-CODE-0000
+    AcceptInvitation:
+      value:
+        acceptance_code: SYNTH-CODE-0000
+    InvitationListShopCo:
+      value:
+        items:
+          - invitation_id: c1d2e3f4-5a6b-4c7d-8e9f-0a1b2c3d4e5f
+            identifier_kind: GITHUB_LOGIN
+            identifier_hint: ka***le
+            role: MEMBER
+            status: PENDING
+            created_at: '2026-12-04T05:00:00Z'
+            expires_at: '2026-12-11T05:00:00Z'
+    MyInvitationListKaran:
+      value:
+        items:
+          - invitation_id: c1d2e3f4-5a6b-4c7d-8e9f-0a1b2c3d4e5f
+            workspace_name: ShopCo
+            role: MEMBER
+            invited_by: ShopCo Owner (synthetic)
+            expires_at: '2026-12-11T05:00:00Z'
+    DesignationAccept:
+      value:
+        decision: ACCEPT
+    RecoverAccept:
+      value:
+        accept_recovery: true
+    ProjectRefundsDesignee:
+      summary: Accepted designee; the designation changed no access
+      value:
+        project_id: 5c4b3a29-1807-46f5-a4b3-c2d1e0f9a8b7
+        workspace_id: 3a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d
+        name: Refunds
+        caller_access: READ
+        status: ACTIVE
+        recovery_designation: ACCEPTED
+        recovery_grants_write: false
+        recovery_available: false
 
     # ── Problems ──
     ProblemUnauthenticated:
@@ -2016,10 +2777,6 @@ components:
         request_id: req_08SYNTHETIC
         errors:
           - { field: /name, reason: must contain a non-space character }
-    ProblemNoVerifiedAccount:
-      value: { type: /problems/no-verified-account, title: No verified account matches this identifier, status: 422, code: NO_VERIFIED_ACCOUNT, request_id: req_09SYNTHETIC }
-    ProblemAlreadyMember:
-      value: { type: /problems/already-member, title: This user is already a member with a different role, status: 409, code: ALREADY_MEMBER, request_id: req_10SYNTHETIC }
     ProblemLastOwner:
       value: { type: /problems/last-owner-required, title: An Organization must keep at least one Owner, status: 409, code: LAST_OWNER_REQUIRED, request_id: req_11SYNTHETIC }
     ProblemLastProjectManager:
@@ -2031,8 +2788,6 @@ components:
       value: { type: /problems/idempotency-key-reused, title: This request key was already used for a different request, status: 409, code: IDEMPOTENCY_KEY_REUSED, request_id: req_13SYNTHETIC }
     ProblemConnectionRevoked:
       value: { type: /problems/connection-revoked, title: This connection has been revoked, status: 409, code: CONNECTION_REVOKED, request_id: req_14SYNTHETIC }
-    ProblemScopeNotAuthorized:
-      value: { type: /problems/scope-not-authorized, title: This connection's project access has ended, status: 403, code: SCOPE_NOT_AUTHORIZED, request_id: req_15SYNTHETIC }
     ProblemAuthorizationPending:
       value: { type: /problems/authorization-pending, title: Waiting for approval on Agent Bridge, status: 400, code: AUTHORIZATION_PENDING, request_id: req_16SYNTHETIC }
     ProblemSlowDown:

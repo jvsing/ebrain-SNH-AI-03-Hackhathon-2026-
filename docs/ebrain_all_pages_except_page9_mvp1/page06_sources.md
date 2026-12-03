@@ -52,6 +52,13 @@ Source: existing `02_frontendbehaviours_Spec_in_depth.md` (A = architecture.docx
 **9. Edge cases:** Duplicate import; echo is not independent evidence; deletion ≠ explicit retraction; unavailable quote cannot be reconstructed from model.  
 **10. Acceptance:** Source lineage visible only if permitted; retraction recomputes impacted claims, preserves historical belief unless purged.
 
+**Upload aur event record (FR-054, SCR-019):** Yeh dono P06 ke apne actions hain aur Read+Write chahiye. Document: .md/.txt, ≤ 5 MB. Event record: source reference, text, event time, context, optional effective date. Har ek se ek evidence item aur ek job receipt; double submit se ek hi job. Secret filter, Forget exclusion aur injection screening lagte hain. Portable bundle import FR-008 ka hai (CLI · P08 · P14), P06 ka nahi.
+**Acceptance:** Read-only user ke liye disabled/refused; unsupported ya badi file se koi job nahi; event record ki date, context aur source reference pending mein bhi safe.
+
+**Retraction reason (SCR-016):** User ka likha reason authorized, purgeable content ki tarah alag save hota hai; event mein sirf safe reason code.
+
+**Pilot shutdown (SCR-020, BR-046):** 26 Dec 2026 08:00 IST ke baad upload, event record aur import band; **Retract chalu rehta hai** (Owner/Admin with write) aur uske dependents ka deterministic re-evaluation bhi. Sealed project par Retract band.
+
 **Evidence on Demand:** External agent ya Ask se evidence link aaye toh exactly referenced source aur original record/version open ho; related source se substitute na ho. Deleted, restricted ya missing record unavailable dikhana hai. Supporting aur opposing evidence dono relevant hone par visible honge.
 
 ## Common behavior (all pages)

@@ -57,6 +57,8 @@ Source: existing `02_frontendbehaviours_Spec_in_depth.md` (A = architecture.docx
 
 Riya normal answer mein 14-day refund policy dekhti hai. “Show me the evidence” par usi answer ke time par use hui memory versions, original supporting/opposing records, decisions aur related sessions milenge. Source absent ho toh “Evidence unavailable”, invented quote nahi. “You can verify this yourself in the Knowledge Map” link Page 09 par exact query aur record selection kholega. Nayi knowledge aayi ho toh original answer aur latest state alag dikhni chahiye. Focus Mode Page 09 ka visual feature hai.
 
+**Snapshot visibility (SCR-017, BR-043):** Saved question aur summary sirf tab dikhte hain jab viewer saara contributing content abhi dekh sakta ho. Warna woh dono hide, hidden items omit, aur sirf ek generic "Unavailable" notice — hidden items ka count, role ya position kabhi nahi. Forget confirm hote hi affected content turant Ask aur evidence se band.
+
 ## Common behavior (all pages)
 
 - Personal aur Organization ki knowledge separate hai. My Work organization ke andar personal work perspective hai, third account nahi.

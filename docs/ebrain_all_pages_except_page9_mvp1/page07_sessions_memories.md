@@ -53,6 +53,8 @@ Source: existing `02_frontendbehaviours_Spec_in_depth.md` (A = architecture.docx
 **9. Edge cases:** Crash before end → previous checkpoint survives; repeat import no duplicate; proposal is not verified implementation; session summary isn't rewritten into a false historical record.  
 **10. Acceptance:** Claude captured/imported session shows summary and verified facts; later Cursor can recall relevant committed context without complete transcript.
 
+**Summary storage (SCR-016):** Committed summary apne execution source ke saath saved record hai, "Summary" label ke saath; yeh evidence nahi aur corroboration nahi. Replay ise padhta hai, dobara generate nahi karta. Kisi input ka Forget hote hi summary hat jaati hai. Ek session ke checkpoints aur final transcript ek hi source maane jaate hain (BR-047).
+
 **Session isolation:** Claude Code/Codex ki captured session aur Cursor, Hermes ya other agents/web chats ki imported session — har ek independent historical record rahegi (SCR-002: other agents import-only). Consolidated current knowledge multiple sessions se ban sakti hai, lekin original session ka transcript, date aur decision history overwrite nahi honge. Evidence on Demand mein permitted original session aur relevant excerpt inspect kar sakte hain.
 
 ## Common behavior (all pages)

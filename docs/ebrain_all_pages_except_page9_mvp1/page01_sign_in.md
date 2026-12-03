@@ -20,8 +20,10 @@ Source: existing `02_frontendbehaviours_Spec_in_depth.md` (A = architecture.docx
 | [ Sign in with GitHub ]          (primary)                                       |
 | [ Continue with Google ]         (verified fallback)                             |
 |                                                                                  |
-| Pilot notice: data kept until 26 Dec 2026 08:00 IST + 14 days;                   |
-| deleted on 9 Jan 2027 08:00 IST. Export available until then.                    |
+| Pilot notice (version shown): pilot ends 26 Dec 2026 08:00 IST;                  |
+| capture, AI, agent links stop, saved API keys deleted; view/export/Forget till   |
+| deletion on 9 Jan 2027 08:00 IST. Sign-in creates an account record.             |
+| After first sign-in: [ ] I have read this notice  [ Acknowledge and continue ]   |
 |                                                                                  |
 | [ Retry ] (service unavailable only)                                             |
 | Status: Redirecting / Sign in failed / Ready                                     |
@@ -44,7 +46,9 @@ Source: existing `02_frontendbehaviours_Spec_in_depth.md` (A = architecture.docx
 **9. Edge cases:** Expired session, duplicate click, provider cancel/failure, service unavailable, unverified identity.  
 **10. Acceptance:** Verified GitHub/Google user 02 tak pahunchta hai aur notice dekh chuka hota hai; failure kabhi workspace data expose nahi karta. (PRD FR-001, FR-050)
 
-**Change log:** SCR-001 applied 2 Dec 2026 (D-02, D-11, D-13).
+**Notice acknowledgment (SCR-019, BR-045):** First sign-in ke baad (ya notice ka naya version aane par) user current notice version acknowledge karta hai; tabhi account data aur Personal workspace banta hai. Sign-in se sirf auth provider ka zaroori account record banta hai (managed-auth metadata, application data nahi) — notice yeh batata hai. Acknowledge na kare toh kuch provision nahi hota. Pilot shutdown (26 Dec) ke baad naya account nahi banta (auth provider par naye sign-up bhi band); purane users view/export/retraction/Forget ke liye sign in kar sakte hain. Saved provider API keys shutdown par delete ho jaati hain. External GitHub/Google account delete karne ka koi daawa nahi.
+
+**Change log:** SCR-001 applied 2 Dec 2026 (D-02, D-11, D-13). SCR-019 applied 3 Dec 2026 (versioned acknowledgment, pilot end). SCR-020 applied 3 Dec 2026 (pilot shutdown).
 
 ## Common behavior (all pages)
 

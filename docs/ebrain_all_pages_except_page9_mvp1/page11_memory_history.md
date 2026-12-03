@@ -52,6 +52,8 @@ Source: existing `02_frontendbehaviours_Spec_in_depth.md` (A = architecture.docx
 **9. Edge cases:** Late ingest, rollback with repeated value, retroactive correction, expiry, retraction, forgotten content. Don't merge distinct intervals.  
 **10. Acceptance:** 18 Nov policy queried with Known at 21 Nov returns 14 days; Known at 23 Nov returns 7 days after correction; changing clocks never edits stored knowledge.
 
+**Imported history (SCR-019, BR-032):** Bundle se import hui knowledge ka **local Known at** = yahan import hone ka time; usse pehle ke Known at query mein woh nahi dikhti. Original valid time, original known time aur source alag **Imported history** view mein read-only dikhte hain, label: "bundle ke mutabik, yahan verified nahi". Woh local truth ya confidence ko feed nahi karta. Bundle ke clocks aur source sirf daave hain, historical authenticity ka saboot nahi (SCR-021).
+
 **Latest history requirement:** Session History (kya hua), Knowledge History (kya kab valid tha), aur Structure History (categories/relationships kab change hue) alag meanings hain. Page 07 original sessions inspect karta hai; Page 09 historical structure visualize kar sakta hai. Evidence link se original answer-time memory inspect karte waqt latest memory silently substitute nahi hogi. Retention aur current permission apply hongi.
 
 ## Common behavior (all pages)

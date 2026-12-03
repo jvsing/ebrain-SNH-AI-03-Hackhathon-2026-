@@ -12,7 +12,7 @@ SCR-008 (owner approved 3 Dec 2026) replaced ADR-001 "agent-first" inference wit
 
 ## Decision
 **Execution**
-- One executor for every inference operation: extraction, summarization, semantic review, optional group labels. Deterministic operations never need it (FR-020).
+- One executor for every inference operation: extraction, summarization, semantic review, optional group labels. Deterministic operations never need it (FR-020). **[AMENDED → SCR-019]** This covers every *dispatched* job. In-session agent proposals are validated submissions, not dispatched jobs (BR-047).
 - Priority per job: submitter's BYOK (configured, probed healthy, capable) → submitter's BYOI agents bound to the job's project → `PENDING — waiting for active runtime — action required` (D-23).
 - No platform key, ever. No silent model switch. E-BRAIN does not host or fund LLM inference. Backend requests to external providers using the user's own BYOK credentials are permitted (SCR-011).
 - The server never calls into agents. Agents pull jobs via the stdio bridge, or remote MCP only if SPIKE-1 passes (D-19). MCP sampling is not assumed.
@@ -34,7 +34,7 @@ SCR-008 (owner approved 3 Dec 2026) replaced ADR-001 "agent-first" inference wit
 **Idempotency and retries**
 - Idempotency keys on submit, batch, sync and complete; content hashes for sessions (NFR-008, EX-11).
 - Bounded leases and capped attempts (NFR-013). Failure → `PENDING` while still eligible for retry, otherwise `FAILED` with a safe reason.
-- Page/API request Retry is allowed and never repeats a write (FR-040, BR-028). Manual processing-job retry or cancel is out of scope (PRD B5, SCR-011).
+- Page/API request Retry is allowed and never repeats a write (FR-040, BR-028). Manual processing-job retry or cancel is out of scope (PRD B5, SCR-011). **[AMENDED → SCR-019]** Explicit, bounded reprocessing after an eligible terminal failure creates a new job (BR-048). Cancel and retry of a live job stay out of scope.
 
 **Loss and invalidation**
 - Lease expiry, revoke or key deletion → no partial commit; the job returns to `PENDING` only while it is still eligible for retry, otherwise `FAILED` with a safe reason (SCR-011).
@@ -50,7 +50,7 @@ SCR-008 (owner approved 3 Dec 2026) replaced ADR-001 "agent-first" inference wit
 
 **BYOK custody (D-25)**
 - Supabase Vault; write-only on every surface; decrypted only inside the backend at call time.
-- Never sent to agents, memory, logs, exports, Git or other users. Rotate or delete at any time; purged at retention.
+- Never sent to agents, memory, logs, exports, Git or other users. Rotate or delete at any time; purged at retention. **[AMENDED → SCR-021]** Purged or invalidated at pilot shutdown (BR-046).
 - Session-only option remains. A session-only key stops at sign-out; its jobs then fall to BYOI or `PENDING`.
 - Server-side token, time and request caps (NFR-013); over cap → safe failure.
 
@@ -70,6 +70,14 @@ SCR-008 (owner approved 3 Dec 2026) replaced ADR-001 "agent-first" inference wit
 
 **Open (non-blocking)**
 - BYOK embedding execution details (executor job or capped direct call) are deferred to the retrieval slice spec (owner, SCR-011; see ADR-004).
+
+## Amendments — Stage 1.6 (SCR-017…SCR-021; owner approved 3 Dec 2026)
+- **Purge jobs** are deterministic maintenance jobs on the same durable path, on sealed projects too. They have no attempt cap, never become `FAILED` and complete only after the purge, a verification pass and the forget-ledger mirror are confirmed (BR-051).
+- **Injection screening** runs before any inference; flagged content is never sent to a source (BR-031).
+- **Session end:** the dispatched extraction job covers only segments no accepted checkpoint covered (BR-047).
+- **Pilot shutdown:** inference dispatch, claim and the BYOK worker stop, every connection credential is revoked, and pending inference jobs end `FAILED` / `PILOT_ENDED`; purge and deterministic re-evaluation jobs of Forget and retraction keep running (BR-046). Jobs of a sealed project wait unclaimed (BR-040).
+- **Outbound calls** carrying a user key follow BR-042; raw provider response bodies are never surfaced. The generic adapter is limited to allow-listed endpoints until those protections are demonstrated (amends the D-30 gating for that adapter only).
+- **Cross-workspace job discovery and lease recovery** use a narrow privileged function that returns IDs only (`03-data-model.md` §4).
 
 ## Why
 Jobs can run while every agent is offline (BYOK) without a platform key, and BYOI remains the zero-key default. One executor gives one lease, validation and provenance path. In-process worker + PostgreSQL job records avoid an extra deployable, queue and cost on the INR 0 free stack.

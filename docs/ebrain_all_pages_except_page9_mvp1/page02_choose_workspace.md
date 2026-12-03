@@ -22,6 +22,7 @@ Source: existing `02_frontendbehaviours_Spec_in_depth.md` (A = architecture.docx
 | Project [ Refunds v ]  (only granted projects)                                   |
 |                                                                                  |
 | [ Continue ]                                  [ Sign out ]                       |
+| Invitations (1): ShopCo as Member, from Owner   [ Accept ] [ Decline ]           |
 | Status: Choose a permitted workspace and project                                 |
 +----------------------------------------------------------------------------------+
 ```
@@ -42,6 +43,13 @@ Source: existing `02_frontendbehaviours_Spec_in_depth.md` (A = architecture.docx
 **8. Navigation:** Back to previous workspace only if still allowed. Refresh rechecks grants.  
 **9. Edge cases:** Membership revoked after selection; stale project list; same-named entities in two tenants never merge.  
 **10. Acceptance:** Personal selection cannot show org claims, org admin cannot open private personal memories.
+
+**Sealed project (SCR-015, SCR-020, BR-040):** Member removal ya demotion se jis project ka koi manager (Owner/Admin with Read+Write) nahi bacha, woh sirf uske grant holders ko "Locked (sealed)" dikhta hai; normal operations band, Continue disabled. Baaki sabko, Owners samet, kuch nahi dikhta.
+- **Recovery (explicit):** [ Accept recovery ] sirf eligible ko: (a) Owner/Admin jiske paas us project par pehle se Read+Write hai (jaise Owner ne Read+Write member ko promote kiya), ya (b) recovery designee jisne designation accept ki. Promote karne se apne aap unseal nahi hota. Confirm dialog saaf bolta hai ki aap manager ban rahe hain; (b) mein Read grant sirf tab Read+Write banta hai jab manager ne designation ke waqt yeh saaf authorize kiya ho **aur** aap recovery ke waqt alag se [x] "main Read+Write access accept karta/karti hoon" tick karein; warna recover nahi hota.
+- **Designation:** flagged Owner/Admin ko [ Accept designee ] / [ Decline ] dikhta hai, aur yeh bhi ki recovery par Read+Write authorize hai ya nahi; isse abhi koi access ya authority nahi milti.
+- **Forget band nahi hota (BR-051):** Forget authority wale ko [ Forget ] (P14 flow, preview mein content nahi); baaki grant holders ko [ Request Forget ] — specific records chunni hoti hain (apni submissions ki ID, type, date dikhte hain, content nahi; ya pehle se pata ID); request pending rehti hai aur Organization Owner approve kar sakta hai (P13, BR-052).
+
+**Invitations (SCR-020, BR-050):** Mere verified GitHub login/email par aayi invitations yahan dikhti hain. [ Accept ] se pehle likha hota hai ki inviting Organization ko pata chalega ki aap join hue. [ Decline ] inviter ko nahi dikhta. Accept ke liye invite karne wale se mila one-time code aur fresh sign-in chahiye; sirf matching GitHub username ya email kaafi nahi. Accept karne par membership milti hai, koi project access nahi.
 
 **Latest clarification:** Personal aur Organization actual workspaces hain. My Work, Organization ke andar Riya ke authorized assignments aur activity ka filtered perspective hai. Private home sessions company ko automatically share nahi hote.
 

@@ -51,6 +51,8 @@ Source: existing `02_frontendbehaviours_Spec_in_depth.md` (A = architecture.docx
 **9. Edge cases:** Duplicate delivery returns same job; similar claim may later support the same existing memory; low-trust claim may quarantine; acceptance not factual approval.  
 **10. Acceptance:** New info creates one durable job; committed decision appears in Map/History only after processing. Submitter ka eligible execution source na ho toh receipt "PENDING — waiting for active runtime — action required" dikhata hai. Order: Riya ki saved/session BYOK key pehle, phir Riya ke apne running agents (BYOI); kisi aur member ka agent/key nahi (SCR-008, D-18). Commit ke baad receipt batata hai kis source ne process kiya (e.g. "Processed via your OpenAI key" / "via your Claude Code"). Low-trust claim **Quarantined** hota hai, Accepted nahi (SCR-006).
 
+**Stage 1.6 (SCR-016, SCR-019):** Source reference, context, effective date (timezone ke saath) aur correction target submit karte hi save hote hain aur job PENDING rehne tak unchanged rehte hain. Injection-flagged input extraction tak pahunchta hi nahi (job FAILED, safe reason `INPUT_BLOCKED`). Forget-excluded content store nahi hota. Pilot end ke baad Submit disabled, reason ke saath.
+
 ## Common behavior (all pages)
 
 - Personal aur Organization ki knowledge separate hai. My Work organization ke andar personal work perspective hai, third account nahi.
