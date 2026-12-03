@@ -1,6 +1,6 @@
 # E-BRAIN — Data Model (Stage 1.3)
 
-**Status:** Accepted — owner approved 3 Dec 2026 after the focused review corrections (owner decisions recorded in SCR-012) · **Date:** 3 Dec 2026 · **Inputs:** `00-brief.md`, `01-prd.md` (Rev 4), `02-architecture.md`, ADR-001…004, `acceptance-scenarios.md`, `ebrain-original-edge-cases.md`, SCR-001…012.
+**Status:** Accepted — owner approved 3 Dec 2026 after the focused review corrections (owner decisions recorded in SCR-012); amended at Stage 1.5 by SCR-013/SCR-014 (3 Dec 2026) · **Date:** 3 Dec 2026 · **Inputs:** `00-brief.md`, `01-prd.md` (Rev 5), `02-architecture.md`, ADR-001…004, `acceptance-scenarios.md`, `ebrain-original-edge-cases.md`, SCR-001…014.
 **Nature:** Logical model for PostgreSQL on Supabase. No migrations, ORM models or API contracts (those come in contract PRs and `docs/contracts/openapi.yaml`). Confidence rules, decay, trust values, lease lengths, attempt caps and token caps live in the memory-engine and retrieval slice specs (D-09, ADR-002, ADR-004). `[SPIKE-n]` = unverified until that spike records evidence.
 
 **Conventions.** All IDs are UUIDs. Every tenant table carries `workspace_id`; every content table also carries `project_id`. Timestamps are `timestamptz` in UTC. Intervals are `tstzrange` `[start, end)`. Enumerations are text with CHECK constraints. Tables live in a dedicated `ebrain` schema that the Supabase Data API does not expose; `anon` and `authenticated` get no grants (TB-4, NFR-005). Every reference between tenant rows is a **composite foreign key** that carries the tenant columns (§3), so a cross-tenant or cross-project reference cannot be created by accident.
@@ -9,15 +9,16 @@
 
 **A = authoritative.** Never edited in place. The only permitted mutations are the Forget/retention mark (`forgotten_at`) and the purge itself (BR-024/BR-030). **D = derived.** Rebuildable by replay from A rows only, or recomputable. **C = control.** Mutable operational state, with version checks. A table marked A/C has immutable content columns plus named mutable lifecycle columns.
 
-**Table count: 34** in the `ebrain` schema. Supabase-managed `auth.users` and `vault.secrets` are referenced, not owned.
+**Table count: 35** in the `ebrain` schema. Supabase-managed `auth.users` and `vault.secrets` are referenced, not owned.
 
 | Group | Entity | Kind | Purpose and key fields | Cardinality |
 |---|---|---|---|---|
 | Identity | `user_profile` | C | `id` = Supabase `auth.users.id`; display name | 1 user : 1 Personal workspace (FR-002) |
 | | `workspace` | C | `kind` PERSONAL\|ORG; `personal_owner_id`; `is_demo` (FR-051); `event_head_seq` (revision); `active_embedding_profile_id` | 1 : N projects, N events |
 | | `membership` | C | (`workspace_id`, `user_id`) PK; `role` OWNER\|ADMIN\|MEMBER; `version` | user N : M workspace |
-| | `project` | C | `workspace_id`; name. No special Unclassified project (SCR-012) | 1 workspace : N |
+| | `project` | C | `workspace_id`; name. No special Unclassified project (SCR-012). Created together with the creator's READ_WRITE `project_grant` in one transaction (BR-037, SCR-013) | 1 workspace : N |
 | | `project_grant` | C | (`project_id`, `user_id`) PK; `access` READ\|READ_WRITE; `version` | user N : M project |
+| | `idempotency_record` | C | `principal_user_id`, `operation` (CREATE_ORGANIZATION\|CREATE_PROJECT), `scope_workspace_id` (NULL for Organization creation), `idempotency_key`, `request_fingerprint` (hash of the canonical request), `resource_kind`, `resource_id`, `response_status`, `created_at`, `expires_at`. No response body or content (SCR-014) | 1 per (principal, operation, scope, key) |
 | | `repo_attachment` | C | `project_id`; `repo_fingerprint` (hash of the repo identity); allowed branches | 1 project : N |
 | Agents | `agent_connection` | C | `user_id`, `workspace_id`, `project_id` (one explicit scope, BR-029); `agent_kind`; `transport` STDIO_BRIDGE\|REMOTE_MCP\|IMPORT_ONLY; `credential_hash`; `expires_at`; `revoked_at`; `capture_consent_at` / `capture_revoked_at` (FR-049); `label`; `connection_state`; `last_active_at` | 1 user : N; exactly 1 project each (SCR-012) |
 | | `device_authorization` | C | `device_code_hash`, `user_code`, `expires_at`, approved scope, resulting `connection_id` (D-20) | short-lived |
@@ -102,7 +103,7 @@ erDiagram
 
 **Uniqueness and integrity**
 - `workspace`: partial unique on `personal_owner_id` where `kind = 'PERSONAL'` (exactly one Personal, FR-002).
-- `membership`, `project_grant`: composite PKs; `version` for optimistic checks; a stale edit is rejected (FR-004). The last-Owner rule (BR-004) is checked in the same transaction under a `workspace` row lock.
+- `membership`, `project_grant`: composite PKs; `version` for optimistic checks; a stale edit is rejected (FR-004). The last-Owner rule (BR-004) and the last-project-manager rule (BR-038: every project keeps ≥ 1 Owner or Admin with READ_WRITE) are checked in the same transaction under a `workspace` row lock, for grant changes, role changes and member removal (SCR-013).
 - `agent_connection`: unique `credential_hash`. Only the hash of the high-entropy credential is stored; plaintext is shown once at issue (NFR-005).
 - `byok_key`: partial unique on `user_id` where `deleted_at IS NULL` (one active key keeps execution order deterministic). Never a plaintext column (§8).
 - **Every deduplication key is project-scoped.** Identical content in two projects never collides. A collision would leak existence across a project boundary, because unique constraints are checked regardless of RLS.
@@ -111,6 +112,7 @@ erDiagram
   - `import_manifest`: unique (`project_id`, `idempotency_key`). `manifest_batch`: unique (`manifest_id`, `batch_no`). `manifest_item`: unique (`manifest_id`, `item_key`).
   - `memory_event`: PK (`workspace_id`, `seq`); unique `event_id`; unique (`workspace_id`, `project_id`, `idempotency_key`).
   - `processing_job`: unique (`submitter_user_id`, `project_id`, `idempotency_key`) (FR-023 double submit → 1 job).
+  - `idempotency_record`: unique (`principal_user_id`, `operation`, `scope_workspace_id` with NULL treated as one value, `idempotency_key`). It is inserted in the same transaction as the resource it creates. A replay with a different `request_fingerprint` is rejected. A replay re-reads the resource through the caller's current authorization (SCR-014). User-context RLS allows a user only their own rows.
   - `forget_ledger_entry` exclusions match only within the forgotten project (§11). They never reveal the content of another project.
   - A duplicate is reported only to a caller who already holds the project.
 - **Composite tenant foreign keys.** `project` has unique (`workspace_id`, `id`). Every project-scoped table has unique (`workspace_id`, `project_id`, `id`). Children reference their parent through (`workspace_id`, `project_id`, `parent_id`), so a child can never point into another project or workspace. Workspace-level rows (membership, events, profiles, forget operations) use (`workspace_id`, `id`).
@@ -201,7 +203,7 @@ erDiagram
 
 ## 8. Connections, credentials and BYOK
 
-- `agent_connection` keeps connection state and runtime activity as separate fields (BR-034, FR-010). Revocation sets `revoked_at` and is checked on every call; committed memory stays (BR-006). Captures go only to the connection's single `workspace_id`/`project_id` and an attached repo/branch (EX-14). Any unauthorized or out-of-scope capture is **rejected**, nothing is stored and a content-free audit event is written (EX-01, SCR-012).
+- `agent_connection` keeps connection state and runtime activity as separate fields (BR-034, FR-010). Revocation sets `revoked_at` and is checked on every call; committed memory stays (BR-006). Captures go only to the connection's single `workspace_id`/`project_id` and an attached repo/branch (EX-14). Any unauthorized or out-of-scope capture is **rejected**, nothing is stored and a content-free audit event is written (EX-01, SCR-012). Removing a member from an Organization deletes their `project_grant` rows there and sets `revoked_at` on their connections bound to it, in the same transaction; their Personal workspace and other Organizations are untouched (BR-039, SCR-013).
 - `device_authorization` stores only a hash of the device code. The short `user_code` is single-use and rate-limited. The row is deleted after expiry or use and is never readable by another user.
 - `byok_key` holds **no key material**. `storage = VAULT` → `vault_secret_id` references `vault.secrets`, written and read only by a backend function at call time; delete removes the Vault secret and sets `deleted_at`. `storage = SESSION` → no secret is persisted; the key lives in backend memory for the web session and stops at sign-out. Execution-source references survive deletion and never include the secret (ADR-002). `[SPIKE-3/5]` Vault on Supabase Free is unverified; the owner-approved fallback is session-only.
 
@@ -233,7 +235,7 @@ erDiagram
 | Secrets (not PII) | Vault only (`byok_key`); credential and device-code **hashes** only | Never in content, logs or exports |
 | Not stored | IP addresses, request bodies in logs (NFR-010) | |
 
-**Retention.** Every row is deleted at **9 Jan 2027 08:00 IST** (FR-050) by the maintenance role, Vault secrets included (NFR-006). The only exception is the content-free `forget_operation` row of kind RETENTION, which with its mirror is the receipt. `device_authorization` and expired leases are cleared continuously. Target ≤ 7-day backup residue after deletion, **unverified** `[SPIKE-5]`.
+**Retention.** Every row is deleted at **9 Jan 2027 08:00 IST** (FR-050) by the maintenance role, Vault secrets included (NFR-006). The only exception is the content-free `forget_operation` row of kind RETENTION, which with its mirror is the receipt. `device_authorization`, expired `idempotency_record` rows (retention set in the S01 slice spec, SCR-014) and expired leases are cleared continuously. Target ≤ 7-day backup residue after deletion, **unverified** `[SPIKE-5]`.
 
 **Forget (FR-038, BR-020, BR-030).**
 - `forget_operation`: `workspace_id`, `project_id`, target (session, evidence item, source or episode), `kind` FORGET\|RETENTION, requester, `previewed_at`, `confirmed_at`, `purged_at`, `mirrored_at`; content-free. Authority per BR-003: Org → Owner with a grant on that project; Personal → its owner (SCR-010).
@@ -307,7 +309,7 @@ erDiagram
 
 | Capability slice | Tables |
 |---|---|
-| Identity, workspaces, grants | `user_profile`, `workspace`, `membership`, `project`, `project_grant`, `audit_event` |
+| Identity, workspaces, grants | `user_profile`, `workspace`, `membership`, `project`, `project_grant`, `idempotency_record`, `audit_event` |
 | Agent bridge and BYOK | `agent_connection`, `device_authorization`, `byok_key`, `repo_attachment` |
 | Capture and import | `source`, `session`, `evidence_item`, `import_manifest`, `manifest_batch`, `manifest_item` |
 | Memory engine and replay | `assertion`, `memory_event`, `entity`, `entity_alias`, `claim`, `claim_version`, `claim_support`, `relation` |

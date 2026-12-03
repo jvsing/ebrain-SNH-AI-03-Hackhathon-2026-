@@ -1,0 +1,2045 @@
+openapi: 3.1.0
+info:
+  title: E-BRAIN API
+  version: 1.0.0-s01-s02
+  summary: Contract-first API source of truth for E-BRAIN (Stage 1.5, slices S01 and S02 only).
+  description: |
+    **Status:** Accepted — owner approved 3 Dec 2026 (Stage 1.5; SCR-013, SCR-014). Covers only S01 and S02.
+    Later slices add their own deltas (playbook law 4). No endpoint is implemented. Every example uses
+    synthetic data. Values marked `x-ebrain-provisional` are finalized in their slice specs before
+    implementation (D-36).
+
+    **Slices**
+    - **S01: Identity and tenancy.** Profile bootstrap after managed sign-in, the Personal workspace,
+      Organization creation, the workspace and project picker, members added by verified identifier,
+      roles, member removal, projects and per-project grants. FR-001…FR-005, BR-001…BR-006,
+      BR-037…BR-039, NFR-001, NFR-005 (D-36).
+    - **S02: Agent connections** (D-36). CLI device-code login
+      approved on P08, per-connection scoped credentials, connection state vs runtime activity, per-project
+      capture consent on/off, revocation and credential verification. FR-006, FR-010, FR-037 (connect,
+      verify, revoke only), FR-049 (consent toggle only), BR-006, BR-007, BR-029, BR-034, A-014, NFR-005.
+
+    **Authentication is not authorization (ADR-003, D-31).**
+    - Supabase Auth performs sign-in (GitHub OAuth primary, Google OAuth fallback; FR-001). The website
+      sends the verified Supabase access token as `Authorization: Bearer` (scheme `userSession`). The backend
+      verifies issuer, audience, expiry and signature on every call. Supabase never decides E-BRAIN access.
+    - E-BRAIN issues per-connection credentials to the CLI (scheme `connectionCredential`). Each is bound to
+      one user, one workspace and exactly one project (BR-029, SCR-012), expires, and is independently
+      revocable. Only its hash is stored; the plaintext is returned exactly once.
+    - E-BRAIN authorization runs on every call from current memberships, roles and project grants (BR-003,
+      BR-005, FR-005). Role titles grant no knowledge access.
+
+    **Client-supplied identifiers are requests (D-31, NFR-001).** `workspace_id`, `project_id`, `user_id`
+    and `connection_id` in paths or bodies are authorized against the verified principal before use. A
+    resource outside the caller's grants returns **404 `NOT_FOUND`**, identical to a resource that does not
+    exist. **403 `FORBIDDEN`** is used only when the caller can already see the target and lacks the role or
+    access for the action. No response — errors, lists, counts or examples — reveals the name, count,
+    existence or relationships of an ungranted workspace, project, member or record (BR-019, FR-033).
+
+    **Project visibility and management (BR-037, BR-038, SCR-013).**
+    - Every surface lists only projects the caller holds a grant on, Owners and Admins included. Roles never
+      grant project access, and there is no self-grant path to an ungranted project.
+    - A new project gives its creator an explicit READ_WRITE grant in the same transaction.
+    - An Owner or Admin manages a project's grants only while holding READ_WRITE on it.
+    - A project always keeps at least one manager (Owner or Admin with READ_WRITE). A change that would remove
+      the last one returns 409 `LAST_PROJECT_MANAGER_REQUIRED`, naming no project and giving no count; an
+      authorized transfer must come first.
+
+    **Errors.** Every non-2xx response is `application/problem+json` (`Problem`), with a stable `code`, a
+    safe `title`, the `request_id` (NFR-010), and no stack traces, content or restricted hints (O-4, FR-040).
+
+    **Idempotency and retries (BR-028, NFR-008, FR-040).**
+    - Creating operations without a natural key (`createOrganization`, `createProject`) require an
+      `Idempotency-Key` header, stored in `idempotency_record` (SCR-014). The key is unique per principal,
+      operation and scope (workspace for projects; the principal alone for Organizations). The record is
+      written atomically with the resource and holds a request fingerprint, never a response body.
+    - A replay with the same key and body creates nothing and returns the original resource, re-read under
+      the caller's **current** authorization (404 if access was lost). The same key with a different body
+      returns 409 `IDEMPOTENCY_KEY_REUSED`. Record retention is bounded and set in the S01 slice spec.
+    - Operations with a natural key (bootstrap, add member, set grant, set consent, approve device code,
+      revoke) are idempotent by that key, as each operation states.
+
+    **Revision conflicts (FR-004 AC, EX-13).** Memberships and grants carry a `version`. Updates and deletes
+    send `expected_version`; a mismatch returns 409 `REVISION_CONFLICT` with no detail and changes nothing.
+    The client refreshes before resubmitting (P13 §4).
+
+    **Retention notice (FR-050, FR-001).** FR-050 requires disclosure before first use and that the notice
+    is shown before any data is stored. FR-001 requires that the user reaches P02 having seen it. No approved
+    document requires a stored acknowledgment, and the data model has none. P01 shows the notice before the
+    sign-in buttons, and `bootstrapIdentity` (the first write) is callable only with a session obtained there,
+    so no endpoint is needed. Adding an acknowledgment record would need an SCR.
+
+    **Not in this contract.** MCP tool schemas map separately to the same services (ADR-001).
+    Remote MCP transport is `[SPIKE-1]` unverified; the same-identity proof across web and CLI is
+    `[SPIKE-2]` unverified.
+  x-ebrain-provisional:
+    description: Values that their slice specs finalize before implementation (D-36). Each is also marked in place.
+    S01:
+      - idempotency_record retention
+      - Idempotency-Key length bounds
+      - rate limits for bootstrapIdentity and addMember
+    S02:
+      - credential lifetime (Connection.expires_at)
+      - device-code expiry
+      - poll interval (DeviceAuthorization.interval_seconds)
+      - user_code, device_code and credential formats and lengths
+      - rate limits
+      - the "active now" window (RuntimeActivity)
+      - connection-state transitions (ConnectionState)
+  contact:
+    name: E-BRAIN project owner
+  license:
+    name: Proprietary (pilot)
+    identifier: LicenseRef-Proprietary
+servers:
+  - url: /
+    description: Relative to the deployed API origin (staging and production URLs are set in S00).
+tags:
+  - name: Identity
+    description: S01 — the signed-in user and first-sign-in bootstrap.
+  - name: Workspaces
+    description: S01 — Personal and Organization workspaces.
+  - name: Projects
+    description: S01 — projects and the caller's access.
+  - name: Members
+    description: S01 — Organization members and roles (Owner/Admin management, P13).
+  - name: Grants
+    description: S01 — per-project Read / Read+Write grants (P13).
+  - name: Device authorization
+    description: S02 — CLI device-code login approved on P08 (D-20).
+  - name: Connections
+    description: S02 — the caller's own agent connections in the active project (P08).
+  - name: Agent
+    description: S02 — calls made with a connection credential.
+
+security:
+  - userSession: []
+
+paths:
+  # ───────────────────────────── S01 · Identity ─────────────────────────────
+  /v1/me/bootstrap:
+    post:
+      tags: [Identity]
+      operationId: bootstrapIdentity
+      summary: Create the user profile and Personal workspace on first sign-in (idempotent)
+      description: |
+        Called by the website after managed sign-in completes. On the first call for a verified identity it
+        creates the `user_profile` and exactly one Personal workspace (FR-002). Later calls change nothing and
+        return the same profile and workspace.
+
+        - The identity must be provider-verified (GitHub or Google via Supabase Auth). An unverified identity is
+          refused with 403 `IDENTITY_NOT_VERIFIED` and nothing is created (FR-001 AC).
+        - Natural idempotency: at most one Personal workspace per user (`workspace` partial unique index).
+          Concurrent first calls create one workspace.
+        - No email or OAuth identifier is copied into E-BRAIN tables or returned (data model §11).
+      x-ebrain-slice: S01
+      x-ebrain-requirements: [FR-001, FR-002, BR-001, NFR-005]
+      x-ebrain-authorization: Any caller with a valid Supabase session for a provider-verified identity.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              maxProperties: 0
+      responses:
+        '201':
+          description: Profile and Personal workspace created on this call.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BootstrapResult' }
+              examples:
+                firstSignIn: { $ref: '#/components/examples/BootstrapFirst' }
+        '200':
+          description: Already bootstrapped; nothing changed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BootstrapResult' }
+              examples:
+                repeat: { $ref: '#/components/examples/BootstrapRepeat' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403':
+          description: The identity is not provider-verified. Nothing was created.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              examples:
+                unverified: { $ref: '#/components/examples/ProblemIdentityNotVerified' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/me:
+    get:
+      tags: [Identity]
+      operationId: getCurrentUser
+      summary: Get the signed-in user
+      description: Read-only. Returns 409 `BOOTSTRAP_REQUIRED` if `bootstrapIdentity` has not run for this identity.
+      x-ebrain-slice: S01
+      x-ebrain-requirements: [FR-001, FR-005]
+      x-ebrain-authorization: Any bootstrapped user.
+      responses:
+        '200':
+          description: The signed-in user.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CurrentUser' }
+              examples:
+                riya: { $ref: '#/components/examples/CurrentUserRiya' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '409': { $ref: '#/components/responses/BootstrapRequired' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  # ──────────────────────────── S01 · Workspaces ────────────────────────────
+  /v1/workspaces:
+    get:
+      tags: [Workspaces]
+      operationId: listWorkspaces
+      summary: List the caller's workspaces (Personal + Organizations with membership)
+      description: |
+        Returns the caller's Personal workspace and every Organization in which the caller holds a membership.
+        Nothing else is listed, and no project names or counts are included (FR-003, P02). "My Work" is a
+        filtered Org view, not a workspace, and is never returned here (BR-002).
+      x-ebrain-slice: S01
+      x-ebrain-requirements: [FR-002, FR-003, FR-005, BR-001, BR-002, NFR-001]
+      x-ebrain-authorization: Any bootstrapped user; only the caller's own memberships.
+      responses:
+        '200':
+          description: The caller's workspaces.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WorkspaceList' }
+              examples:
+                riya: { $ref: '#/components/examples/WorkspaceListRiya' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '409': { $ref: '#/components/responses/BootstrapRequired' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    post:
+      tags: [Workspaces]
+      operationId: createOrganization
+      summary: Create an Organization; the caller becomes its only Owner
+      description: |
+        Any bootstrapped user can create an Organization and becomes its only Owner (FR-002). The new
+        Organization holds no Personal data and has no projects (BR-001).
+        Requires `Idempotency-Key`, recorded atomically with the Organization (SCR-014).
+      x-ebrain-slice: S01
+      x-ebrain-requirements: [FR-002, BR-001, BR-004, BR-028, NFR-008]
+      x-ebrain-authorization: Any bootstrapped user.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateOrganizationRequest' }
+            examples:
+              shopco: { $ref: '#/components/examples/CreateOrganizationShopCo' }
+      responses:
+        '201':
+          description: Organization created; the caller is its Owner.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Workspace' }
+              examples:
+                created: { $ref: '#/components/examples/WorkspaceShopCoOwner' }
+        '200':
+          description: Idempotent replay; the original Organization is returned and nothing new is created.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Workspace' }
+              examples:
+                replay: { $ref: '#/components/examples/WorkspaceShopCoOwner' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '409': { $ref: '#/components/responses/IdempotencyOrBootstrapConflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/workspaces/{workspace_id}:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceId'
+    get:
+      tags: [Workspaces]
+      operationId: getWorkspace
+      summary: Get one workspace the caller belongs to
+      description: Re-checks membership on every call (FR-005). A workspace without the caller's membership returns 404.
+      x-ebrain-slice: S01
+      x-ebrain-requirements: [FR-003, FR-005, NFR-001]
+      x-ebrain-authorization: Personal owner, or a member of the Organization.
+      responses:
+        '200':
+          description: The workspace and the caller's role in it.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Workspace' }
+              examples:
+                member: { $ref: '#/components/examples/WorkspaceShopCoMember' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/BootstrapRequired' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  # ───────────────────────────── S01 · Projects ─────────────────────────────
+  /v1/workspaces/{workspace_id}/projects:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceId'
+    get:
+      tags: [Projects]
+      operationId: listProjects
+      summary: List the projects the caller holds a grant on
+      description: |
+        Returns only projects on which the caller holds a grant, for every role including Owner and Admin
+        (FR-003, BR-037). Ungranted projects are never listed, named or counted. In a
+        Personal workspace the owner sees all of its projects. An Organization with no granted projects returns
+        an empty list (honest empty state, FR-035).
+      x-ebrain-slice: S01
+      x-ebrain-requirements: [FR-003, FR-005, BR-005, BR-037, NFR-001]
+      x-ebrain-authorization: Personal owner, or an Organization member; filtered to the caller's grants.
+      responses:
+        '200':
+          description: Granted projects with the caller's access level.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProjectList' }
+              examples:
+                riyaRefundsOnly: { $ref: '#/components/examples/ProjectListRefundsOnly' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/BootstrapRequired' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    post:
+      tags: [Projects]
+      operationId: createProject
+      summary: Create a project in a workspace
+      description: |
+        - Organization: Owner or Admin (FR-004, BR-003). Personal: its owner only.
+        - A Member calling this on an Organization they belong to receives 403 `FORBIDDEN`.
+        - The creator receives an explicit READ_WRITE grant on the new project in the same transaction
+          (BR-037). The creator is therefore its first manager (BR-038).
+        - Requires `Idempotency-Key`, recorded atomically with the project (SCR-014).
+      x-ebrain-slice: S01
+      x-ebrain-requirements: [FR-004, BR-003, BR-005, BR-028, BR-037, BR-038, NFR-008]
+      x-ebrain-authorization: Org Owner or Admin; Personal owner.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateProjectRequest' }
+            examples:
+              refunds: { $ref: '#/components/examples/CreateProjectRefunds' }
+      responses:
+        '201':
+          description: Project created.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Project' }
+              examples:
+                created: { $ref: '#/components/examples/ProjectRefundsReadWrite' }
+        '200':
+          description: Idempotent replay; the original project is returned and nothing new is created.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Project' }
+              examples:
+                replay: { $ref: '#/components/examples/ProjectRefundsReadWrite' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/IdempotencyOrBootstrapConflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/workspaces/{workspace_id}/projects/{project_id}:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceId'
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [Projects]
+      operationId: getProject
+      summary: Get a granted project and the caller's current access (scope check)
+      description: |
+        Used by P02 Continue and by every page load, refresh, back and deep link to re-check the active scope
+        (FR-005). Returns the caller's current access (`READ` or `READ_WRITE`) so the UI can disable write
+        actions with a reason (UX §1 rule 2). A project without the caller's grant returns 404, identical to a
+        missing project; the client then clears the scope and returns to P02.
+      x-ebrain-slice: S01
+      x-ebrain-requirements: [FR-003, FR-004, FR-005, BR-005, BR-006, NFR-001]
+      x-ebrain-authorization: A grant on the project (any level), or the Personal owner.
+      responses:
+        '200':
+          description: The project and the caller's access.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Project' }
+              examples:
+                readOnly: { $ref: '#/components/examples/ProjectRefundsRead' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/BootstrapRequired' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  # ───────────────────────────── S01 · Members ──────────────────────────────
+  /v1/workspaces/{workspace_id}/members:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceId'
+    get:
+      tags: [Members]
+      operationId: listMembers
+      summary: List Organization members (Owner/Admin)
+      description: |
+        P13 member list: display name, role and version only. No email or OAuth identifier is returned.
+        Members receive 403. Personal workspaces have no member management (403 `OPERATION_NOT_ALLOWED`).
+      x-ebrain-slice: S01
+      x-ebrain-requirements: [FR-004, BR-003, NFR-001]
+      x-ebrain-authorization: Org Owner or Admin.
+      responses:
+        '200':
+          description: Members of the Organization.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MemberList' }
+              examples:
+                shopco: { $ref: '#/components/examples/MemberListShopCo' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/ForbiddenOrNotAllowed' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/BootstrapRequired' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    post:
+      tags: [Members]
+      operationId: addMember
+      summary: Add an existing user by verified account identifier
+      description: |
+        Adds an already-registered user identified by a GitHub login or a provider-verified email (FR-004,
+        SCR-005). No email is sent and no placeholder account is created.
+
+        - No verified account matches → 422 `NO_VERIFIED_ACCOUNT`; nothing is created (FR-004 AC).
+        - Role: an Owner may add with any role; an Admin may add only `MEMBER` (promoting to Admin or Owner is
+          Owner-only, BR-003). An Admin requesting `ADMIN` or `OWNER` receives 403.
+        - Adding a member grants no project access; grants are separate (BR-005).
+        - Natural idempotency on (workspace, user): repeating the same add with the same role returns 200 and the
+          existing membership; the same user with a different role returns 409 `ALREADY_MEMBER`.
+        - Rate limited, because the identifier is looked up against registered accounts (NFR-005).
+      x-ebrain-slice: S01
+      x-ebrain-requirements: [FR-004, BR-003, BR-005, BR-028, NFR-005, NFR-008]
+      x-ebrain-authorization: Org Owner (any role) or Admin (MEMBER only).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AddMemberRequest' }
+            examples:
+              byGithub: { $ref: '#/components/examples/AddMemberGithub' }
+              byEmail: { $ref: '#/components/examples/AddMemberEmail' }
+      responses:
+        '201':
+          description: Member added.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Member' }
+              examples:
+                added: { $ref: '#/components/examples/MemberKaran' }
+        '200':
+          description: Same user already a member with the same role; nothing changed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Member' }
+              examples:
+                replay: { $ref: '#/components/examples/MemberKaran' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/ForbiddenOrNotAllowed' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: The user is already a member with a different role, or the profile is not bootstrapped.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              examples:
+                alreadyMember: { $ref: '#/components/examples/ProblemAlreadyMember' }
+                bootstrap: { $ref: '#/components/examples/ProblemBootstrapRequired' }
+        '422':
+          description: Invalid input, or no verified account matches the identifier. Nothing was created.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              examples:
+                noAccount: { $ref: '#/components/examples/ProblemNoVerifiedAccount' }
+                invalid: { $ref: '#/components/examples/ProblemValidation' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/workspaces/{workspace_id}/members/{user_id}:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceId'
+      - $ref: '#/components/parameters/UserId'
+    patch:
+      tags: [Members]
+      operationId: changeMemberRole
+      summary: Change a member's role (Owner only)
+      description: |
+        Promoting or demoting an Owner or Admin is Owner-only (BR-003); with only three roles this makes every
+        role change Owner-only. An Admin receives 403.
+        - The last Owner cannot be demoted → 409 `LAST_OWNER_REQUIRED` (BR-004).
+        - Demoting an Owner or Admin to MEMBER when they are the last manager of any project → 409
+          `LAST_PROJECT_MANAGER_REQUIRED`, naming no project (BR-038). Both rules are checked in the same
+          transaction under a workspace row lock (data model §3).
+        - `expected_version` mismatch → 409 `REVISION_CONFLICT`, nothing changed (FR-004 AC).
+        - Setting the current role again with the current version returns 200 with no change.
+        - Role changes grant no knowledge access (BR-005).
+      x-ebrain-slice: S01
+      x-ebrain-requirements: [FR-004, BR-003, BR-004, BR-005, BR-038]
+      x-ebrain-authorization: Org Owner.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChangeRoleRequest' }
+            examples:
+              promote: { $ref: '#/components/examples/ChangeRolePromote' }
+      responses:
+        '200':
+          description: Role updated (or unchanged); the new version is returned.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Member' }
+              examples:
+                promoted: { $ref: '#/components/examples/MemberDevAdmin' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/ForbiddenOrNotAllowed' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/RevisionOrOwnerConflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    delete:
+      tags: [Members]
+      operationId: removeMember
+      summary: Remove a member from an Organization
+      description: |
+        An Owner may remove Members, Admins and other Owners; an Admin may remove only members whose role is
+        `MEMBER` (BR-039). An Admin targeting an Owner or Admin receives 403.
+        - The last Owner can never be removed → 409 `LAST_OWNER_REQUIRED` (BR-004).
+        - A target who is the last manager of any project → 409 `LAST_PROJECT_MANAGER_REQUIRED`, naming no
+          project and giving no count; a transfer must come first (BR-038).
+        - In the same transaction the removal deletes the user's grants in this Organization and revokes their
+          agent connections bound to it, effective on the next call (BR-006, BR-039). Their Personal workspace
+          and other Organizations are unaffected. Committed memory stays.
+        - `expected_version` mismatch → 409 `REVISION_CONFLICT`.
+        - Repeating a successful removal returns 404 (the membership no longer exists); nothing else changes.
+      x-ebrain-slice: S01
+      x-ebrain-requirements: [FR-004, FR-005, BR-003, BR-004, BR-006, BR-038, BR-039]
+      x-ebrain-authorization: Org Owner (any target) or Admin (MEMBER targets only).
+      parameters:
+        - $ref: '#/components/parameters/ExpectedVersionQuery'
+      responses:
+        '204':
+          description: Member removed.
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/ForbiddenOrNotAllowed' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/RevisionOrOwnerConflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  # ────────────────────────────── S01 · Grants ──────────────────────────────
+  /v1/workspaces/{workspace_id}/projects/{project_id}/grants:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceId'
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [Grants]
+      operationId: listProjectGrants
+      summary: List grants on a project (Owner/Admin holding a grant on it)
+      description: |
+        P13 grant editor. The caller must be an Org Owner or Admin **and** hold READ_WRITE on this project
+        (BR-037). Without any grant the project is invisible (404). A caller who holds a grant but is a Member,
+        or holds only READ, receives 403.
+      x-ebrain-slice: S01
+      x-ebrain-requirements: [FR-004, BR-003, BR-005, BR-037, NFR-001]
+      x-ebrain-authorization: Org Owner or Admin with READ_WRITE on the project.
+      responses:
+        '200':
+          description: Grants on the project.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GrantList' }
+              examples:
+                refunds: { $ref: '#/components/examples/GrantListRefunds' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/ForbiddenOrNotAllowed' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/BootstrapRequired' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/workspaces/{workspace_id}/projects/{project_id}/grants/{user_id}:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceId'
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/UserId'
+    put:
+      tags: [Grants]
+      operationId: setProjectGrant
+      summary: Create or change a member's grant on a project
+      description: |
+        - Create: send `expected_version: null`; if a grant already exists → 409 `REVISION_CONFLICT`.
+        - Change: send the current `expected_version`; a mismatch → 409 `REVISION_CONFLICT` (stale grant edit,
+          FR-004 AC). Nothing changes.
+        - The target must be a member of this Organization (otherwise 404).
+        - An Admin cannot set grants for an Owner (BR-003 "not Owners") → 403.
+        - The caller needs READ_WRITE on this project (BR-037). A project without the caller's grant is 404, so
+          nobody can grant themselves into an ungranted project.
+        - Downgrading the last manager (Owner or Admin with READ_WRITE) to READ → 409
+          `LAST_PROJECT_MANAGER_REQUIRED`, naming no project (BR-038).
+        - Removing Write (READ_WRITE → READ) takes effect on the next call on every surface: writes fail and Ask
+          still works (FR-004 AC, BR-006).
+        - The change is recorded in a content-free audit event (BR-005).
+        - Natural idempotency: repeating a successful change with the returned version and the same access
+          returns 200 with no change.
+      x-ebrain-slice: S01
+      x-ebrain-requirements: [FR-004, FR-005, BR-003, BR-005, BR-006, BR-028, BR-037, BR-038]
+      x-ebrain-authorization: Org Owner (any member) or Admin (non-Owner members), holding READ_WRITE on the project.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SetGrantRequest' }
+            examples:
+              create: { $ref: '#/components/examples/SetGrantCreate' }
+              removeWrite: { $ref: '#/components/examples/SetGrantRemoveWrite' }
+      responses:
+        '201':
+          description: Grant created.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Grant' }
+              examples:
+                created: { $ref: '#/components/examples/GrantKaranReadWrite' }
+        '200':
+          description: Grant changed (or unchanged on replay); the new version is returned.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Grant' }
+              examples:
+                readOnly: { $ref: '#/components/examples/GrantRiyaRead' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/ForbiddenOrNotAllowed' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/RevisionOrManagerConflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    delete:
+      tags: [Grants]
+      operationId: revokeProjectGrant
+      summary: Revoke a member's grant on a project
+      description: |
+        The UI shows a confirmation first (C-08). Revocation is immediate on every surface and credential,
+        including agent connections bound to the project (BR-006, FR-005). The revoked user's scoped data
+        becomes inaccessible, and their UI returns to P02. Committed memory stays.
+        - An Admin cannot revoke an Owner's grant → 403. The caller needs READ_WRITE on this project (BR-037).
+        - Revoking the last manager's grant (including the caller's own) → 409 `LAST_PROJECT_MANAGER_REQUIRED`,
+          naming no project (BR-038).
+        - `expected_version` mismatch → 409 `REVISION_CONFLICT`.
+        - Repeating a successful revoke returns 404; nothing else changes.
+        - Recorded in a content-free audit event (BR-005).
+      x-ebrain-slice: S01
+      x-ebrain-requirements: [FR-004, FR-005, BR-003, BR-005, BR-006, BR-037, BR-038]
+      x-ebrain-authorization: Org Owner (any member) or Admin (non-Owner members), holding READ_WRITE on the project.
+      parameters:
+        - $ref: '#/components/parameters/ExpectedVersionQuery'
+      responses:
+        '204':
+          description: Grant revoked.
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/ForbiddenOrNotAllowed' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/RevisionOrManagerConflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  # ──────────────────────── S02 · Device authorization ──────────────────────
+  /v1/device-authorizations:
+    post:
+      tags: [Device authorization]
+      operationId: startDeviceAuthorization
+      summary: Start CLI login (device code)
+      description: |
+        Called by `ebrain login` on the user's machine (TB-1, untrusted). Unauthenticated by design. Returns a
+        high-entropy `device_code` (kept by the CLI, stored only as a hash) and a short single-use `user_code`
+        the user enters on P08 while signed in (D-20, FR-006).
+        - Nothing is linked to any user, workspace or project until approval.
+        - Rate limited per client (NFR-005). A retry creates a separate, independent request that simply expires
+          if unused.
+        - Lifetime and polling interval come from the S02 slice spec.
+      x-ebrain-slice: S02
+      x-ebrain-requirements: [FR-006, NFR-005, A-014]
+      x-ebrain-authorization: None (public). Issues no access by itself.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StartDeviceAuthorizationRequest' }
+            examples:
+              claudeCode: { $ref: '#/components/examples/StartDeviceClaudeCode' }
+      responses:
+        '201':
+          description: Device authorization started.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DeviceAuthorization' }
+              examples:
+                started: { $ref: '#/components/examples/DeviceAuthorizationStarted' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/device-authorizations/token:
+    post:
+      tags: [Device authorization]
+      operationId: pollDeviceAuthorization
+      summary: Poll for the connection credential after approval
+      description: |
+        The CLI polls with its `device_code`. Unauthenticated; the device code is the proof.
+        - Not yet approved → 400 `AUTHORIZATION_PENDING`. Polling faster than the interval → 400 `SLOW_DOWN`.
+        - Unknown, expired or already used → 400 `DEVICE_CODE_INVALID` (one code; no distinction is exposed).
+        - Approved → 200 with the **plaintext credential, returned exactly once**, and the connection summary.
+          The device authorization is then consumed; later polls return `DEVICE_CODE_INVALID`. If this response
+          is lost, the user runs `ebrain login` again and revokes the orphan connection on P08.
+        - The credential is never logged and never appears in any other response (NFR-005, NFR-006).
+      x-ebrain-slice: S02
+      x-ebrain-requirements: [FR-006, BR-029, NFR-005, A-014]
+      x-ebrain-authorization: Possession of an approved, unexpired, unused device code.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PollDeviceAuthorizationRequest' }
+            examples:
+              poll: { $ref: '#/components/examples/PollDevice' }
+      responses:
+        '200':
+          description: Approved. The credential is shown once.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IssuedCredential' }
+              examples:
+                issued: { $ref: '#/components/examples/IssuedCredentialRefunds' }
+        '400':
+          description: Pending, too fast, or invalid device code.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              examples:
+                pending: { $ref: '#/components/examples/ProblemAuthorizationPending' }
+                slowDown: { $ref: '#/components/examples/ProblemSlowDown' }
+                invalid: { $ref: '#/components/examples/ProblemDeviceCodeInvalid' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/device-authorizations/approve:
+    post:
+      tags: [Device authorization]
+      operationId: approveDeviceAuthorization
+      summary: Approve a device code on P08 with a workspace and project scope
+      description: |
+        The signed-in user enters the `user_code` on P08 and chooses exactly one workspace and one project
+        (D-20, SCR-012). The chosen IDs are requests: the caller must hold a grant on the project (any level),
+        or own the Personal workspace (D-31). Otherwise → 404, identical to an unknown code.
+        - Creates one `agent_connection` bound to the caller, the workspace and the project, with capture
+          consent **off** (BR-007: connected is not consent to capture). No credential is returned here.
+        - Unknown, expired or used `user_code` → 404 `NOT_FOUND`. Attempts are rate limited because the code is
+          short (NFR-005).
+        - Natural idempotency: re-approving the same code by the same user with the same scope, before the CLI
+          collects the credential, returns 200 and the same connection; nothing new is created.
+      x-ebrain-slice: S02
+      x-ebrain-requirements: [FR-006, FR-010, BR-007, BR-028, BR-029, NFR-005, A-014]
+      x-ebrain-authorization: Signed-in user with a grant on the chosen project, or the Personal owner.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApproveDeviceAuthorizationRequest' }
+            examples:
+              approve: { $ref: '#/components/examples/ApproveDeviceRefunds' }
+      responses:
+        '201':
+          description: Approved; connection created in state CONNECTING until the CLI collects the credential.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Connection' }
+              examples:
+                approved: { $ref: '#/components/examples/ConnectionConnecting' }
+        '200':
+          description: Idempotent replay of an approval; the same connection is returned.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Connection' }
+              examples:
+                replay: { $ref: '#/components/examples/ConnectionConnecting' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/BootstrapRequired' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  # ─────────────────────────── S02 · Connections ────────────────────────────
+  /v1/workspaces/{workspace_id}/projects/{project_id}/connections:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceId'
+      - $ref: '#/components/parameters/ProjectId'
+    get:
+      tags: [Connections]
+      operationId: listConnections
+      summary: List the caller's own agent connections bound to this project
+      description: |
+        P08 cards. Only the caller's own connections are returned; another user's connections are never listed
+        (data model §4). Connection state and runtime activity are separate fields (FR-010, BR-034).
+      x-ebrain-slice: S02
+      x-ebrain-requirements: [FR-010, FR-037, BR-029, BR-034, NFR-001]
+      x-ebrain-authorization: A grant on the project (any level), or the Personal owner; own rows only.
+      responses:
+        '200':
+          description: The caller's connections in this project.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConnectionList' }
+              examples:
+                two: { $ref: '#/components/examples/ConnectionListRefunds' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/BootstrapRequired' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/workspaces/{workspace_id}/projects/{project_id}/connections/{connection_id}:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceId'
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/ConnectionId'
+    get:
+      tags: [Connections]
+      operationId: getConnection
+      summary: Get one of the caller's connections (P08 Verify)
+      description: Another user's connection, or one bound to a different project, returns 404.
+      x-ebrain-slice: S02
+      x-ebrain-requirements: [FR-010, FR-037, BR-034]
+      x-ebrain-authorization: The connection's owner, with a current grant on its project.
+      responses:
+        '200':
+          description: The connection.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Connection' }
+              examples:
+                connectedNotActive: { $ref: '#/components/examples/ConnectionConnectedNotActive' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/BootstrapRequired' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/workspaces/{workspace_id}/projects/{project_id}/connections/{connection_id}/capture-consent:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceId'
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/ConnectionId'
+    put:
+      tags: [Connections]
+      operationId: setCaptureConsent
+      summary: Turn per-project capture consent on or off
+      description: |
+        Explicit per-project capture consent (FR-049, BR-007). Consent always applies to exactly one project:
+        the project in the path, which is the connection's only bound project (SCR-012). It is recorded on the
+        connection (`agent_connection.capture_consent_at`, data model §1), so each agent connected to the project
+        has its own toggle on its P08 card. Turning it on for one agent never turns it on for another agent or
+        for any other project, and capture never reaches a project without consent there.
+        - Turning consent **on** requires write access on the project ("enable capture", BR-003). A caller with
+          READ receives 403.
+        - Turning consent **off** is always allowed for the connection's owner. Capture stops at once; committed
+          knowledge stays (FR-049 AC).
+        - A revoked connection → 409 `CONNECTION_REVOKED`.
+        - Idempotent: setting the current state again returns 200 with no change.
+        - Capture itself (submissions, hooks) is outside S02.
+      x-ebrain-slice: S02
+      x-ebrain-requirements: [FR-049, BR-003, BR-007, BR-027, BR-028]
+      x-ebrain-authorization: The connection's owner; READ_WRITE on the project (or Personal owner) to enable.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SetCaptureConsentRequest' }
+            examples:
+              on: { $ref: '#/components/examples/CaptureConsentOn' }
+              off: { $ref: '#/components/examples/CaptureConsentOff' }
+      responses:
+        '200':
+          description: Consent state set; the connection is returned.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Connection' }
+              examples:
+                consentOn: { $ref: '#/components/examples/ConnectionConsentOn' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/ConnectionRevokedOrBootstrap' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  /v1/workspaces/{workspace_id}/projects/{project_id}/connections/{connection_id}/revoke:
+    post:
+      tags: [Connections]
+      operationId: revokeConnection
+      summary: Revoke one of the caller's connections
+      description: |
+        The UI confirms first (C-08). Revocation is immediate: the next call with the credential returns 401
+        `REAUTHENTICATION_REQUIRED` (FR-006 AC, BR-006). Committed memory stays (FR-010 AC).
+        - Idempotent: revoking an already revoked connection returns 200 with the same `revoked_at`.
+        - Without a current grant on the project the connection is invisible (404); losing the grant has
+          already disabled the credential (BR-006).
+      x-ebrain-slice: S02
+      x-ebrain-requirements: [FR-006, FR-010, FR-037, BR-006, BR-028]
+      x-ebrain-authorization: The connection's owner, with a current grant on its project.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceId'
+        - $ref: '#/components/parameters/ProjectId'
+        - $ref: '#/components/parameters/ConnectionId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              maxProperties: 0
+      responses:
+        '200':
+          description: Connection revoked (or already revoked).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Connection' }
+              examples:
+                revoked: { $ref: '#/components/examples/ConnectionRevoked' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/BootstrapRequired' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+  # ────────────────────────────── S02 · Agent ───────────────────────────────
+  /v1/agent/session:
+    get:
+      tags: [Agent]
+      operationId: getAgentSession
+      summary: Verify a connection credential and return its bound identity and scope
+      description: |
+        Called by the CLI (`ebrain whoami` / Verify) with the connection credential. Shows the same identity as
+        P08 (FR-006 AC). The scope comes only from the credential, never from client IDs (architecture §3D).
+        - Revoked or expired credential → 401 `REAUTHENTICATION_REQUIRED` (the CLI asks the user to log in again).
+        - The user no longer holds a grant on the bound project (or membership was removed) → 403
+          `SCOPE_NOT_AUTHORIZED`. The response names nothing about the project.
+        - A successful authenticated call updates the connection's runtime activity (`last_active_at`); this is
+          bookkeeping, not consent and not processing (BR-034).
+      x-ebrain-slice: S02
+      x-ebrain-requirements: [FR-006, FR-010, BR-006, BR-029, BR-034, NFR-005]
+      x-ebrain-authorization: A valid, unexpired, unrevoked connection credential whose user still holds a grant on the bound project.
+      security:
+        - connectionCredential: []
+      responses:
+        '200':
+          description: Credential valid; bound identity and scope.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AgentSession' }
+              examples:
+                riyaClaudeCode: { $ref: '#/components/examples/AgentSessionRefunds' }
+        '401': { $ref: '#/components/responses/ReauthenticationRequired' }
+        '403':
+          description: The bound scope is no longer authorized.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              examples:
+                scope: { $ref: '#/components/examples/ProblemScopeNotAuthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '500': { $ref: '#/components/responses/InternalError' }
+
+components:
+  securitySchemes:
+    userSession:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Supabase Auth access token for a GitHub- or Google-authenticated user (FR-001). The backend verifies
+        signature, issuer, audience and expiry on every call. Authentication only: E-BRAIN authorization is
+        decided separately from memberships and grants (ADR-003).
+    connectionCredential:
+      type: http
+      scheme: bearer
+      description: |
+        Opaque E-BRAIN per-connection credential issued once by `pollDeviceAuthorization`. Bound to one user,
+        one workspace and one project; expiring and independently revocable (BR-029, A-014). Stored only as a
+        hash. Accepted only on `/v1/agent/*` operations in S01–S02.
+
+  parameters:
+    WorkspaceId:
+      name: workspace_id
+      in: path
+      required: true
+      description: Requested workspace. Authorized against the caller's membership before use (D-31).
+      schema: { $ref: '#/components/schemas/Uuid' }
+    ProjectId:
+      name: project_id
+      in: path
+      required: true
+      description: Requested project. Authorized against the caller's grants before use (D-31).
+      schema: { $ref: '#/components/schemas/Uuid' }
+    UserId:
+      name: user_id
+      in: path
+      required: true
+      description: Target user. Must be a member of the workspace (otherwise 404).
+      schema: { $ref: '#/components/schemas/Uuid' }
+    ConnectionId:
+      name: connection_id
+      in: path
+      required: true
+      description: One of the caller's own connections bound to the project in the path (otherwise 404).
+      schema: { $ref: '#/components/schemas/Uuid' }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: |
+        Client-generated key (a UUID is recommended). Same key + same body → original result, no new write.
+        Same key + different body → 409 `IDEMPOTENCY_KEY_REUSED`. Scoped to the caller.
+      x-ebrain-provisional: Length bounds and record retention are finalized in the S01 slice spec.
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+        pattern: '^[A-Za-z0-9._:-]+$'
+      example: 6f1c2a9e-1d7b-4c55-9a43-2b8f0f4d0a11
+    ExpectedVersionQuery:
+      name: expected_version
+      in: query
+      required: true
+      description: The version the client last read. A mismatch returns 409 `REVISION_CONFLICT` and changes nothing.
+      schema: { $ref: '#/components/schemas/Version' }
+
+  responses:
+    Unauthenticated:
+      description: Missing, malformed, expired or forged session token. The website returns to P01 (FR-001).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            unauthenticated: { $ref: '#/components/examples/ProblemUnauthenticated' }
+    ReauthenticationRequired:
+      description: The connection credential is missing, unknown, expired or revoked. The CLI asks the user to log in again.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            reauth: { $ref: '#/components/examples/ProblemReauthenticationRequired' }
+    Forbidden:
+      description: The caller can see the target but its role or access does not allow this action.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            forbidden: { $ref: '#/components/examples/ProblemForbidden' }
+    ForbiddenOrNotAllowed:
+      description: Role or access does not allow the action, or the action does not apply to a Personal workspace.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            forbidden: { $ref: '#/components/examples/ProblemForbidden' }
+            personal: { $ref: '#/components/examples/ProblemOperationNotAllowed' }
+    NotFound:
+      description: |
+        The target does not exist **or** is outside the caller's grants. The two cases are indistinguishable by
+        status, code, body, headers and timing class (BR-019, NFR-001).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            notFound: { $ref: '#/components/examples/ProblemNotFound' }
+    BootstrapRequired:
+      description: The signed-in identity has not been bootstrapped yet; call `bootstrapIdentity` first.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            bootstrap: { $ref: '#/components/examples/ProblemBootstrapRequired' }
+    IdempotencyOrBootstrapConflict:
+      description: The Idempotency-Key was reused with a different body, or the profile is not bootstrapped.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            keyReused: { $ref: '#/components/examples/ProblemIdempotencyKeyReused' }
+            bootstrap: { $ref: '#/components/examples/ProblemBootstrapRequired' }
+    RevisionOrManagerConflict:
+      description: |
+        Stale `expected_version`, a create collided with an existing grant, or the change would remove the
+        project's last manager (BR-038). Nothing changed.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            stale: { $ref: '#/components/examples/ProblemRevisionConflict' }
+            lastManager: { $ref: '#/components/examples/ProblemLastProjectManager' }
+    RevisionOrOwnerConflict:
+      description: |
+        Stale `expected_version`, or the change would leave the Organization without an Owner (BR-004) or a
+        project without a manager (BR-038). Nothing changed.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            stale: { $ref: '#/components/examples/ProblemRevisionConflict' }
+            lastOwner: { $ref: '#/components/examples/ProblemLastOwner' }
+            lastManager: { $ref: '#/components/examples/ProblemLastProjectManager' }
+    ConnectionRevokedOrBootstrap:
+      description: The connection is revoked, or the profile is not bootstrapped.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            revoked: { $ref: '#/components/examples/ProblemConnectionRevoked' }
+            bootstrap: { $ref: '#/components/examples/ProblemBootstrapRequired' }
+    ValidationFailed:
+      description: Request failed validation. Field errors name only the request's own fields.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            invalid: { $ref: '#/components/examples/ProblemValidation' }
+    RateLimited:
+      x-ebrain-provisional: Limit values are finalized in the S01 and S02 slice specs.
+      description: Too many requests (NFR-005). Limits are set in the slice specs.
+      headers:
+        Retry-After:
+          description: Seconds to wait before retrying.
+          schema: { type: integer, minimum: 1 }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            limited: { $ref: '#/components/examples/ProblemRateLimited' }
+    InternalError:
+      description: Unexpected failure. Safe message and request ID only; the client offers Retry, which never repeats a write (FR-040).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+          examples:
+            internal: { $ref: '#/components/examples/ProblemInternal' }
+
+  schemas:
+    # ── Primitives ──
+    Uuid:
+      type: string
+      format: uuid
+    Timestamp:
+      type: string
+      format: date-time
+      description: UTC timestamp (RFC 3339). The UI displays IST by default (A-010).
+    Version:
+      type: integer
+      minimum: 1
+      description: Optimistic-concurrency version of the row.
+    DisplayName:
+      type: string
+      minLength: 1
+      maxLength: 100
+      description: Display name from the managed identity provider. Never an email address.
+    Name:
+      type: string
+      minLength: 1
+      maxLength: 100
+      pattern: '\S'
+      description: Human-readable name; leading and trailing whitespace is trimmed; must contain a non-space character.
+    Role:
+      type: string
+      enum: [OWNER, ADMIN, MEMBER]
+      description: Organization role (BR-003). Grants no knowledge access by itself (BR-005).
+    Access:
+      type: string
+      enum: [READ, READ_WRITE]
+      description: Per-project grant level (FR-004).
+    WorkspaceKind:
+      type: string
+      enum: [PERSONAL, ORG]
+
+    # ── Errors ──
+    ErrorCode:
+      type: string
+      description: Stable machine-readable error code. Clients branch on this, never on `title`.
+      enum:
+        - UNAUTHENTICATED
+        - REAUTHENTICATION_REQUIRED
+        - IDENTITY_NOT_VERIFIED
+        - BOOTSTRAP_REQUIRED
+        - FORBIDDEN
+        - OPERATION_NOT_ALLOWED
+        - NOT_FOUND
+        - VALIDATION_FAILED
+        - NO_VERIFIED_ACCOUNT
+        - ALREADY_MEMBER
+        - LAST_OWNER_REQUIRED
+        - LAST_PROJECT_MANAGER_REQUIRED
+        - REVISION_CONFLICT
+        - IDEMPOTENCY_KEY_REUSED
+        - CONNECTION_REVOKED
+        - SCOPE_NOT_AUTHORIZED
+        - AUTHORIZATION_PENDING
+        - SLOW_DOWN
+        - DEVICE_CODE_INVALID
+        - RATE_LIMITED
+        - INTERNAL_ERROR
+    Problem:
+      type: object
+      description: |
+        RFC 9457 problem details. `title` and `detail` are fixed safe texts per code; they never contain record
+        content, secrets, credentials, ungranted names, counts or stack traces (BR-019, NFR-006, O-4).
+      required: [type, title, status, code, request_id]
+      additionalProperties: false
+      properties:
+        type:
+          type: string
+          format: uri-reference
+          description: Stable URI reference for the code, e.g. `/problems/not-found`.
+        title:
+          type: string
+          maxLength: 200
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        code: { $ref: '#/components/schemas/ErrorCode' }
+        detail:
+          type: string
+          maxLength: 500
+        request_id:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: Request ID also written to structured logs (NFR-010).
+        errors:
+          type: array
+          description: Field-level validation errors (VALIDATION_FAILED only).
+          maxItems: 50
+          items: { $ref: '#/components/schemas/FieldError' }
+    FieldError:
+      type: object
+      required: [field, reason]
+      additionalProperties: false
+      properties:
+        field:
+          type: string
+          maxLength: 200
+          description: JSON pointer or parameter name within the caller's own request.
+        reason:
+          type: string
+          maxLength: 200
+
+    # ── S01 · Identity ──
+    CurrentUser:
+      type: object
+      required: [user_id, display_name, personal_workspace_id]
+      additionalProperties: false
+      properties:
+        user_id: { $ref: '#/components/schemas/Uuid' }
+        display_name: { $ref: '#/components/schemas/DisplayName' }
+        personal_workspace_id: { $ref: '#/components/schemas/Uuid' }
+    BootstrapResult:
+      type: object
+      required: [user, personal_workspace]
+      additionalProperties: false
+      properties:
+        user: { $ref: '#/components/schemas/CurrentUser' }
+        personal_workspace: { $ref: '#/components/schemas/Workspace' }
+
+    # ── S01 · Workspaces ──
+    Workspace:
+      type: object
+      required: [workspace_id, kind, name, is_demo, caller_role]
+      additionalProperties: false
+      properties:
+        workspace_id: { $ref: '#/components/schemas/Uuid' }
+        kind: { $ref: '#/components/schemas/WorkspaceKind' }
+        name:
+          $ref: '#/components/schemas/Name'
+          description: Organization name; "Personal" for the Personal workspace.
+        is_demo:
+          type: boolean
+          description: True only for the synthetic Demo Organization (FR-051).
+        caller_role:
+          description: The caller's Organization role; null in a Personal workspace, which has no Org roles (BR-003).
+          oneOf:
+            - $ref: '#/components/schemas/Role'
+            - type: 'null'
+    WorkspaceList:
+      type: object
+      required: [items]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Workspace' }
+    CreateOrganizationRequest:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name: { $ref: '#/components/schemas/Name' }
+
+    # ── S01 · Projects ──
+    Project:
+      type: object
+      required: [project_id, workspace_id, name, caller_access]
+      additionalProperties: false
+      properties:
+        project_id: { $ref: '#/components/schemas/Uuid' }
+        workspace_id: { $ref: '#/components/schemas/Uuid' }
+        name: { $ref: '#/components/schemas/Name' }
+        caller_access:
+          $ref: '#/components/schemas/Access'
+          description: The caller's current grant on this project (READ_WRITE for the Personal owner).
+    ProjectList:
+      type: object
+      required: [items]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          description: Granted projects only. Never includes ungranted names or a hidden-count hint.
+          items: { $ref: '#/components/schemas/Project' }
+    CreateProjectRequest:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name: { $ref: '#/components/schemas/Name' }
+
+    # ── S01 · Members ──
+    Member:
+      type: object
+      required: [user_id, display_name, role, version]
+      additionalProperties: false
+      properties:
+        user_id: { $ref: '#/components/schemas/Uuid' }
+        display_name: { $ref: '#/components/schemas/DisplayName' }
+        role: { $ref: '#/components/schemas/Role' }
+        version: { $ref: '#/components/schemas/Version' }
+    MemberList:
+      type: object
+      required: [items]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Member' }
+    VerifiedIdentifier:
+      description: An already-registered, provider-verified account identifier (FR-004, SCR-005).
+      oneOf:
+        - $ref: '#/components/schemas/GithubLoginIdentifier'
+        - $ref: '#/components/schemas/VerifiedEmailIdentifier'
+      discriminator:
+        propertyName: kind
+        mapping:
+          GITHUB_LOGIN: '#/components/schemas/GithubLoginIdentifier'
+          VERIFIED_EMAIL: '#/components/schemas/VerifiedEmailIdentifier'
+    GithubLoginIdentifier:
+      type: object
+      required: [kind, value]
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          const: GITHUB_LOGIN
+        value:
+          type: string
+          minLength: 1
+          maxLength: 39
+          pattern: '^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$'
+          description: GitHub login of an account already registered in E-BRAIN.
+    VerifiedEmailIdentifier:
+      type: object
+      required: [kind, value]
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          const: VERIFIED_EMAIL
+        value:
+          type: string
+          format: email
+          maxLength: 254
+          description: Provider-verified email of an already-registered account. Used for lookup only; never stored or returned.
+    AddMemberRequest:
+      type: object
+      required: [identifier, role]
+      additionalProperties: false
+      properties:
+        identifier: { $ref: '#/components/schemas/VerifiedIdentifier' }
+        role:
+          $ref: '#/components/schemas/Role'
+          description: Admins may only send MEMBER.
+    ChangeRoleRequest:
+      type: object
+      required: [role, expected_version]
+      additionalProperties: false
+      properties:
+        role: { $ref: '#/components/schemas/Role' }
+        expected_version: { $ref: '#/components/schemas/Version' }
+
+    # ── S01 · Grants ──
+    Grant:
+      type: object
+      required: [project_id, user_id, display_name, access, version]
+      additionalProperties: false
+      properties:
+        project_id: { $ref: '#/components/schemas/Uuid' }
+        user_id: { $ref: '#/components/schemas/Uuid' }
+        display_name: { $ref: '#/components/schemas/DisplayName' }
+        access: { $ref: '#/components/schemas/Access' }
+        version: { $ref: '#/components/schemas/Version' }
+    GrantList:
+      type: object
+      required: [items]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Grant' }
+    SetGrantRequest:
+      type: object
+      required: [access, expected_version]
+      additionalProperties: false
+      properties:
+        access: { $ref: '#/components/schemas/Access' }
+        expected_version:
+          description: null to create a new grant; the current version to change an existing one.
+          oneOf:
+            - $ref: '#/components/schemas/Version'
+            - type: 'null'
+
+    # ── S02 · Agent connections ──
+    AgentKind:
+      type: string
+      enum: [CLAUDE_CODE, CODEX]
+      description: |
+        Agents that log in through the CLI device-code flow in S02 (FR-011, FR-012). Claude Web, ChatGPT Web
+        and Other (import only) do not use this flow and are added by their own slices (FR-013–FR-015).
+    Transport:
+      type: string
+      enum: [STDIO_BRIDGE]
+      description: |
+        S02 issues credentials for the local stdio bridge only (D-19). REMOTE_MCP is added only if SPIKE-1 passes;
+        IMPORT_ONLY arrives with the import slice.
+    ConnectionState:
+      type: string
+      x-ebrain-provisional: Transitions between these states are finalized in the S02 slice spec.
+      enum: [DISCONNECTED, CONNECTING, CONNECTED, FAILED]
+      description: |
+        Server-derived connection state (FR-010). It says nothing about whether the agent is running (BR-034).
+        A configure click alone never yields CONNECTED. Exact transitions are fixed in the S02 slice spec.
+    RuntimeActivity:
+      type: object
+      x-ebrain-provisional: The "active now" window is finalized in the S02 slice spec.
+      required: [active_now, last_active_at]
+      additionalProperties: false
+      description: Runtime activity, separate from connection state (FR-010, BR-034). The "active now" window is set in the S02 slice spec.
+      properties:
+        active_now:
+          type: boolean
+        last_active_at:
+          oneOf:
+            - $ref: '#/components/schemas/Timestamp'
+            - type: 'null'
+    CaptureConsent:
+      type: object
+      required: [enabled, consented_at, revoked_at]
+      additionalProperties: false
+      description: Per-project capture consent (FR-049). Off by default; connected is not consent (BR-007).
+      properties:
+        enabled:
+          type: boolean
+        consented_at:
+          oneOf:
+            - $ref: '#/components/schemas/Timestamp'
+            - type: 'null'
+        revoked_at:
+          oneOf:
+            - $ref: '#/components/schemas/Timestamp'
+            - type: 'null'
+    Connection:
+      type: object
+      required: [connection_id, workspace_id, project_id, agent_kind, transport, label, connection_state, runtime, capture_consent, created_at, expires_at, revoked_at]
+      additionalProperties: false
+      description: One of the caller's agent connections. Never contains the credential or its hash.
+      properties:
+        connection_id: { $ref: '#/components/schemas/Uuid' }
+        workspace_id: { $ref: '#/components/schemas/Uuid' }
+        project_id: { $ref: '#/components/schemas/Uuid' }
+        agent_kind: { $ref: '#/components/schemas/AgentKind' }
+        transport: { $ref: '#/components/schemas/Transport' }
+        label: { $ref: '#/components/schemas/ConnectionLabel' }
+        connection_state: { $ref: '#/components/schemas/ConnectionState' }
+        runtime: { $ref: '#/components/schemas/RuntimeActivity' }
+        capture_consent: { $ref: '#/components/schemas/CaptureConsent' }
+        created_at: { $ref: '#/components/schemas/Timestamp' }
+        expires_at:
+          $ref: '#/components/schemas/Timestamp'
+          description: Credential expiry. Lifetime is set in the S02 slice spec.
+        revoked_at:
+          oneOf:
+            - $ref: '#/components/schemas/Timestamp'
+            - type: 'null'
+    ConnectionList:
+      type: object
+      required: [items]
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Connection' }
+    ConnectionLabel:
+      type: string
+      minLength: 1
+      maxLength: 80
+      pattern: '\S'
+      description: User-visible label for the connection (e.g. the machine name). Work metadata, not a secret.
+    SetCaptureConsentRequest:
+      type: object
+      required: [enabled]
+      additionalProperties: false
+      properties:
+        enabled:
+          type: boolean
+
+    # ── S02 · Device authorization ──
+    StartDeviceAuthorizationRequest:
+      type: object
+      required: [agent_kind, transport, label]
+      additionalProperties: false
+      properties:
+        agent_kind: { $ref: '#/components/schemas/AgentKind' }
+        transport: { $ref: '#/components/schemas/Transport' }
+        label: { $ref: '#/components/schemas/ConnectionLabel' }
+    DeviceAuthorization:
+      type: object
+      x-ebrain-provisional: device_code length, user_code format, expiry and interval are finalized in the S02 slice spec.
+      required: [device_code, user_code, verification_uri, expires_at, interval_seconds]
+      additionalProperties: false
+      properties:
+        device_code:
+          type: string
+          minLength: 32
+          maxLength: 256
+          description: High-entropy secret kept by the CLI. Stored only as a hash. Never shown to the user or logged.
+        user_code:
+          type: string
+          pattern: '^[A-Z0-9]{4}-[A-Z0-9]{4}$'
+          description: Short single-use code the user types on P08.
+        verification_uri:
+          type: string
+          format: uri
+          description: The P08 approval page.
+        expires_at: { $ref: '#/components/schemas/Timestamp' }
+        interval_seconds:
+          type: integer
+          minimum: 1
+          description: Minimum seconds between polls.
+    PollDeviceAuthorizationRequest:
+      type: object
+      required: [device_code]
+      additionalProperties: false
+      properties:
+        device_code:
+          type: string
+          minLength: 32
+          maxLength: 256
+    ApproveDeviceAuthorizationRequest:
+      type: object
+      required: [user_code, workspace_id, project_id]
+      additionalProperties: false
+      properties:
+        user_code:
+          type: string
+          pattern: '^[A-Z0-9]{4}-[A-Z0-9]{4}$'
+        workspace_id:
+          $ref: '#/components/schemas/Uuid'
+          description: Requested workspace; authorized before use (D-31).
+        project_id:
+          $ref: '#/components/schemas/Uuid'
+          description: Requested project; exactly one per connection (SCR-012). Authorized before use.
+    IssuedCredential:
+      type: object
+      x-ebrain-provisional: Credential length and format are finalized in the S02 slice spec.
+      required: [credential, connection]
+      additionalProperties: false
+      properties:
+        credential:
+          type: string
+          minLength: 32
+          maxLength: 256
+          description: Plaintext connection credential, returned exactly once. Only its hash is stored.
+        connection: { $ref: '#/components/schemas/Connection' }
+
+    # ── S02 · Agent ──
+    AgentSession:
+      type: object
+      required: [user, workspace, project, connection]
+      additionalProperties: false
+      properties:
+        user: { $ref: '#/components/schemas/CurrentUser' }
+        workspace: { $ref: '#/components/schemas/Workspace' }
+        project: { $ref: '#/components/schemas/Project' }
+        connection: { $ref: '#/components/schemas/Connection' }
+
+  examples:
+    # Synthetic data only. Names come from the fictional ShopCo example in the page specs.
+    BootstrapFirst:
+      summary: First sign-in creates the Personal workspace
+      value:
+        user:
+          user_id: 0b6f3c1e-5a1d-4f2e-9c7a-1f0e2d3c4b5a
+          display_name: Riya (synthetic)
+          personal_workspace_id: 7d1e2f3a-4b5c-4d6e-8f70-819203a4b5c6
+        personal_workspace:
+          workspace_id: 7d1e2f3a-4b5c-4d6e-8f70-819203a4b5c6
+          kind: PERSONAL
+          name: Personal
+          is_demo: false
+          caller_role: null
+    BootstrapRepeat:
+      summary: Repeat call returns the same records
+      value:
+        user:
+          user_id: 0b6f3c1e-5a1d-4f2e-9c7a-1f0e2d3c4b5a
+          display_name: Riya (synthetic)
+          personal_workspace_id: 7d1e2f3a-4b5c-4d6e-8f70-819203a4b5c6
+        personal_workspace:
+          workspace_id: 7d1e2f3a-4b5c-4d6e-8f70-819203a4b5c6
+          kind: PERSONAL
+          name: Personal
+          is_demo: false
+          caller_role: null
+    CurrentUserRiya:
+      value:
+        user_id: 0b6f3c1e-5a1d-4f2e-9c7a-1f0e2d3c4b5a
+        display_name: Riya (synthetic)
+        personal_workspace_id: 7d1e2f3a-4b5c-4d6e-8f70-819203a4b5c6
+    WorkspaceListRiya:
+      summary: Personal plus one Organization membership
+      value:
+        items:
+          - workspace_id: 7d1e2f3a-4b5c-4d6e-8f70-819203a4b5c6
+            kind: PERSONAL
+            name: Personal
+            is_demo: false
+            caller_role: null
+          - workspace_id: 3a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d
+            kind: ORG
+            name: ShopCo
+            is_demo: false
+            caller_role: MEMBER
+    CreateOrganizationShopCo:
+      value:
+        name: ShopCo
+    WorkspaceShopCoOwner:
+      value:
+        workspace_id: 3a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d
+        kind: ORG
+        name: ShopCo
+        is_demo: false
+        caller_role: OWNER
+    WorkspaceShopCoMember:
+      value:
+        workspace_id: 3a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d
+        kind: ORG
+        name: ShopCo
+        is_demo: false
+        caller_role: MEMBER
+    ProjectListRefundsOnly:
+      summary: Grant on Refunds only — no other project is named or counted
+      value:
+        items:
+          - project_id: 5c4b3a29-1807-46f5-a4b3-c2d1e0f9a8b7
+            workspace_id: 3a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d
+            name: Refunds
+            caller_access: READ_WRITE
+    CreateProjectRefunds:
+      value:
+        name: Refunds
+    ProjectRefundsReadWrite:
+      value:
+        project_id: 5c4b3a29-1807-46f5-a4b3-c2d1e0f9a8b7
+        workspace_id: 3a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d
+        name: Refunds
+        caller_access: READ_WRITE
+    ProjectRefundsRead:
+      summary: After Write was removed — writes disabled, Ask allowed
+      value:
+        project_id: 5c4b3a29-1807-46f5-a4b3-c2d1e0f9a8b7
+        workspace_id: 3a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d
+        name: Refunds
+        caller_access: READ
+    MemberListShopCo:
+      value:
+        items:
+          - user_id: 9e8d7c6b-5a49-4382-9170-6f5e4d3c2b1a
+            display_name: ShopCo Owner (synthetic)
+            role: OWNER
+            version: 1
+          - user_id: 2f3e4d5c-6b7a-4891-a0b1-c2d3e4f5a6b7
+            display_name: Dev (synthetic)
+            role: ADMIN
+            version: 2
+          - user_id: 0b6f3c1e-5a1d-4f2e-9c7a-1f0e2d3c4b5a
+            display_name: Riya (synthetic)
+            role: MEMBER
+            version: 1
+    AddMemberGithub:
+      value:
+        identifier:
+          kind: GITHUB_LOGIN
+          value: karan-example
+        role: MEMBER
+    AddMemberEmail:
+      value:
+        identifier:
+          kind: VERIFIED_EMAIL
+          value: karan@example.com
+        role: MEMBER
+    MemberKaran:
+      value:
+        user_id: 4a5b6c7d-8e9f-40a1-b2c3-d4e5f6a7b8c9
+        display_name: Karan (synthetic)
+        role: MEMBER
+        version: 1
+    ChangeRolePromote:
+      value:
+        role: ADMIN
+        expected_version: 1
+    MemberDevAdmin:
+      value:
+        user_id: 2f3e4d5c-6b7a-4891-a0b1-c2d3e4f5a6b7
+        display_name: Dev (synthetic)
+        role: ADMIN
+        version: 2
+    GrantListRefunds:
+      value:
+        items:
+          - project_id: 5c4b3a29-1807-46f5-a4b3-c2d1e0f9a8b7
+            user_id: 2f3e4d5c-6b7a-4891-a0b1-c2d3e4f5a6b7
+            display_name: Dev (synthetic)
+            access: READ_WRITE
+            version: 1
+          - project_id: 5c4b3a29-1807-46f5-a4b3-c2d1e0f9a8b7
+            user_id: 0b6f3c1e-5a1d-4f2e-9c7a-1f0e2d3c4b5a
+            display_name: Riya (synthetic)
+            access: READ_WRITE
+            version: 3
+    SetGrantCreate:
+      value:
+        access: READ_WRITE
+        expected_version: null
+    SetGrantRemoveWrite:
+      value:
+        access: READ
+        expected_version: 3
+    GrantKaranReadWrite:
+      value:
+        project_id: 5c4b3a29-1807-46f5-a4b3-c2d1e0f9a8b7
+        user_id: 4a5b6c7d-8e9f-40a1-b2c3-d4e5f6a7b8c9
+        display_name: Karan (synthetic)
+        access: READ_WRITE
+        version: 1
+    GrantRiyaRead:
+      value:
+        project_id: 5c4b3a29-1807-46f5-a4b3-c2d1e0f9a8b7
+        user_id: 0b6f3c1e-5a1d-4f2e-9c7a-1f0e2d3c4b5a
+        display_name: Riya (synthetic)
+        access: READ
+        version: 4
+    StartDeviceClaudeCode:
+      value:
+        agent_kind: CLAUDE_CODE
+        transport: STDIO_BRIDGE
+        label: riya-laptop
+    DeviceAuthorizationStarted:
+      value:
+        device_code: dc_SYNTHETIC_EXAMPLE_0000000000000000000000000000
+        user_code: ABCD-1234
+        verification_uri: https://app.example.invalid/agent-bridge
+        expires_at: '2026-12-04T05:15:00Z'
+        interval_seconds: 5
+    PollDevice:
+      value:
+        device_code: dc_SYNTHETIC_EXAMPLE_0000000000000000000000000000
+    ApproveDeviceRefunds:
+      value:
+        user_code: ABCD-1234
+        workspace_id: 3a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d
+        project_id: 5c4b3a29-1807-46f5-a4b3-c2d1e0f9a8b7
+    IssuedCredentialRefunds:
+      summary: Shown once; synthetic placeholder, not a real credential
+      value:
+        credential: ebc_SYNTHETIC_EXAMPLE_NOT_A_REAL_CREDENTIAL_000000
+        connection:
+          connection_id: 8b7a6958-4736-4251-a0f9-e8d7c6b5a493
+          workspace_id: 3a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d
+          project_id: 5c4b3a29-1807-46f5-a4b3-c2d1e0f9a8b7
+          agent_kind: CLAUDE_CODE
+          transport: STDIO_BRIDGE
+          label: riya-laptop
+          connection_state: CONNECTED
+          runtime:
+            active_now: false
+            last_active_at: null
+          capture_consent:
+            enabled: false
+            consented_at: null
+            revoked_at: null
+          created_at: '2026-12-04T05:01:10Z'
+          expires_at: '2026-12-11T05:01:10Z'
+          revoked_at: null
+    ConnectionConnecting:
+      value:
+        connection_id: 8b7a6958-4736-4251-a0f9-e8d7c6b5a493
+        workspace_id: 3a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d
+        project_id: 5c4b3a29-1807-46f5-a4b3-c2d1e0f9a8b7
+        agent_kind: CLAUDE_CODE
+        transport: STDIO_BRIDGE
+        label: riya-laptop
+        connection_state: CONNECTING
+        runtime:
+          active_now: false
+          last_active_at: null
+        capture_consent:
+          enabled: false
+          consented_at: null
+          revoked_at: null
+        created_at: '2026-12-04T05:01:10Z'
+        expires_at: '2026-12-11T05:01:10Z'
+        revoked_at: null
+    ConnectionConnectedNotActive:
+      summary: '"Connected · not active (last active 10:42 IST)"'
+      value:
+        connection_id: 8b7a6958-4736-4251-a0f9-e8d7c6b5a493
+        workspace_id: 3a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d
+        project_id: 5c4b3a29-1807-46f5-a4b3-c2d1e0f9a8b7
+        agent_kind: CLAUDE_CODE
+        transport: STDIO_BRIDGE
+        label: riya-laptop
+        connection_state: CONNECTED
+        runtime:
+          active_now: false
+          last_active_at: '2026-12-04T05:12:00Z'
+        capture_consent:
+          enabled: false
+          consented_at: null
+          revoked_at: null
+        created_at: '2026-12-04T05:01:10Z'
+        expires_at: '2026-12-11T05:01:10Z'
+        revoked_at: null
+    ConnectionConsentOn:
+      value:
+        connection_id: 8b7a6958-4736-4251-a0f9-e8d7c6b5a493
+        workspace_id: 3a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d
+        project_id: 5c4b3a29-1807-46f5-a4b3-c2d1e0f9a8b7
+        agent_kind: CLAUDE_CODE
+        transport: STDIO_BRIDGE
+        label: riya-laptop
+        connection_state: CONNECTED
+        runtime:
+          active_now: true
+          last_active_at: '2026-12-04T05:20:30Z'
+        capture_consent:
+          enabled: true
+          consented_at: '2026-12-04T05:21:00Z'
+          revoked_at: null
+        created_at: '2026-12-04T05:01:10Z'
+        expires_at: '2026-12-11T05:01:10Z'
+        revoked_at: null
+    ConnectionRevoked:
+      value:
+        connection_id: 8b7a6958-4736-4251-a0f9-e8d7c6b5a493
+        workspace_id: 3a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d
+        project_id: 5c4b3a29-1807-46f5-a4b3-c2d1e0f9a8b7
+        agent_kind: CLAUDE_CODE
+        transport: STDIO_BRIDGE
+        label: riya-laptop
+        connection_state: DISCONNECTED
+        runtime:
+          active_now: false
+          last_active_at: '2026-12-04T05:20:30Z'
+        capture_consent:
+          enabled: false
+          consented_at: '2026-12-04T05:21:00Z'
+          revoked_at: '2026-12-04T06:00:00Z'
+        created_at: '2026-12-04T05:01:10Z'
+        expires_at: '2026-12-11T05:01:10Z'
+        revoked_at: '2026-12-04T06:00:00Z'
+    ConnectionListRefunds:
+      value:
+        items:
+          - connection_id: 8b7a6958-4736-4251-a0f9-e8d7c6b5a493
+            workspace_id: 3a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d
+            project_id: 5c4b3a29-1807-46f5-a4b3-c2d1e0f9a8b7
+            agent_kind: CLAUDE_CODE
+            transport: STDIO_BRIDGE
+            label: riya-laptop
+            connection_state: CONNECTED
+            runtime:
+              active_now: true
+              last_active_at: '2026-12-04T05:20:30Z'
+            capture_consent:
+              enabled: true
+              consented_at: '2026-12-04T05:21:00Z'
+              revoked_at: null
+            created_at: '2026-12-04T05:01:10Z'
+            expires_at: '2026-12-11T05:01:10Z'
+            revoked_at: null
+          - connection_id: 1a2b3c4d-5e6f-4708-9a1b-2c3d4e5f6a7b
+            workspace_id: 3a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d
+            project_id: 5c4b3a29-1807-46f5-a4b3-c2d1e0f9a8b7
+            agent_kind: CODEX
+            transport: STDIO_BRIDGE
+            label: riya-laptop
+            connection_state: CONNECTED
+            runtime:
+              active_now: false
+              last_active_at: '2026-12-04T05:12:00Z'
+            capture_consent:
+              enabled: false
+              consented_at: null
+              revoked_at: null
+            created_at: '2026-12-04T05:03:40Z'
+            expires_at: '2026-12-11T05:01:10Z'
+            revoked_at: null
+    CaptureConsentOn:
+      value:
+        enabled: true
+    CaptureConsentOff:
+      value:
+        enabled: false
+    AgentSessionRefunds:
+      value:
+        user:
+          user_id: 0b6f3c1e-5a1d-4f2e-9c7a-1f0e2d3c4b5a
+          display_name: Riya (synthetic)
+          personal_workspace_id: 7d1e2f3a-4b5c-4d6e-8f70-819203a4b5c6
+        workspace:
+          workspace_id: 3a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d
+          kind: ORG
+          name: ShopCo
+          is_demo: false
+          caller_role: MEMBER
+        project:
+          project_id: 5c4b3a29-1807-46f5-a4b3-c2d1e0f9a8b7
+          workspace_id: 3a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d
+          name: Refunds
+          caller_access: READ_WRITE
+        connection:
+          connection_id: 8b7a6958-4736-4251-a0f9-e8d7c6b5a493
+          workspace_id: 3a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c6d
+          project_id: 5c4b3a29-1807-46f5-a4b3-c2d1e0f9a8b7
+          agent_kind: CLAUDE_CODE
+          transport: STDIO_BRIDGE
+          label: riya-laptop
+          connection_state: CONNECTED
+          runtime:
+            active_now: true
+            last_active_at: '2026-12-04T05:20:30Z'
+          capture_consent:
+            enabled: true
+            consented_at: '2026-12-04T05:21:00Z'
+            revoked_at: null
+          created_at: '2026-12-04T05:01:10Z'
+          expires_at: '2026-12-11T05:01:10Z'
+          revoked_at: null
+
+    # ── Problems ──
+    ProblemUnauthenticated:
+      value: { type: /problems/unauthenticated, title: Sign-in required, status: 401, code: UNAUTHENTICATED, request_id: req_01SYNTHETIC }
+    ProblemReauthenticationRequired:
+      value: { type: /problems/reauthentication-required, title: Log in again with ebrain login, status: 401, code: REAUTHENTICATION_REQUIRED, request_id: req_02SYNTHETIC }
+    ProblemIdentityNotVerified:
+      value: { type: /problems/identity-not-verified, title: This sign-in identity is not verified, status: 403, code: IDENTITY_NOT_VERIFIED, request_id: req_03SYNTHETIC }
+    ProblemBootstrapRequired:
+      value: { type: /problems/bootstrap-required, title: Account setup has not completed, status: 409, code: BOOTSTRAP_REQUIRED, request_id: req_04SYNTHETIC }
+    ProblemForbidden:
+      value: { type: /problems/forbidden, title: Your role or access does not allow this action, status: 403, code: FORBIDDEN, request_id: req_05SYNTHETIC }
+    ProblemOperationNotAllowed:
+      value: { type: /problems/operation-not-allowed, title: This action is not available in a Personal workspace, status: 403, code: OPERATION_NOT_ALLOWED, request_id: req_06SYNTHETIC }
+    ProblemNotFound:
+      value: { type: /problems/not-found, title: Unavailable, status: 404, code: NOT_FOUND, request_id: req_07SYNTHETIC }
+    ProblemValidation:
+      value:
+        type: /problems/validation-failed
+        title: The request is not valid
+        status: 422
+        code: VALIDATION_FAILED
+        request_id: req_08SYNTHETIC
+        errors:
+          - { field: /name, reason: must contain a non-space character }
+    ProblemNoVerifiedAccount:
+      value: { type: /problems/no-verified-account, title: No verified account matches this identifier, status: 422, code: NO_VERIFIED_ACCOUNT, request_id: req_09SYNTHETIC }
+    ProblemAlreadyMember:
+      value: { type: /problems/already-member, title: This user is already a member with a different role, status: 409, code: ALREADY_MEMBER, request_id: req_10SYNTHETIC }
+    ProblemLastOwner:
+      value: { type: /problems/last-owner-required, title: An Organization must keep at least one Owner, status: 409, code: LAST_OWNER_REQUIRED, request_id: req_11SYNTHETIC }
+    ProblemLastProjectManager:
+      summary: Names no project and gives no count (BR-038, BR-019)
+      value: { type: /problems/last-project-manager-required, title: This change would leave a project without a manager. Give another Owner or Admin Read+Write first, status: 409, code: LAST_PROJECT_MANAGER_REQUIRED, request_id: req_21SYNTHETIC }
+    ProblemRevisionConflict:
+      value: { type: /problems/revision-conflict, title: This was changed by someone else. Refresh and try again, status: 409, code: REVISION_CONFLICT, request_id: req_12SYNTHETIC }
+    ProblemIdempotencyKeyReused:
+      value: { type: /problems/idempotency-key-reused, title: This request key was already used for a different request, status: 409, code: IDEMPOTENCY_KEY_REUSED, request_id: req_13SYNTHETIC }
+    ProblemConnectionRevoked:
+      value: { type: /problems/connection-revoked, title: This connection has been revoked, status: 409, code: CONNECTION_REVOKED, request_id: req_14SYNTHETIC }
+    ProblemScopeNotAuthorized:
+      value: { type: /problems/scope-not-authorized, title: This connection's project access has ended, status: 403, code: SCOPE_NOT_AUTHORIZED, request_id: req_15SYNTHETIC }
+    ProblemAuthorizationPending:
+      value: { type: /problems/authorization-pending, title: Waiting for approval on Agent Bridge, status: 400, code: AUTHORIZATION_PENDING, request_id: req_16SYNTHETIC }
+    ProblemSlowDown:
+      value: { type: /problems/slow-down, title: Polling too fast, status: 400, code: SLOW_DOWN, request_id: req_17SYNTHETIC }
+    ProblemDeviceCodeInvalid:
+      value: { type: /problems/device-code-invalid, title: This login request is no longer valid. Run ebrain login again, status: 400, code: DEVICE_CODE_INVALID, request_id: req_18SYNTHETIC }
+    ProblemRateLimited:
+      value: { type: /problems/rate-limited, title: Too many requests. Try again shortly, status: 429, code: RATE_LIMITED, request_id: req_19SYNTHETIC }
+    ProblemInternal:
+      value: { type: /problems/internal-error, title: Something went wrong. Retry is safe, status: 500, code: INTERNAL_ERROR, request_id: req_20SYNTHETIC }

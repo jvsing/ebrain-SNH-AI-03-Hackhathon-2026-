@@ -1,6 +1,6 @@
 # E-BRAIN — Product Requirements Document (PRD)
 
-**Status:** Rev 4. Rev 3 was final for Stage 1.1 (D-01…D-16, SCR-001…007). Rev 4 adds the Stage 1.2 owner decisions D-17…D-32 and SCR-008/009 (3 Dec 2026) · **Date:** 3 Dec 2026 · **Production deadline:** 5 Dec 2026, 08:00 IST
+**Status:** Rev 4. Rev 3 was final for Stage 1.1 (D-01…D-16, SCR-001…007). Rev 4 adds the Stage 1.2 owner decisions D-17…D-32 and SCR-008/009 (3 Dec 2026). Rev 5 adds the Stage 1.5 decisions D-33…D-36 and BR-037…BR-039 (SCR-013/014, 3 Dec 2026) · **Date:** 3 Dec 2026 · **Production deadline:** 5 Dec 2026, 08:00 IST
 **Inputs:** `00-brief.md`, `adr/ADR-001-stack.md`, page specs P01–P14, `ebrain-original-edge-cases.md` (E1–E3, Final Boss "FB", Wildcard "W"), `acceptance-scenarios.md` (case mapping, FB adaptation, EX-01…21), `scr/`.
 WHAT and WHY only. Detailed scenarios live in the two scenario files; this PRD references them instead of repeating them.
 
@@ -295,7 +295,8 @@ Installing E-BRAIN's tools never gives E-BRAIN the agent's AI or chat history.
 | Retract source | if granted write | if granted write | no | no |
 | Review organization (FR-047) | if granted write | if granted write | yes | no |
 | **Forget Org project content** | **if granted on that project** | no | no | no |
-| Members (verified ID), grants, projects | yes | yes (not Owners) | no | no |
+| Members (verified ID), grants, projects | yes; a project's grants only if granted write on it (BR-037) | yes (not Owners); a project's grants only if granted write on it (BR-037) | no | no |
+| Remove member (BR-039) | any member | Members only | no | no |
 | Promote/demote Owner or Admin | yes | no | no | no |
 | Export Org project | if granted | if granted | no | no |
 | Personal workspace (incl. Forget) | its owner only; no Org role | | | |
@@ -333,6 +334,9 @@ Installing E-BRAIN's tools never gives E-BRAIN the agent's AI or chat history.
 - **BR-034** Connected ≠ active ≠ done. Only an eligible execution source owned by the submitter runs a job. COMPLETED only after a validated commit.
 - **BR-035** Destructive verification runs only on isolated synthetic data (Demo Org or fixtures).
 - **BR-036** Demo and regression data are synthetic, labelled and go through the real pipeline. Recorded extraction is never proof of a live integration.
+- **BR-037** A new project gives its creator an explicit Read+Write grant in the same transaction. An Owner or Admin manages a project's grants only while holding Read+Write on it. Projects are listed only to grant holders on every surface, Owners and Admins included; there is no self-grant path to an ungranted project (SCR-013).
+- **BR-038** A project always keeps ≥ 1 manager (an Org Owner or Admin with Read+Write on it). A grant or membership change that would remove the last manager is rejected until an authorized transfer is made. The rejection names no project and gives no count (SCR-013).
+- **BR-039** An Owner may remove any member; an Admin may remove Members only (subject to BR-004 and BR-038). Removal ends the user's grants and revokes their agent connections in that Organization at once; their Personal workspace and other Organizations are unaffected (SCR-013).
 
 ## B4. Assumptions
 **Confirmed:**
@@ -411,6 +415,15 @@ No assumptions remain open.
 | D-30 | Gated: executor, BYOI, Vault BYOK with 3 adapters, execution-source provenance, FTS retrieval. **Non-gating:** local embeddings + pgvector (FR-053). |
 | D-31 | A mandatory authorization and scoped data-access layer, plus PostgreSQL RLS as defense in depth. Client-supplied tenant or project IDs are never trusted. |
 | D-32 | A content-free forget/deletion ledger, mirrored outside the backups. Every restore re-applies it before serving. |
+
+**Stage 1.5 owner decisions (3 Dec 2026, API contract):**
+
+| ID | Decision |
+|---|---|
+| D-33 | Creator Read+Write grant on project creation; grant management needs Read+Write on the project; granted-only project visibility on every surface; no self-grant bypass; last-project-manager protection with transfer first (BR-037, BR-038; SCR-013). |
+| D-34 | Member removal: Owner removes anyone, Admin removes Members only; removal ends that Organization's grants and connections only (BR-039; SCR-013). |
+| D-35 | A persistent idempotency record for creation operations, scoped by principal, operation and scope, with a request fingerprint, written atomically, replayed under current authorization, retention bounded (SCR-014). |
+| D-36 | Slice scope: S01 identity and tenancy; S02 agent connections (device authorization, scoped credentials, capture consent, verification, revocation). Names ≤ 100 characters, connection labels ≤ 80. Other provisional contract values are finalized in their slice specs (SCR-013). |
 
 ## B7. Release gates (approved)
 All must pass in production by 5 Dec 08:00 IST with real evidence. Destructive steps run on isolated data.

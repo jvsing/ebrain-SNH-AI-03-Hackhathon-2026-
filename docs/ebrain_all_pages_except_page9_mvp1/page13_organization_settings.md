@@ -47,13 +47,14 @@ Source: existing `02_frontendbehaviours_Spec_in_depth.md` (A = architecture.docx
 **5. Data:** Memberships, projects and access grants, role and acting-user permission authorized view mein.  
 **6. States:** Initial list; loading; success grant receipt; empty no permitted records; error invalid/stale grant; disabled non-admin or ungrantable access; offline no edits.  
 **7. Validation:** Must have authority to grant/revoke target permission; tenant-bound target; no privilege escalation. **Owner-lockout rule:** Org mein hamesha ≥ 1 Owner — last Owner ko remove/demote reject. Admin Owners ko change nahi kar sakta; sirf Owner promote/demote karta hai. Unverified identifier → refuse, koi placeholder account nahi. Stale (concurrent) grant edit → save reject, refresh required. Retract source aur Org export sirf Owner/Admin with project grant; Org Forget sirf Owner with project grant (D-12).  
+**Project management (SCR-013):** Project list sirf granted projects dikhata hai (Owner/Admin ke liye bhi). Naya project creator ko Read+Write grant deta hai. Kisi project ke grants manage karne ke liye Owner/Admin ke paas us project par Read+Write hona chahiye. Last project manager (Owner/Admin with Read+Write) ko revoke/downgrade/demote/remove reject — pehle transfer; message mein project ka naam ya count nahi. **Member removal:** Owner kisi ko bhi remove kar sakta hai; Admin sirf Members ko. Removal us Organization ke grants aur agent connections turant khatam karta hai; Personal workspace aur dusri Organizations unaffected.  
 **8. Navigation:** Direct access guarded; refresh rechecks admin grant; lost grant → safe permitted screen.  
 **9. Edge cases:** Concurrent grant edit, revoked administrator, stale member list, CEO/CTO title without grant.  
 **10. Acceptance:** Revoked access disappears from graph, Ask, sources and jobs; admin cannot inspect another person's private tenant.
 
 **Automatic organization:** Projects/topics aur knowledge structure default mein automatically discover honge; admin ko manual category setup karna compulsory nahi. Optional correction, rename ya organization of categories Page 09 Review (authorized editor) mein hota hai. Category creation se access permission automatically nahi milti.
 
-**Change log:** SCR-005 applied 2 Dec 2026 (roles, verified-identifier provisioning, project creation, owner lockout, retraction/export/forget authority).
+**Change log:** SCR-005 applied 2 Dec 2026 (roles, verified-identifier provisioning, project creation, owner lockout, retraction/export/forget authority). SCR-013 applied 3 Dec 2026 (creator grant, Read+Write to manage grants, last project manager, member removal).
 
 ## Common behavior (all pages)
 
