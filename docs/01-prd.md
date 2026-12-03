@@ -1,6 +1,6 @@
 # E-BRAIN — Product Requirements Document (PRD)
 
-**Status:** Rev 8 — incorporates the approved decisions D-01…D-56 and SCR-001…023 (3 Dec 2026). Rev 8 applies SCR-023 from SPIKE-2, which remains open (how agent calls verify account state is undecided). Rev 6 applied Round 1 corrections; Rev 7 resolves R2-01…R2-05, including the owner's final approval of SCR-022 Option A with strict disclosure limits. **Foundation gate: PASS in specification; runtime behavior and all six spikes remain unverified.** See [canonical audit](foundation-audit.md). · **Date:** 3 Dec 2026 · **Production deadline:** 5 Dec 2026, 08:00 IST
+**Status:** Rev 8 — incorporates the approved decisions D-01…D-57 and SCR-001…023 (3 Dec 2026). Rev 8 applies SCR-023 from SPIKE-2, which remains open (the account-state mechanism is approved for testing only). Rev 6 applied Round 1 corrections; Rev 7 resolves R2-01…R2-05, including the owner's final approval of SCR-022 Option A with strict disclosure limits. **Foundation gate: PASS in specification; runtime behavior and all six spikes remain unverified.** See [canonical audit](foundation-audit.md). · **Date:** 3 Dec 2026 · **Production deadline:** 5 Dec 2026, 08:00 IST
 **Inputs:** `00-brief.md`, `adr/ADR-001-stack.md`, page specs P01–P14, `ebrain-original-edge-cases.md` (E1–E3, Final Boss "FB", Wildcard "W"), `acceptance-scenarios.md` (case mapping, FB adaptation, EX-01…73), `scr/`, `foundation-audit.md`.
 WHAT and WHY only. Detailed scenarios live in the two scenario files; this PRD references them instead of repeating them.
 
@@ -534,7 +534,8 @@ No assumptions remain open.
 | D-53 | Sign-in uses PKCE with browser-bound, single-use authorization state and verifier. A callback copied to another browser establishes no session. |
 | D-54 | A verified JWT signature does not show an active session; session liveness is confirmed separately. |
 | D-55 | Application access is denied to any account carrying an unverified identity. Recovery is secure, audited and never deletes legitimate user data automatically. Provider-side protection of the confirmation message is tested as an additional measure if supported. |
-| D-56 | Banned or deleted accounts retain no usable agent connection, not relying on manual operator action alone; fail closed when required account state cannot be verified. The mechanism is open (SCR-023 Q3). |
+| D-56 | Banned or deleted accounts retain no usable agent connection, not relying on manual operator action alone; fail closed when required account state cannot be verified. The mechanism is under test (D-57, SCR-023 Q3). |
+| D-57 | A narrowly scoped database trigger for account-state synchronization and automatic credential revocation is approved for testing, not yet accepted. No broad auth-schema privilege for the runtime backend; unverifiable state denies. |
 
 ## B7. Release gates (approved)
 All must pass in production by 5 Dec 08:00 IST with real evidence. Destructive steps run on isolated data.

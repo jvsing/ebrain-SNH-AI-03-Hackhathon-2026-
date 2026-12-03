@@ -93,7 +93,7 @@ Date: 2026-12-03 | Records: D-02/D-11, D-03/D-12, D-18, D-19, D-20, D-31, D-32 |
 - **Sessions.** Signature, issuer, audience and expiry are necessary, not sufficient: the auth server must confirm the session, disabled accounts are refused, and an unconfirmable session is refused.
 - **Sign-in.** PKCE with browser-bound, single-use state and verifier; GitHub or Google OAuth only.
 - **Account state (D-55, D-56).** Accounts carrying an unverified identity are denied on every surface, with audited non-destructive recovery. Banned or deleted accounts keep no usable agent connection, automatically; unverifiable state denies.
-- Trade-off: every web call depends on the auth server. Open: how agent calls verify account state without a user token (SCR-023 Q3).
+- Trade-off: every web call depends on the auth server. Under test, not accepted: trigger-synchronized account state (D-57); it misses changes made while triggers do not fire (SCR-023 Q3).
 
 ## Why
 Two independent barriers: the scoped layer prevents leaks by construction, and RLS catches a missed filter. Deriving scope from the verified principal blocks IDOR via client-supplied IDs. A ledger kept outside the backups is the only way a restore cannot resurrect forgotten content.

@@ -1,5 +1,5 @@
 # SCR-023: Identity lookup, browser-bound sign-in and live sessions
-Raised by: agent, from SPIKE-2     Task: Stage 2 SPIKE-2     Status: Owner approved D-52…D-56 on 3 Dec 2026 (Q1 option A, Q2 account-level revocation); the D-56 mechanism (Q3) and the Option C test are OPEN
+Raised by: agent, from SPIKE-2     Task: Stage 2 SPIKE-2     Status: Owner approved D-52…D-56 on 3 Dec 2026 (Q1 option A, Q2 account-level revocation); D-57 approves TESTING Q3 option A, which is not yet accepted; the Option C test is OPEN
 Date: 3 Dec 2026
 
 ## What conflicts or is unclear
@@ -68,14 +68,31 @@ Sign-in binding:
 
 Whether an operator can remove a single identity on the hosted service is not verified; if it cannot, the account stays denied and this is raised again.
 
-## Open: Q3 — how agent calls learn the account state (D-56)
+## Q3 — how agent calls learn the account state (D-56)
 
 An agent call carries no user token, so the D-52 lookup cannot serve it, and D-52 introduces no privilege on the auth schema. Options, none tested or adopted:
 - **A (recommended to test first):** a database trigger on the auth account and identity tables, installed once at setup, writes the account state into an E-BRAIN table and revokes connections in the same transaction. The runtime roles gain nothing on the auth schema; a missing or unreadable state denies. Needs trigger creation on provider-owned tables, unverified hosted, and your agreement that setup-time trigger access is compatible with D-52.
 - B: the backend asks the auth server's administrative interface on each call. Direct and current, but needs the project's secret key at run time, which can read and delete every account.
 - C: periodic reconciliation only. Leaves a window in which a banned account still works; does not meet D-56 alone.
 
-Until Q3 is settled and tested, D-56 is not implemented in the spike and agent access cannot be built.
+### Decision (owner, 3 Dec 2026)
+
+- **D-57 — Test Q3 option A.** A narrowly scoped database trigger for account-state synchronization and automatic credential revocation is approved **for testing**. The runtime backend receives no broad auth-schema privilege. An unverifiable account state denies. Trigger reliability, account deletion, bans and credential revocation are tested before the design is accepted.
+
+### What was tested (local stack, mock providers; not hosted)
+
+Two triggers on the auth account and identity tables, installed once, copy state into E-BRAIN tables and revoke connections in the auth server's own transaction. Their functions are owned by a role with no privilege on the auth schema and read only the changed row; the setup role reads existing accounts once. The synchronization suite passed 43 of 43: no false revocation in ordinary activity; bans and hard and soft deletion through the auth administration interface; uncollected device codes; lifted bans reviving nothing; installation over existing accounts; 25 bans racing 200 approvals and collections; 20 sequential bans and deletions; missing state and disabled or replaced triggers denying without revoking; no runtime access to auth tables or synchronized state. One earlier run stopped when an administrative ban or delete request timed out after 30 seconds; two reruns did not reproduce it and the cause is **unknown**.
+
+### Findings that limit the design
+
+1. **Changes made while triggers do not fire are lost.** After a trigger was disabled and re-enabled, or a change made in replica mode as some restores do, a banned account's agent connection still worked. The integrity check sees a trigger that is disabled now, not one that was. Required control if accepted: trigger maintenance and every restore (BR-044) deny agent access until synchronization is reinstalled from current state. No application control can detect an unannounced disable and re-enable by the platform.
+2. **A synchronization failure blocks the auth server's writes**, including sign-in. State never diverges, at the cost of availability.
+3. **The auth server's verification marker is rewritten by the confirmation click.** After the address owner clicked and then signed in, both the owner's identity and the never-verified one read as verified, so the D-52 lookup alone does not meet D-55. In the test, the synchronized state remembers an identity **created** unverified until recovery removes it, and web calls apply that state too. A legitimate identity first created unverified therefore also needs recovery. Identities rewritten before installation cannot be recognized.
+4. Not covered or not tested: emptying the auth tables, hosted permission to create these triggers, platform upgrades that change the auth tables.
+
+### Open before acceptance
+
+Hosted trigger behaviour; the unexplained timeout; the controls for finding 1; your confirmation of finding 3's rule (remember identities created unverified, and apply account state to web calls); recovery on the hosted service.
 
 ## Open: Option C test
 
