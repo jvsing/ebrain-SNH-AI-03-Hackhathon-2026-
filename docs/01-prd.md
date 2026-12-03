@@ -1,0 +1,458 @@
+# E-BRAIN — Product Requirements Document (PRD)
+
+**Status:** Rev 4. Rev 3 was final for Stage 1.1 (D-01…D-16, SCR-001…007). Rev 4 adds the Stage 1.2 owner decisions D-17…D-32 and SCR-008/009 (3 Dec 2026) · **Date:** 3 Dec 2026 · **Production deadline:** 5 Dec 2026, 08:00 IST
+**Inputs:** `00-brief.md`, `adr/ADR-001-stack.md`, page specs P01–P14, `ebrain-original-edge-cases.md` (E1–E3, Final Boss "FB", Wildcard "W"), `acceptance-scenarios.md` (case mapping, FB adaptation, EX-01…21), `scr/`.
+WHAT and WHY only. Detailed scenarios live in the two scenario files; this PRD references them instead of repeating them.
+
+# Part A — Summary (simple English)
+
+**Problem.** AI coding agents forget when you switch between them. Normal memory tools return old, wrong, duplicated or contradicted notes as if they were current. E-BRAIN is a shared memory that is honest about **time** (what was true when, and when we learned it), **proof** (where each fact came from, how sure we are) and **dependencies** (what must be re-checked when a fact changes). It keeps personal and company knowledge apart.
+
+**User.** A developer using several AI coding agents on existing projects.
+
+**Journeys.**
+1. Sign in with GitHub (or Google).
+2. Install the CLI and attach an existing repo with a preview and consent.
+3. Turn on capture for a project. The user's own AI does the AI work, and E-BRAIN checks it before anything becomes "accepted". That AI is either their own API key, if they added one, or otherwise their own agent.
+4. Changes are resolved without losing history.
+5. Switch between Claude Code and Codex in either direction without re-explaining.
+6. Ask for evidence.
+7. Share or forget.
+8. (MVP 2) Explore the 3D map.
+
+**Ships by 5 Dec 08:00 IST (hard gates):**
+- MVP 1: adoption (CLI, import/export, sync), agent integrations (Claude Code, Codex, Claude Web, ChatGPT Web), and the memory engine (conflict, time, provenance, confidence, self-healing, deterministic replay). It includes 13 pages (01–08, 10–14) and a Demo Org.
+- MVP 2: the Page 09 3D Memory Mesh. The 2D map stays locked.
+
+**Honesty rules.**
+- Nothing is invented. Unknown means "Unknown" and missing means "Missing".
+- Uncertain or disputed facts are never accepted truth.
+- An agent echoing E-BRAIN is not new proof.
+- Records are never edited. Only an authorized Forget or the pilot deadline removes content.
+- Links never grant access.
+- E-BRAIN has no AI key of its own, and its cloud runs no AI or embedding model.
+
+**Connected ≠ running ≠ done.**
+- *Connected:* the agent has a valid login.
+- *Active runtime:* one of the user's own AI sources that can work right now. It is either:
+  - the user's own API key (BYOK), which goes first when it is set and works even when every agent is closed, or
+  - the user's agent, running now (BYOI).
+- *Intelligence job:* AI work that waits until one of the submitter's own active runtimes does it.
+
+Installing E-BRAIN's tools never gives E-BRAIN the agent's AI or chat history.
+
+---
+
+# Part B — Normative
+
+## B0. Conventions
+- Tags:
+  - `MVP1`/`MVP2` = release; `P01`…`P14` = page.
+  - `[SPIKE-n]` = unverified until spike *n* (B8) has real evidence.
+  - Case IDs (`E1-1`, `FB`, `W-1`, `EX-01`) refer to the scenario files. When an AC names a case, the expected outcomes written there are the pass criteria.
+- **Connected agent:** a verified, unrevoked, scoped credential. Says nothing about running.
+- **Active runtime (execution source, SCR-008):** an eligible source owned by the job's submitter. It is either:
+  - **BYOK**: a configured, capability-probed and healthy provider key, stored in Vault or held only for the session. It is evaluated first.
+  - **BYOI**: a connected agent of the submitter that is bound to the job's project and is making authenticated calls now.
+- **Execution source:** the recorded origin of an inference result. It records:
+  - the kind (BYOK or BYOI),
+  - the provider or agent,
+  - the model where it is reported,
+  - the connection or key reference (never the secret),
+  - the time.
+- **Intelligence job states:**
+  - `PENDING` (reason: `queued` or `waiting for active runtime — action required`)
+  - `RUNNING` (exactly one claimant)
+  - `COMPLETED` (validated and committed)
+  - `FAILED` (safe reason)
+  - If the claimant is lost, the job returns to `PENDING` with no partial commit.
+- **Claim statuses:**
+  - Accepted.
+  - Proposal.
+  - Rejected (not a conflict).
+  - Quarantined (held out of truth; never answered).
+  - Disputed (both sides shown).
+  - Needs review (shown as "Stale / Needs review", with a reason).
+  - Historical (true for a closed interval).
+  - Retracted (an erroneous belief, never a past world state).
+  - Pending.
+  - Display values: `Unknown` and `Unavailable`.
+- **Time:**
+  - Valid time (world) and known time (committed) are independent.
+  - Intervals are start-inclusive and end-exclusive.
+  - UTC is stored internally.
+  - A date-only query means **00:00 in the explicitly displayed timezone**; precise timestamps are supported.
+  - Fixtures keep their specified UTC clocks.
+
+## B1. Functional requirements
+
+### Identity and permissions
+- **FR-001** (MVP1·P01·SPIKE-2) Sign-in is through managed auth: **GitHub OAuth primary, Google OAuth verified fallback** (offered as the second option). Identity verification is never disabled. Sign-up is open. An expired session goes to P01. The retention notice (FR-050) is shown before first use.
+  - AC: Given a new GitHub or Google user, when sign-in completes, then they reach P02 having seen the notice. Given an unverified identity, then sign-in is refused and nothing is created. Given an expired session on a deep link, then P01 follows, and after sign-in the target opens only if still authorized.
+- **FR-002** (MVP1·P02) A Personal workspace is created automatically on first sign-in. Any user can create an Org and becomes its Owner.
+  - AC: Given first sign-in, then exactly one Personal workspace exists. Given Org X is created, then the creator is its only Owner and X holds no Personal data.
+- **FR-003** (MVP1·P02) Workspace and project selection lists only granted items. "My Work" is a filtered Org view, not a workspace.
+  - AC: Given a grant on Refunds only, then Finance is not listed by name. Given Personal is selected, then no Org record appears.
+- **FR-004** (MVP1·P13) Owners and Admins add **existing users by verified account identifier**, set roles (Owner/Admin/Member), create projects, and grant per-project Read or Read+Write. No email is sent.
+  - AC: Given an identifier with no verified account, then the add is refused and no placeholder is created. Given a stale grant edit, then the save is rejected (no lost update). Given Write is removed, then writes fail and Ask still works.
+- **FR-005** (MVP1·all) Permission is re-checked on every page, link, refresh, back, CLI and MCP call. A scope switch or revocation clears the old data.
+  - AC: Given a grant is revoked, when the page is refreshed, then all data from that scope disappears and the user returns to P02.
+
+### Adoption, import/export, sync
+- **FR-006** (MVP1·CLI·SPIKE-2) One-command install from GitHub Releases. `login` uses a device code that the user approves on P08 while signed in, choosing the workspace and project scope (D-20). It links the same identity with a scoped, expiring, revocable credential. Each agent connection gets its own credential (A-014).
+  - AC: Given a clean machine, then install + login show the same identity as P08. Given the credential is revoked, then the next call asks the user to log in again.
+- **FR-007** (MVP1·CLI·P08) Repo attach:
+  - Scope: README, docs, Git metadata and consented transcripts only. Never source-code bodies.
+  - Limits: ≤ 5 MB per file, ≤ 500 files per attach.
+  - A preview comes first, secrets are filtered, and agent configs are preserved.
+  - Approved imports are split into **≤ 20 MB batches** under one manifest. Consent, progress and idempotency are kept. Scope is never expanded automatically.
+  - AC: Given `.env`, `src/app.py`, README and a 6 MB doc, then the preview shows import / secret-skipped / excluded / too-large respectively, and nothing is imported before approval. Given a 45 MB approved import, then ≥ 3 batches run under one manifest, and a rerun after interruption resumes with no duplicates. Nothing outside the manifest is processed.
+- **FR-008** (MVP1·CLI·P08·P14) Portable export and import with preview and consent. Org export is for **Owner/Admin with a project grant**; Personal export is for its owner.
+  - AC: Given an Admin exports 20 claims and imports them into an empty project, then the same claims, clocks and sources appear. A Member's Org export is refused. Bundles never contain secrets, keys or forgotten content.
+- **FR-009** (MVP1·CLI) Incremental, idempotent sync.
+  - AC: Given 1 new commit and 1 changed doc, then exactly 2 items are processed and no duplicates are created (EX-02).
+- **FR-010** (MVP1·P03·P08·CLI) Connection state (Disconnected/Connecting/Connected/Failed) and **runtime activity** (active now / last active) are separate fields, together with scope and Revoke.
+  - AC: Given Codex connected but not running, then the screen shows "Connected · not active" and the job shows "waiting for active runtime". A configure click alone never yields Connected. After Revoke, calls fail and committed memory stays.
+
+### Agents and continuity
+- **FR-011** (MVP1·P08·SPIKE-1) **Claude Code** gets scoped tools: get context, get evidence, submit, claim and complete jobs. Capture is per-project opt-in (FR-049).
+  - AC: Given a connection to project P, then only P's Accepted knowledge is returned, with statuses. Given capture is off, then nothing is stored. A submission outside the bound scope is rejected (EX-01).
+- **FR-012** (MVP1·P08·SPIKE-1) **Codex** has the same capabilities as FR-011.
+  - AC: Given Codex connected to P, then only P's Accepted knowledge is returned. Given capture is off, then no Codex content is stored.
+- **FR-013** (MVP1·P08·SPIKE-1) **Claude Web** uses a connector where the plan or admin allows one. Otherwise it uses a portable context pack plus transcript import. The limitation is stated.
+  - AC: Given an ineligible plan, then the limitation is shown and both fallbacks work end to end. Given an eligible plan, then the connector returns scoped context.
+- **FR-014** (MVP1·P08·SPIKE-1) **ChatGPT Web** behaves as in FR-013.
+  - AC: Same pass criteria as FR-013, run on ChatGPT Web. Web history is never read without an explicit export or paste.
+- **FR-015** (MVP1·P07·P08) Generic transcript import (.md/.txt/.json/.jsonl) for other agents, with its own receipt.
+  - AC: Given a Cursor transcript, then a receipt and job are created, labelled "import only". An unsupported file is rejected with no job. A pasted E-BRAIN context pack is not new evidence (EX-09).
+- **FR-016** (MVP1·P07·P08) **Bidirectional continuity.**
+  - AC: Given Claude Code commits "unique constraint chosen; Redis rejected", then Codex retrieves both with their statuses and the source session. Given Codex commits "token expiry 30→15 min (prod)", then Claude Code gets 15 as Accepted and 30 as Historical, citing Codex. Given Codex reverses a Claude Code decision, then both agents retrieve the same resolved state (EX-10).
+
+### Intelligence
+- **FR-017** (MVP1·SPIKE-3) **Adaptive Intelligence Execution** (SCR-008).
+  - Every inference operation goes through one executor. The order is:
+    1. the submitter's BYOK, if it is configured, healthy and capable;
+    2. otherwise the submitter's BYOI agents;
+    3. otherwise PENDING.
+  - No provider is hard-coded. All output is validated as untrusted. The execution source is recorded.
+  - AC: Given no E-BRAIN key and no BYOK, then agent extraction commits and records BYOI as its source. Given BYOK configured and all agents closed, then the job completes via BYOK (EX-15). Malformed, out-of-scope or fabricated-excerpt output is rejected with nothing committed (EX-05). E2-7 passes.
+- **FR-018** (MVP1·P05·P06·P12·SPIKE-3) Website inference becomes a scoped job.
+  - **Only one** eligible execution source can claim it.
+  - Only sources **owned by the submitter** are eligible (D-18). Grants are re-checked at claim and at commit.
+  - AC:
+    - The job goes PENDING→RUNNING→COMPLETED, and results show only after commit.
+    - A claim race has exactly one winner (EX-04).
+    - A lost claimant returns the job to PENDING (EX-03).
+    - A runtime for another project cannot claim it.
+    - Another user's runtime or key cannot claim it (EX-16).
+- **FR-019** (MVP1·P08·SPIKE-3) **Optional BYOK** (D-25, D-26).
+  - Storage: the user chooses session-only, or encrypted storage in Supabase Vault. The key is write-only on every surface and can be rotated or deleted at any time.
+  - Providers: a provider-neutral adapter. MVP covers Anthropic, OpenAI and generic OpenAI-compatible. A capability probe runs before any job is assigned.
+  - Stored keys process the user's jobs while agents are offline (D-28).
+  - BYOK is never required, and no platform key exists.
+  - AC:
+    - The key never appears in logs, exports, memory, agents, other users' views or API responses.
+    - A failed probe means no job is assigned to that key.
+    - A deleted or revoked key stops at once. Its in-flight job returns to PENDING or FAILED with a safe reason (EX-17).
+    - A session-only key stops at sign-out.
+    - Over cap means a safe failure.
+- **FR-020** (MVP1·P03·P05·P12) With no eligible execution source, input is kept as `PENDING — waiting for active runtime — action required`. The pending notice tells the user how to make one available: start a connected agent, or add a key.
+  - AC: Given no runtime and no BYOK, then nothing is accepted and no platform model runs. Deterministic operations (Ask, history, evidence, conflict rules on stored claims, replay) still work.
+
+### Memory engine
+- **FR-021** (MVP1·P07) Sessions are independent, **never-edited** records with agent, author, submitter, time, project, repo/branch and content. Removal only via FR-038 or FR-050.
+  - AC: Two sessions supporting fact F both stay viewable. Hook + import of one session gives 1 record (EX-02). A crash keeps the last checkpoint, marked incomplete. An unbound repo or branch goes to Unclassified (EX-01).
+- **FR-022** (MVP1·SPIKE-3) Extraction produces facts, decisions, tasks, relations and uncertainty, each linked to its excerpt. Plans are kept separate from completed actions.
+  - AC: Redis proposed and rejected → Rejected decision (not a conflict). FB S5 is stored as a plan.
+- **FR-023** (MVP1·P05) Add Memory takes text, a required source, context, an optional effective date and an optional correction target. It returns a receipt and a job.
+  - AC: A double submit creates 1 job and shows PENDING. Upload date ≠ effective date. A relative date is resolved against the source time, or left blank (EX-07).
+- **FR-024** (MVP1·P06) Sources show lineage (independent / derived / retracted). **Retraction requires Owner/Admin with write and a reason**. It re-evaluates dependents and keeps past belief.
+  - AC: E2-6 runs A and B pass. A Member retraction is refused.
+- **FR-025** (MVP1·P10) Conflict resolution compares claims on alias-resolved subject, scope and time. Outcomes: accept, replace, modify, corroborate, coexist, quarantine, reject or disputed, each with a reason. Uncertain claims are never Accepted.
+  - AC: E1-1, E1-5, E1-6, E2-1, E2-2 (both fixtures), E2-3, E3-2, E3-5 run A and E3-7 pass. Production vs staging values coexist.
+- **FR-026** (MVP1·P04·P07·P10·P11) Provenance (sources, sessions, agent, **author vs submitter**, and the **execution source** of any inference, per SCR-008). Confidence is **High/Medium/Low/Unknown** with an evidence-backed explanation. It comes from a deterministic, versioned rule set covering trust, independent corroboration, age/decay, contradiction and retraction. The rule set is finalized in the **memory-engine slice spec before implementation**. Original numeric fixtures (e.g. E1-6, E2-5) are **CI regression requirements under the original fixture policy, not production thresholds**.
+  - AC: The same evidence and clocks give the same band and explanation, including after a restart. E2-4: echoes add nothing. E2-5: aged evidence → Needs review. No basis → "Unknown", with no number.
+- **FR-027** (MVP1·P04·P11) Bitemporal queries with Valid at and Known at. Clocks never edit data.
+  - AC: E1-1, E1-2, E1-3, E1-4, E3-4 and the FB clock queries return exactly the specified values at their fixture clocks, including after a restart.
+- **FR-028** (MVP1·P10–P12) **Self-healing.** Transitive dependents of a replaced, retracted, disputed or forgotten claim become Needs review and are re-evaluated. The **outcome** is recorded: re-confirmed / closed or changed / still Needs review with a reason. Cycles terminate. Nothing is called "broken" without evidence.
+  - AC: E1-7, E3-3 and FB S6 / W-1 pass. Wheel and cron are re-confirmed on surviving evidence, and the S4 echo is excluded. In a cycle A→B→A, each claim is evaluated once per change.
+- **FR-029** (MVP1·P03·P09·P13) Automatic organization uses stored records only, with no hard-coded categories. Unclear items go to Unclassified.
+  - Groups are computed deterministically.
+  - Readable group names may be proposed by an intelligence job and are validated. Without a runtime, groups show neutral names (D-24).
+  - AC: Different domains give different clusters with real counts. Same-named entities in different workspaces are never merged.
+- **FR-030** (MVP1·P12) Durable, idempotent jobs (B0 states), with attempts, safe errors and links to committed results.
+  - AC: A restart mid-job gives PENDING or FAILED, never COMPLETED. Links are disabled until commit. A result arriving after revoke or forget is discarded (EX-06).
+- **FR-052** (MVP1·backend/CI) **Deterministic replay.** Current and historical state is rebuilt from ordered stored evidence without inference. This is verified through backend functionality and a **CI regression harness**. No replay admin UI.
+  - AC: The harness runs E1–E3, FB, W-1 and W-3 twice and after a restart, with identical canonical output each time. No LLM calls are made and no duplicate events are created. A preview or dry run leaves live state unchanged. A commit after a concurrent change raises a revision conflict, and a failed commit leaves no partial state. A forget, then a replay at a pre-forget cutoff, does not resurrect content.
+
+### Retrieval and evidence
+- **FR-031** (MVP1·P04) Ask: scoped answers with statuses, a context prompt when ambiguous, Valid/Known clocks, a pending warning, and a partial-retrieval notice.
+  - The gated baseline is deterministic **PostgreSQL full-text search + stored aliases + scope/time/status filters**. It needs no inference (SCR-009).
+  - AC: E3-1 passes with no embedding source available (EX-18). A partial search says "may be incomplete". The answer states its retrieval mode (Keyword / Hybrid).
+- **FR-053** (MVP1·**non-gating**·P04·CLI·SPIKE-6) **Hybrid semantic retrieval with user-owned embeddings** (SCR-009).
+  - Vectors are stored in pgvector as a derived index. They are produced only by:
+    - the user's local CLI runtime (fastembed + all-MiniLM-L6-v2), or
+    - the user's authorized embedding-capable API.
+  - E-BRAIN's cloud never runs embedding inference.
+  - Each workspace pins one embedding profile.
+  - Vectors only re-rank candidates that have already been filtered by permission.
+  - Missing embeddings never block anything. Pending embeddings are backfilled when a source becomes available.
+  - AC:
+    - Agent Ask with the local runtime returns hybrid results within scope.
+    - A vector from another profile is excluded and re-embedded (EX-19).
+    - A forget removes the vectors (EX-20).
+    - No cloud embedding call is made (EX-21).
+    - A crafted vector never surfaces out-of-scope data (EX-21).
+- **FR-032** (MVP1→MVP2·P04·agents·P06/07/11·P09) **Evidence on Demand** returns an answer-time snapshot with supporting / opposing / missing evidence, labelled summaries, and a verification link. In MVP 1 the link opens P06/P07/P11; in MVP 2 it opens the P09 Evidence View.
+  - AC: The duplicate-applications request from Codex lists E001–E005 with what each proves and production deployment as Missing. The link opens the same records. As-answered and current are shown separately.
+- **FR-033** (MVP1·all) Links grant no access. Forgotten, revoked or restricted records show "Unavailable".
+  - AC: E3-6 and the FB privacy assertions (`acceptance-scenarios.md` §2) pass on every surface.
+- **FR-034** (MVP1·agents) Context and evidence are separate capabilities.
+  - AC: Context output is labelled as an answer. Every evidence item cites a stored record ID.
+
+### Pages and shared behavior (MVP 1)
+- **FR-035** (P03) Home shows scoped recent items, jobs, connection and runtime activity, a real graph preview, and page links. Manual start is possible without agents.
+  - AC: An empty workspace shows an honest empty state with no invented totals.
+- **FR-036** (P07) Sessions page with Summary / Facts / Pending tabs. Opening it never summarizes.
+  - AC: A processing session shows "Summary pending" and no generated text.
+- **FR-037** (P08) Agent Bridge has cards for Claude Code, Codex, Claude Web, ChatGPT Web and Other (import only), each with consent, setup, Verify, Import and Revoke.
+  - AC: Denied consent starts nothing, and the rest of the app works.
+- **FR-038** (P14) **Share:** a sanitized copy with its own preview and confirmation, even when an agent prepared it. **Forget:**
+  - preview, then an irreversible confirm;
+  - immediate retrieval block;
+  - purge from sessions, extracts, summaries, quotes, echoes, indexes (including vectors) and caches;
+  - record the target in the content-free forget ledger, mirrored outside the backups (D-32);
+  - a content-free audit stub;
+  - the whole episode is purged if selective removal is unsafe.
+
+  Authority is per BR-003.
+  - AC: E3-5 run B and W-3 pass. A destination revoked during preview blocks the share. A share requested by an agent copies nothing without P14 confirmation.
+- **FR-039** (P10–P12) Conflicts, History and Jobs pages for FR-025/027/028/030. No "pick winner"; users resolve by adding evidence.
+  - AC: New evidence updates the same conflict record after processing.
+- **FR-040** (all) Shared shell with loading, empty, error+Retry, disabled and offline states. Retry and refresh never repeat a write.
+  - AC: A failed call shows a safe error and Retry with no fake data. A waking service shows a status, and the retry creates no duplicate (EX-11).
+- **FR-049** (P08·CLI) **Automatic processing with a validated commit after explicit per-project capture consent**, which can be revoked.
+  - While the agent is running, its skill submits extraction proposals at checkpoints.
+  - At session end, a hook uploads the transcript and creates a job. An eligible source of the submitter claims that job later (D-17).
+  - AC: Given consent, a session end creates a job without prompts, and validated claims become Accepted. Disputed or below-threshold claims are never Accepted. After revocation, capture stops and committed knowledge stays.
+- **FR-050** (P01·P14) **Pilot retention.**
+  - The pilot ends **26 Dec 2026 08:00 IST**.
+  - Data is deleted at **9 Jan 2027 08:00 IST**.
+  - This is disclosed before first use, export is available until deletion, and backups follow BR-033.
+  - AC: The notice is shown before any data is stored. After the deletion time, live data is gone and a receipt remains. A restore re-applies forgets and deletions before data is served.
+- **FR-051** (Demo Org) A **separate synthetic Demo Organization**, filled through the real pipeline with the FB, E1–E3 and W worlds. No hardcoded answers. It is isolated, and it is the only place for destructive tests.
+  - AC: FB query results come from committed pipeline records, and no answer string is in code or config. No Demo record appears in a real workspace.
+
+### MVP 2 — Page 09 (hard gate)
+- **FR-041** (SPIKE-4) A 3D monochrome Mesh with 4 fixed levels of automatic content, 8 permanent controls and contextual Focus Mode.
+  - AC: Level 1 shows real-count clusters with auto-rotate on. A cluster click opens Level 2 without hiding the other clusters. "+N more" opens the rest.
+- **FR-042** Lines: grouping and relationships are drawn differently. Lines between closed groups are bundled with a count; open items show exact endpoints. A click shows meaning and source. No decorative lines, no double counting.
+  - AC: 2 real links show one "2 links" line, then 2 exact lines when opened. With no stored relation, there is no line.
+- **FR-043** Find covers search, jump, filters, history, evidence and prefilled actions. Nothing is auto-submitted and there are no fake results.
+  - AC: "Correct this memory" opens P05 prefilled and unsubmitted. Nonsense shows "No result".
+- **FR-044** The Inspector answers 4 questions, with confidence or Unknown, and has page links.
+  - AC: The historical view disables Correct. An absent conflict shows an empty state.
+- **FR-045** Evidence View: deep link with the same question, time and records; As answered / Current; supporting / opposing / missing; proves / does not prove. Focus Mode dims to 90% and blurs, with no data or permission change.
+  - AC: PR #480 shows "proves merge; not production". Reset restores the linked highlight.
+- **FR-046** Read-only historical rewind with separate knowledge, session and structure histories.
+  - AC: The FB clock queries show the specified values. Correct is disabled, and forgotten records never appear.
+- **FR-047** Organization review by an authorized editor: Accept, Rename, Move, Merge, Split (each with preview and confirm), Pin, Dismiss. All of it is kept in history.
+  - AC: A pinned group is not moved. A merge loses or duplicates nothing. A merged group being viewed is followed, or the parent is shown.
+- **FR-048** The Structured Map is locked ("Coming soon" + "Go back"). States: empty, pending, loading, error, denied, unavailable.
+  - AC: Go back keeps the selection. A new account shows no placeholder dots.
+
+## B2. Non-functional requirements
+- **NFR-001** Isolation: zero exposure outside grants across UI, CLI, MCP, links, counts, aliases, edges, errors, diffs, summaries, search and exports. Parameterized tests on every endpoint and tool, plus E3-6 and RG-2.
+- **NFR-002** ≥ 15 concurrent users across ≥ 2 Orgs on the deployed free stack, 10-minute mixed load. No leak, no loss, ≤ 1% errors, p95 ≤ 2× NFR-003. Approved; **unverified until measured** [SPIKE-5].
+- **NFR-003** Warm, ≤ 5,000 claims per workspace: Ask/evidence p95 ≤ 3 s, navigation ≤ 2 s, P09 Level 1 ≤ 5 s, wake from sleep ≤ 60 s with a status. Approved; **unverified until measured**.
+- **NFR-004** INR 0 pilot hosting on the ADR-001 free tiers. No automatic paid upgrade.
+- **NFR-005** HTTPS. Verified tokens. Scoped, expiring, revocable CLI/MCP credentials. No unauthenticated remote MCP. No privileged DB credentials in clients. Rate limits.
+- **NFR-006** Secrets are excluded before storage and never logged, exported or forwarded. BYOK keys are either:
+  - session-only, or
+  - encrypted in Supabase Vault, write-only, decrypted only in the backend at call time, and purged at retention (D-25).
+- **NFR-007** Committed data survives restarts and redeploys. A restore drill is run on isolated data. Backup behavior follows BR-033 [SPIKE-5].
+- **NFR-008** No duplicates from resubmission, re-import, re-sync, hook + import, retry or refresh.
+- **NFR-009** Every displayed claim, edge, count and evidence item maps to a stored record, checked automatically.
+- **NFR-010** Structured logs with request IDs (no PII or secrets), error tracking, uptime checks.
+- **NFR-011** Keyboard, labels and contrast. P09 status is shown by text or shape, not color alone.
+- **NFR-012** Zero → connected + attached in ≤ 10 minutes (target, unverified).
+- **NFR-013** BYOK token, time and request caps, plus bounded job leases and capped attempts, all enforced server-side. Local embedding batches are bounded.
+- **NFR-014** Untrusted input is data, never instructions (E2-7).
+- **NFR-015** CLI on Windows 11, macOS and Linux with Python 3.12 (A-015). The local embedding runtime is an optional install extra; the base CLI works without it [SPIKE-6].
+- **NFR-016** MVP 1 + MVP 2 in production via CI by **5 Dec 2026 08:00 IST**, with staging smoke and one rehearsed rollback.
+- **NFR-017** Reproducibility: recomputation uses stored evidence only, with no new inference. Results are identical across reruns and restarts (verified by FR-052).
+
+## B3. Business rules
+- **BR-001** Personal and Org are fully isolated. The only crossing is a separately confirmed Share (BR-021).
+- **BR-002** "My Work" is a filtered Org view. Personal content is never auto-shared.
+- **BR-003** Role × action matrix (D-03, D-12):
+
+| Action | Owner | Admin | Member R+W | Member R |
+|---|---|---|---|---|
+| Read, Ask, evidence | if granted | if granted | yes | yes |
+| Add, upload, import, enable capture | if granted write | if granted write | yes | no |
+| Retract source | if granted write | if granted write | no | no |
+| Review organization (FR-047) | if granted write | if granted write | yes | no |
+| **Forget Org project content** | **if granted on that project** | no | no | no |
+| Members (verified ID), grants, projects | yes | yes (not Owners) | no | no |
+| Promote/demote Owner or Admin | yes | no | no | no |
+| Export Org project | if granted | if granted | no | no |
+| Personal workspace (incl. Forget) | its owner only; no Org role | | | |
+
+- **BR-004** An Org always keeps ≥ 1 Owner.
+- **BR-005** Titles, roles and AI groups grant no knowledge access. Only project grants do, and grant changes are recorded.
+- **BR-006** Revocation takes effect immediately on every surface and every credential.
+- **BR-007** Nothing is imported without preview and consent. Connected is not consent to capture.
+- **BR-008** Secrets are excluded before storage and never shown back.
+- **BR-009** Conflict outcomes come from the deterministic rules. The UI never picks a winner.
+- **BR-010** Equal standing for the same subject, scope and time → Disputed.
+- **BR-011** A different environment, scope or time → coexist. Rejected ≠ conflict. Stale ≠ false.
+- **BR-012** Replacement closes and keeps the old interval.
+- **BR-013** Derived or echoed sources, **including E-BRAIN's own output**, are not independent corroboration.
+- **BR-014** Confidence comes only from the approved rules, otherwise "Unknown". Merged ≠ deployed. "Done" ≠ verified. Plan ≠ action.
+- **BR-015** Upload date ≠ effective date. An unknown effective date stays blank.
+- **BR-016** Pending, Quarantined, Disputed and Needs review claims are never returned as Accepted.
+- **BR-017** Dependents are re-evaluated and the outcome is recorded. Only evidence-backed dependencies count.
+- **BR-018** Evidence traces to records. Summaries are labelled. Missing stays Missing. Opposing evidence is shown. Answer-time snapshots are kept.
+- **BR-019** Links never grant access. Restricted or forgotten content is never shown, not even blurred or as a count.
+- **BR-020** Forget is irreversible. It blocks retrieval from confirmation onward and overrides every historical cutoff. Exported copies cannot be recalled, and the user is told so.
+- **BR-021** A Share needs its own confirmation on P14 and both grants. It makes a sanitized copy with no live link.
+- **BR-022** Retraction ≠ deletion. The belief becomes Retracted and dependents are recomputed from surviving eligible evidence. Quarantined claims are never promoted, and the pre-retraction view is kept.
+- **BR-023** Historical views are read-only.
+- **BR-024** Sessions and evidence are never edited in place.
+- **BR-025** Organization groups knowledge but never invents it. Unclear items go to Unclassified. Pinned groups stay.
+- **BR-026** No platform LLM and no cloud-side embedding inference. No reuse of agent tokens. No silent model switch. The execution order is fixed and recorded: BYOK, then BYOI, then PENDING (SCR-008).
+- **BR-027** Data-changing actions from Find, Inspector or links need user confirmation. Agent writes need capture consent.
+- **BR-028** Refresh, retry, back and reopen never repeat a write.
+- **BR-029** A credential is bound to one user and an explicit scope.
+- **BR-030** Records are append-only. **Only an authorized Forget or retention deletion removes content**; it leaves a content-free stub and triggers FR-028.
+- **BR-031** Commit gate: weak, unverified, ambiguous, injection-flagged or disputed claims cannot become Accepted on their own.
+- **BR-032** Temporal semantics are as in B0. Late or out-of-order data never changes past known-time answers. Repeated values stay as separate intervals. Overrides expire automatically.
+- **BR-033** Retention: delete at 9 Jan 2027 08:00 IST. **Target** ≤ 7-day backup retention after deletion, **subject to verification** (no unsupported guarantee is promised). Every restore re-applies permanent forget exclusions and deletions before serving.
+- **BR-034** Connected ≠ active ≠ done. Only an eligible execution source owned by the submitter runs a job. COMPLETED only after a validated commit.
+- **BR-035** Destructive verification runs only on isolated synthetic data (Demo Org or fixtures).
+- **BR-036** Demo and regression data are synthetic, labelled and go through the real pipeline. Recorded extraction is never proof of a live integration.
+
+## B4. Assumptions
+**Confirmed:**
+- A-002 (D-05).
+- A-004 (D-07; unverified until measured).
+- A-007 (ADR-001).
+- A-011 (D-10 → FR-051).
+- A-001 is **closed** by D-11: a Google fallback covers users without GitHub.
+
+**Unverified, pending spikes:** A-003 (SPIKE-5), A-005 and A-006 (SPIKE-1), A-008 (SPIKE-3).
+
+**Confirmed by the owner at the Stage 1.2 kickoff (3 Dec 2026):**
+
+| ID | Decision |
+|---|---|
+| A-009 | Pilot targets: 50 registered users, 15 concurrent users, ≤ 5,000 claims per workspace. These are **unverified** until measured (SPIKE-5). |
+| A-010 | Content is English only. Timestamps are stored in UTC; IST is the default display (D-15). |
+| A-012 | Unsaved drafts are not restored in MVP. |
+| A-013 | Git metadata comes from a local Git repository only. GitHub API import is out of scope. GitHub OAuth sign-in stays. |
+| A-014 | One account can hold several agent connections. Each has its own scoped, independently revocable credential. |
+| A-015 | CLI targets are Windows 11, macOS and Linux with Python 3.12, subject to compatibility verification. |
+
+No assumptions remain open.
+
+## B5. Out of scope and deferred
+- **Out of scope:**
+  - Billing; Kubernetes, microservices and multi-region.
+  - Live agents beyond the four.
+  - Automatic watching of web chats.
+  - Source-code ingestion; unconsented ingestion; automatic expansion of import scope.
+  - A functional 2D map.
+  - A platform LLM key.
+  - SSO, SAML and SCIM; email invites.
+  - Mobile apps.
+  - "Pick winner"; manual job retry or cancel.
+  - Recall of exported copies and forensic deletion guarantees.
+  - Per-record audiences (FB S5 uses a restricted project).
+  - A replay admin UI.
+  - Load guarantees beyond 15 users.
+- **Deferred by owner (SCR-007):** W-2 counterfactual trust simulation, until after 5 Dec.
+- **Non-gating:** the LLM baseline comparison, run if time permits.
+
+## B6. Decision log (all resolved 2 Dec 2026)
+| ID | Decision |
+|---|---|
+| D-01 | RG-1…8 approved. Both continuity directions are tested. Destructive tests on isolated data. |
+| D-02 / D-11 | GitHub OAuth primary; Google OAuth (managed auth) verified fallback. Verification is never disabled. |
+| D-03 / D-12 | Roles and explicit grants. Retraction and Org export Owner/Admin. Org Forget Owner + project grant. Personal Forget by its owner. |
+| D-04 | Automatic processing and validated commit after capture consent. Uncertain or disputed never Accepted. Share confirmed separately. |
+| D-05 | Session-only BYOK (Anthropic, OpenAI). Agent first. No platform key. *Superseded 3 Dec 2026 by D-23/D-25/D-26 (SCR-008); "No platform key" stands.* |
+| D-06 / D-14 | Docs, Git metadata and transcripts. 5 MB / 500 files. ≤ 20 MB batches with manifest, consent, progress and idempotency. |
+| D-07 | Targets approved, unverified until measured. |
+| D-08 / D-13 / D-16 | Pilot ends 26 Dec 2026 08:00 IST; deletion 9 Jan 2027 08:00 IST. Target ≤ 7-day backup retention, subject to verification. |
+| D-09 | H/M/L/Unknown. Rules finalized in the memory-engine slice spec. Fixtures are regression only. |
+| D-10 | Synthetic Demo Org through the real pipeline. |
+| D-15 | A date-only query = 00:00 in the displayed timezone. UTC internally. Fixtures keep UTC. |
+| SCR-007 | Replay, retraction, restoration, forget, restart and determinism are mandatory MVP 1 (FR-052, CI harness, no UI). P09 rewind stays MVP 2. W-2 deferred. Baseline non-gating. |
+
+**Stage 1.2 owner decisions (3 Dec 2026):**
+
+| ID | Decision |
+|---|---|
+| D-17 | Capture: the agent skill submits extraction proposals in-session at checkpoints. The session-end hook uploads the transcript and creates a job for a later eligible source (FR-049). |
+| D-18 | Only the **submitter's own** eligible sources may claim the submitter's inference jobs (FR-018). |
+| D-19 | Both agent transports call the same services. The local stdio bridge is built first; remote HTTPS MCP is promoted only if SPIKE-1 passes. |
+| D-20 | CLI login: a device code approved on P08 with a scope choice, producing a per-connection credential (FR-006). |
+| D-21 | One authoritative ordered event sequence per workspace. |
+| D-22 | Claim projections update in the same transaction as the event. Transitive re-evaluation and organization run as durable deterministic jobs. |
+| D-23 | **Adaptive Intelligence Execution**: BYOK (primary when configured), then BYOI (default), then PENDING. Execution source recorded. SCR-008. |
+| D-24 | Groups are deterministic from stored records. Optional agent-proposed labels are validated. Neutral names when no runtime is available; unclear items go to Unclassified (FR-029). |
+| D-25 | BYOK keys: Supabase Vault encryption, write-only, rotate or delete at any time, purged at retention. Session-only stays an option. |
+| D-26 | Provider-neutral adapter with a capability probe. MVP adapters: Anthropic, OpenAI and generic OpenAI-compatible. |
+| D-27 | User-owned embedding compute: an FTS baseline plus pgvector. Embeddings come only from the local CLI or the user's API; no cloud embedding inference. SCR-009. |
+| D-28 | The BYOK worker runs inside the Render API process. A submission wakes it; a startup recovery sweep runs on wake. |
+| D-29 | Local embedding runtime: fastembed + all-MiniLM-L6-v2 (384-d, CPU), an optional CLI extra, pinned per workspace. |
+| D-30 | Gated: executor, BYOI, Vault BYOK with 3 adapters, execution-source provenance, FTS retrieval. **Non-gating:** local embeddings + pgvector (FR-053). |
+| D-31 | A mandatory authorization and scoped data-access layer, plus PostgreSQL RLS as defense in depth. Client-supplied tenant or project IDs are never trusted. |
+| D-32 | A content-free forget/deletion ledger, mirrored outside the backups. Every restore re-applies it before serving. |
+
+## B7. Release gates (approved)
+All must pass in production by 5 Dec 08:00 IST with real evidence. Destructive steps run on isolated data.
+1. RG-1: CI deploy to production; rollback rehearsed; INR 0 spent.
+2. RG-2: two real users; isolation and revocation (incl. E3-6) pass with zero leaks.
+3. RG-3: clean-machine install, login, attach, preview/consent import, and re-sync with no duplicates.
+4. RG-4: real **Claude Code → Codex and Codex → Claude Code** round trips, with no E-BRAIN key.
+5. RG-5: Claude Web and ChatGPT Web connector or fallback round trip; the limitation is shown.
+6. RG-6: Demo Org conflict demo: history, Disputed, coexist, re-evaluated dependent, Valid/Known.
+7. RG-7: agent evidence opens the P09 Evidence View; a forwarded link is denied to a non-member.
+8. RG-8: every gated FR AC passes (incl. the FR-052 harness over E1–E3, FB, W-1 and W-3); the 15-user load passes. FR-053 is non-gating (D-30); its result is recorded but does not block release.
+
+## B8. Technical spikes (Stage 2 — all pending, none executed)
+| Spike | Question | Success criteria | Fallback |
+|---|---|---|---|
+| SPIKE-1 | Can Claude Code and Codex call E-BRAIN over authenticated HTTPS MCP, and are web connectors available? | Real round trips in both directions; expiry and revoke work; connector eligibility recorded per plan | Local stdio bridge with scoped credentials; web context pack + transcript import |
+| SPIKE-2 | Do GitHub and Google OAuth work in the Streamlit web app, with the same identity on the CLI and MCP? | Both providers sign in; the CLI login maps to the same user; tokens are verified | Google-only if the GitHub flow fails (D-11); no unverified path |
+| SPIKE-3 | Can the submitter's active agent claim and complete a job with no platform key, and can a Vault-stored BYOK key run jobs with every agent offline? | Extraction commits; one winner per claim race; lease return; no-runtime state; another user cannot claim; Vault works on the free plan; the capability probe works for all 3 adapters; execution source recorded; latency recorded | BYOK path; session-only key if Vault is unavailable (owner decision); honest PENDING state |
+| SPIKE-4 | Can the 3D component handle click, zoom and evidence deep links on an authorized payload? | Interactions and deep link work with ≥ 5,000 records summarized | Simplified 3D cluster view with the same controls (owner approval needed) |
+| SPIKE-5 | Does the free stack deploy, roll back, carry 15 users and back up/restore? Where does the mirrored forget ledger live? | All five verified with evidence; a restore drill re-applies the ledger | Document limits; any paid option needs owner approval |
+| SPIKE-6 | Does fastembed + all-MiniLM-L6-v2 install and run on Windows 11, macOS and Linux with Python 3.12, and is pgvector available on Supabase Free? | Install size, RAM, CPU and batch time recorded; vectors match the workspace profile; hybrid Ask within scope | FTS-only retrieval (FR-031); FR-053 is non-gating |
+
+## B9. Traceability and risks
+- **Mandatory coverage:**
+  - Install and adoption: FR-006–009.
+  - Agents and continuity: FR-011–016.
+  - Web limits and fallback: FR-013–015.
+  - Multi-user and isolation: FR-001–005, BR-001–006, NFR-001.
+  - Capture and organization: FR-021, FR-022, FR-029, FR-049.
+  - Conflict, time, provenance, confidence, self-healing, replay: FR-024–028, FR-052, BR-009–017, BR-022, BR-030–032.
+  - Evidence: FR-032–034, FR-045.
+  - Adaptive intelligence (BYOK/BYOI): FR-017–020, BR-026, BR-034 (SCR-008).
+  - Retrieval and embeddings: FR-031, FR-053 (SCR-009).
+- **Pages:**
+  - P01 FR-001 · P02 FR-002/003 · P03 FR-035 · P04 FR-031.
+  - P05 FR-023 · P06 FR-024 · P07 FR-036 · P08 FR-037.
+  - P10–12 FR-039 · P13 FR-004 · P14 FR-038 · P09 FR-041–048.
+- **Original cases and EX-01…21:** full mapping in `acceptance-scenarios.md` §1 and §3.
+- **Risks:**
+  - About 3 days for 53 FRs. All are gated except FR-053.
+  - The D-09 rules must be written first.
+  - All 6 spikes are unverified.
+  - SCR-008/009 add scope on 3 Dec. FR-053 is non-gating so that it cannot block release.
+  - Free-tier backup capability is unknown.
+
+  Slips are reported against RG-1…8. Nothing is dropped silently.

@@ -1,0 +1,63 @@
+# Secrets and environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+secrets.*
+credentials*.json
+*credentials*
+*.token
+.netrc
+
+# Agent / local tooling (may hold credentials or private transcripts)
+.claude/settings.local.json
+.claude/projects/
+.codex/
+transcripts/
+*.transcript.*
+sessions/private/
+.ebrain/
+
+# Python
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# Node
+node_modules/
+
+# Local databases and data
+*.db
+*.sqlite
+*.sqlite3
+*.sql.gz
+*.dump
+data/
+backups/
+*.bak
+user-data/
+exports/
+
+# Logs and temp
+*.log
+*.tmp
+*.temp
+*.swp
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
