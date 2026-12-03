@@ -1,0 +1,7 @@
+*
+!requirements.txt
+!ebrain
+!.streamlit
+**/__pycache__
+**/*.pyc
+.streamlit/secrets.toml

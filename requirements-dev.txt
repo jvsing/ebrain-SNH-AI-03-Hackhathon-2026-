@@ -1,0 +1,8 @@
+-r requirements.txt
+mypy==2.4.1
+openapi-spec-validator==0.9.0
+pytest==9.2.0
+PyYAML==6.0.4
+ruff==0.17.6
+types-PyYAML==6.0.12.20261122
+playwright==1.65.3  # tests/local/e2e.py only

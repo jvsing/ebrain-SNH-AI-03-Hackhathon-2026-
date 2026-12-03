@@ -1,0 +1,4 @@
+# Reviewed false positives only. Each line is one finding in one commit.
+# The published example WebSocket key of RFC 6455 (base64 of "the sample nonce"), formerly in a test:
+10d597e2e6e7ac0f57dc18247c6921706e96a9d0:tests/test_server.py:generic-api-key:81
+3ae425c5bb80601dae73fe79fea0df386ae3700a:tests/test_server.py:generic-api-key:81

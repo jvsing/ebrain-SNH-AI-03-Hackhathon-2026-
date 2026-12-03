@@ -1,0 +1,11 @@
+# Runtime (pinned). Python 3.12.
+alembic==1.20.1
+cryptography==51.0.0
+fastapi==0.165.0
+httpx==0.29.0
+psycopg[binary]==3.3.9
+pydantic==2.14.4
+PyJWT[crypto]==2.15.1
+SQLAlchemy==2.1.9
+streamlit==1.68.0
+uvicorn==0.55.0

@@ -1,0 +1,283 @@
+"""API response and request models of the deadline MVP. All data is scoped to the caller's own workspace."""
+
+from datetime import datetime
+from typing import Annotated, Literal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+from .vocabulary import (
+    AgentKind,
+    ClaimLayer,
+    ClaimStatus,
+    Confidence,
+    EvidenceRole,
+    ForgetTargetKind,
+    RelationType,
+    ResolutionAction,
+    SourceKind,
+    SupportRole,
+    TrustClass,
+)
+
+
+class View(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class Problem(View):
+    """Every non-2xx response, as application/problem+json. Safe text only."""
+
+    type: str
+    title: str
+    status: int
+    code: str
+    request_id: str
+
+
+class Health(View):
+    status: Literal["ok"]
+    version: str
+
+
+class Readiness(View):
+    sign_in: Literal["ok", "not_configured"]
+    database: Literal["ok", "unavailable", "not_configured", "over_privileged"]
+    schema_baseline: str | None
+
+
+class NoticeView(View):
+    version: str
+    text: str
+
+
+class AcknowledgeNotice(View):
+    version: str
+
+
+class Me(View):
+    user_id: UUID
+    github_login: str
+    notice_acknowledged: bool
+    workspace_id: UUID | None = Field(description="Null until the current notice is acknowledged.")
+
+
+class DecisionView(View):
+    candidate_index: int | None
+    action: ResolutionAction
+    reason_code: str
+    explanation: str
+    memory_id: UUID | None = None
+    affected_memory_ids: list[UUID] = Field(default_factory=list)
+
+
+class SubmissionNotice(View):
+    code: str
+    evidence_ref: str | None = None
+    candidate_index: int | None = None
+
+
+class SubmissionResult(View):
+    session_id: UUID | None = Field(description="Null for a dry run.")
+    dry_run: bool
+    revision: int
+    decisions: list[DecisionView]
+    notices: list[SubmissionNotice]
+
+
+class MemorySummary(View):
+    memory_id: UUID
+    project: str
+    subject: str
+    predicate: str
+    value: str
+    scope: dict[str, str]
+    layer: ClaimLayer
+    status: ClaimStatus
+    confidence: Confidence
+    stale: bool
+    reason_code: str
+    explanation: str
+    valid_from: datetime | None
+    valid_to: datetime | None
+
+
+class MemoryList(View):
+    items: list[MemorySummary]
+    valid_at: datetime
+    known_at: datetime
+    revision: int
+
+
+class MemoryVersionView(View):
+    status: ClaimStatus
+    confidence: Confidence
+    valid_from: datetime | None
+    valid_to: datetime | None
+    known_from: datetime
+    known_to: datetime | None
+    reason_code: str
+    explanation: str
+
+
+class EvidenceView(View):
+    evidence_id: UUID
+    session_id: UUID
+    agent_kind: AgentKind
+    source_kind: SourceKind
+    source_label: str
+    trust_class: TrustClass
+    author_label: str | None
+    origin_ref: str | None
+    observed_at: datetime
+    excerpt: str
+    role: SupportRole
+    independent: bool
+    is_ebrain_echo: bool
+
+
+class RelationView(View):
+    type: RelationType
+    direction: Literal["OUT", "IN"]
+    memory_id: UUID
+    label: str
+    status: ClaimStatus
+
+
+class MemoryDetail(View):
+    memory: MemorySummary
+    versions: list[MemoryVersionView]
+    evidence: list[EvidenceView]
+    relations: list[RelationView]
+
+
+class SessionSummary(View):
+    session_id: UUID
+    agent_kind: AgentKind
+    title: str | None
+    project: str
+    author_label: str | None
+    submitted_at: datetime
+    evidence_count: int
+
+
+class SessionList(View):
+    items: list[SessionSummary]
+
+
+class SessionEvidence(View):
+    evidence_id: UUID
+    source_kind: SourceKind
+    source_label: str
+    trust_class: TrustClass
+    content: str
+    observed_at: datetime
+    injection_flagged: bool
+    redaction_count: int
+
+
+class SessionDetail(View):
+    session: SessionSummary
+    evidence: list[SessionEvidence]
+
+
+class AskRequest(View):
+    question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+    project: str | None = None
+    valid_at: datetime | None = None
+    known_at: datetime | None = None
+
+
+class AskResult(View):
+    question: str
+    answers: list[MemorySummary] = Field(description="Statuses are always shown; only ACCEPTED is current truth.")
+    needs_context: list[str] = Field(
+        default_factory=list, description="Projects or scopes the caller must choose from."
+    )
+    unknown: bool
+    snapshot_id: UUID | None
+    evidence_path: str | None = Field(description="Web path that opens the stored evidence snapshot.")
+    valid_at: datetime
+    known_at: datetime
+    retrieval: Literal["KEYWORD"] = "KEYWORD"
+
+
+class ContextPack(View):
+    """Accepted, current knowledge for an agent. Carries no evidence content (FR-034). Echo it back as an echo."""
+
+    project: str | None
+    items: list[MemorySummary]
+    disputed_or_review: int
+    generated_at: datetime
+
+
+class SnapshotItem(View):
+    role: EvidenceRole
+    memory: MemorySummary | None
+    evidence: EvidenceView | None
+    description: str | None
+
+
+class Snapshot(View):
+    snapshot_id: UUID
+    question: str | None = Field(description="Null when part of the contributing content is no longer available.")
+    created_at: datetime
+    valid_at: datetime
+    known_at: datetime
+    rule_set_version: str
+    items: list[SnapshotItem]
+    unavailable: bool = Field(description="Some content is gone. No count or position is disclosed (BR-043).")
+
+
+class ConflictSide(View):
+    memory: MemorySummary
+    evidence: list[EvidenceView]
+
+
+class Conflict(View):
+    subject: str
+    predicate: str
+    scope: dict[str, str]
+    sides: list[ConflictSide]
+    kind: Literal["DISPUTED", "QUARANTINED", "NEEDS_REVIEW"]
+
+
+class ConflictList(View):
+    items: list[Conflict]
+
+
+class ForgetRequest(View):
+    target_kind: ForgetTargetKind
+    target_id: UUID
+
+
+class ForgetPreview(View):
+    target_kind: ForgetTargetKind
+    target_id: UUID
+    revision: int
+    sessions: int
+    evidence_items: int
+    memories: int
+    dependents: int
+    warnings: list[str]
+
+
+class ForgetConfirm(View):
+    target_kind: ForgetTargetKind
+    target_id: UUID
+    expected_revision: int
+    confirm: Literal[True]
+
+
+class ForgetReceipt(View):
+    operation_id: UUID
+    completed_at: datetime
+    revision: int
+    purged_evidence_items: int
+    purged_memories: int
+
+
+class DemoLoadResult(View):
+    sessions_submitted: int
+    decisions: list[DecisionView]
+    synthetic: Literal[True] = True

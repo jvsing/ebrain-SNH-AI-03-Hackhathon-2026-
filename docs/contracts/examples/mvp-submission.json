@@ -1,0 +1,32 @@
+{
+  "session": {
+    "agent_kind": "CLAUDE_CODE",
+    "external_session_id": "synthetic-session-001",
+    "title": "SYNTHETIC: runtime upgrade",
+    "project": "payments-demo"
+  },
+  "evidence": [
+    {
+      "ref": "log1",
+      "source_kind": "LOG",
+      "source_label": "SYNTHETIC deployment log",
+      "content": "2026-11-03 deploy: server-a production migrated to Python 3.12.",
+      "origin_ref": "logs/deploy-2026-11-03.txt"
+    }
+  ],
+  "candidates": [
+    {
+      "subject": "Server A",
+      "subject_aliases": ["server-a", "srv-a"],
+      "predicate": "python version",
+      "value": "3.12",
+      "scope": {"environment": "production"},
+      "evidence_ref": "log1",
+      "excerpt": "server-a production migrated to Python 3.12",
+      "valid_from": "2026-11-03T00:00:00Z",
+      "change_hint": "SUPERSEDES"
+    }
+  ],
+  "idempotency_key": "synthetic-001-upgrade",
+  "dry_run": false
+}

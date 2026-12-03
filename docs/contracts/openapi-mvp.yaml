@@ -1,0 +1,2623 @@
+# Generated from ebrain/contracts by scripts/export_contract.py. Do not edit by hand.
+openapi: 3.1.0
+info:
+  title: E-BRAIN deadline MVP API
+  description: Contract-first source of truth for SCR-024. The full-product contract stays in openapi.yaml.
+  version: 0.1.0-mvp
+paths:
+  /api/health:
+    get:
+      tags:
+      - system
+      summary: Get Health
+      operationId: getHealth
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+  /api/ready:
+    get:
+      tags:
+      - system
+      summary: Get Readiness
+      description: 503 until sign-in and the restricted database login both work. Reports states only, never details.
+      operationId: getReadiness
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
+  /api/v1/notice:
+    get:
+      tags:
+      - system
+      summary: Get Notice
+      operationId: getNotice
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoticeView'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/me:
+    get:
+      tags:
+      - identity
+      summary: Get Me
+      operationId: getMe
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - userSession: []
+  /api/v1/me/notice:
+    post:
+      tags:
+      - identity
+      summary: Acknowledge Notice
+      description: Stores the acknowledgment and creates the Personal workspace once (FR-002, BR-045).
+      operationId: acknowledgeNotice
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcknowledgeNotice'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - userSession: []
+  /api/v1/submissions:
+    post:
+      tags:
+      - memory
+      summary: Submit
+      description: Validates, screens and resolves candidates synchronously (D-61). Idempotent by idempotency_key.
+      operationId: submit
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Submission'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmissionResult'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - userSession: []
+  /api/v1/memories:
+    get:
+      tags:
+      - memory
+      summary: List Memories
+      description: Current memories, or the view at the given clocks (FR-027). Historical views are read-only.
+      operationId: listMemories
+      security:
+      - userSession: []
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+          title: Q
+      - name: project
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Project
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/ClaimStatus'
+          - type: 'null'
+          title: Status
+      - name: valid_at
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Valid At
+      - name: known_at
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Known At
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 100
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryList'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Forbidden
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unprocessable Entity
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Too Many Requests
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Internal Server Error
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Service Unavailable
+  /api/v1/memories/{memory_id}:
+    get:
+      tags:
+      - memory
+      summary: Get Memory
+      operationId: getMemory
+      security:
+      - userSession: []
+      parameters:
+      - name: memory_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Memory Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryDetail'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Forbidden
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unprocessable Entity
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Too Many Requests
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Internal Server Error
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Service Unavailable
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Not Found
+  /api/v1/ask:
+    post:
+      tags:
+      - retrieval
+      summary: Ask
+      description: Keyword retrieval; stores an answer-time evidence snapshot (FR-031, FR-032).
+      operationId: ask
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AskRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AskResult'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - userSession: []
+  /api/v1/context:
+    get:
+      tags:
+      - retrieval
+      summary: Get Context
+      operationId: getContext
+      security:
+      - userSession: []
+      parameters:
+      - name: project
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Project
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 50
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContextPack'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Forbidden
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unprocessable Entity
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Too Many Requests
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Internal Server Error
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Service Unavailable
+  /api/v1/evidence/{snapshot_id}:
+    get:
+      tags:
+      - retrieval
+      summary: Get Evidence
+      description: 'A forwarded link opens nothing for anyone else: unknown and foreign both give 404 (BR-043).'
+      operationId: getEvidence
+      security:
+      - userSession: []
+      parameters:
+      - name: snapshot_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Snapshot Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Snapshot'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Forbidden
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unprocessable Entity
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Too Many Requests
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Internal Server Error
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Service Unavailable
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Not Found
+  /api/v1/conflicts:
+    get:
+      tags:
+      - memory
+      summary: List Conflicts
+      description: There is no "pick a winner" operation; conflicts resolve through evidence (BR-009).
+      operationId: listConflicts
+      security:
+      - userSession: []
+      parameters:
+      - name: project
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Project
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConflictList'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Forbidden
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unprocessable Entity
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Too Many Requests
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Internal Server Error
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Service Unavailable
+  /api/v1/sessions:
+    get:
+      tags:
+      - sources
+      summary: List Sessions
+      operationId: listSessions
+      security:
+      - userSession: []
+      parameters:
+      - name: project
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Project
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 100
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionList'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Forbidden
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unprocessable Entity
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Too Many Requests
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Internal Server Error
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Service Unavailable
+  /api/v1/sessions/{session_id}:
+    get:
+      tags:
+      - sources
+      summary: Get Session
+      operationId: getSession
+      security:
+      - userSession: []
+      parameters:
+      - name: session_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Session Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionDetail'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Forbidden
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unprocessable Entity
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Too Many Requests
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Internal Server Error
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Service Unavailable
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Not Found
+  /api/v1/forget/preview:
+    post:
+      tags:
+      - forget
+      summary: Preview Forget
+      operationId: previewForget
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForgetRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForgetPreview'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - userSession: []
+  /api/v1/forget/confirm:
+    post:
+      tags:
+      - forget
+      summary: Confirm Forget
+      description: Irreversible. Blocks and purges in one transaction; a stale revision is 409 REVISION_CONFLICT
+        (BR-020).
+      operationId: confirmForget
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForgetConfirm'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForgetReceipt'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - userSession: []
+  /api/v1/graph:
+    get:
+      tags:
+      - mesh
+      summary: Get Graph
+      operationId: getGraph
+      security:
+      - userSession: []
+      parameters:
+      - name: project
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Project
+      - name: include_evidence
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Include Evidence
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 1000
+          minimum: 1
+          default: 400
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GraphPayload'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Forbidden
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unprocessable Entity
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Too Many Requests
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Internal Server Error
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Service Unavailable
+  /api/v1/demo/load:
+    post:
+      tags:
+      - demo
+      summary: Load Demo
+      description: Submits the labelled synthetic dataset through the real pipeline into the caller's own workspace.
+      operationId: loadDemo
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DemoLoadResult'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - userSession: []
+components:
+  schemas:
+    AcknowledgeNotice:
+      properties:
+        version:
+          type: string
+          title: Version
+      additionalProperties: false
+      type: object
+      required:
+      - version
+      title: AcknowledgeNotice
+    AgentKind:
+      type: string
+      enum:
+      - CLAUDE_CODE
+      - CODEX
+      - WEB
+      - IMPORT
+      - DEMO
+      title: AgentKind
+    AskRequest:
+      properties:
+        question:
+          type: string
+          maxLength: 500
+          minLength: 1
+          title: Question
+        project:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Project
+        valid_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Valid At
+        known_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Known At
+      additionalProperties: false
+      type: object
+      required:
+      - question
+      title: AskRequest
+    AskResult:
+      properties:
+        question:
+          type: string
+          title: Question
+        answers:
+          items:
+            $ref: '#/components/schemas/MemorySummary'
+          type: array
+          title: Answers
+          description: Statuses are always shown; only ACCEPTED is current truth.
+        needs_context:
+          items:
+            type: string
+          type: array
+          title: Needs Context
+          description: Projects or scopes the caller must choose from.
+        unknown:
+          type: boolean
+          title: Unknown
+        snapshot_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Snapshot Id
+        evidence_path:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Evidence Path
+          description: Web path that opens the stored evidence snapshot.
+        valid_at:
+          type: string
+          format: date-time
+          title: Valid At
+        known_at:
+          type: string
+          format: date-time
+          title: Known At
+        retrieval:
+          type: string
+          const: KEYWORD
+          title: Retrieval
+          default: KEYWORD
+      additionalProperties: false
+      type: object
+      required:
+      - question
+      - answers
+      - unknown
+      - snapshot_id
+      - evidence_path
+      - valid_at
+      - known_at
+      title: AskResult
+    CandidateClaim:
+      properties:
+        subject:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: Subject
+        subject_aliases:
+          items:
+            type: string
+            maxLength: 200
+            minLength: 1
+          type: array
+          maxItems: 8
+          title: Subject Aliases
+        predicate:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: Predicate
+        value:
+          type: string
+          maxLength: 2000
+          minLength: 1
+          title: Value
+        scope:
+          additionalProperties:
+            type: string
+            maxLength: 200
+            minLength: 1
+          propertyNames:
+            maxLength: 200
+            minLength: 1
+          type: object
+          maxProperties: 8
+          title: Scope
+          description: For example environment, component or repository.
+        evidence_ref:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{1,40}$
+          title: Evidence Ref
+        excerpt:
+          type: string
+          maxLength: 2000
+          minLength: 1
+          title: Excerpt
+          description: Exact quote from that evidence item; otherwise the candidate is rejected.
+        polarity:
+          $ref: '#/components/schemas/Polarity'
+          default: POSITIVE
+        modality:
+          $ref: '#/components/schemas/Modality'
+          default: STATEMENT
+        temporal_kind:
+          $ref: '#/components/schemas/TemporalKind'
+          default: BASE
+        valid_from:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Valid From
+          description: Unknown stays blank (BR-015).
+        valid_to:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Valid To
+        change_hint:
+          anyOf:
+          - $ref: '#/components/schemas/ChangeHint'
+          - type: 'null'
+        depends_on:
+          items:
+            $ref: '#/components/schemas/SlotRef'
+          type: array
+          maxItems: 8
+          title: Depends On
+      additionalProperties: false
+      type: object
+      required:
+      - subject
+      - predicate
+      - value
+      - evidence_ref
+      - excerpt
+      title: CandidateClaim
+    ChangeHint:
+      type: string
+      enum:
+      - SUPERSEDES
+      - REFINES
+      - CORRECTS
+      title: ChangeHint
+      description: What the submitter believes. The engine decides; a hint never forces an outcome (BR-009).
+    ClaimLayer:
+      type: string
+      enum:
+      - BASE
+      - OVERRIDE
+      title: ClaimLayer
+    ClaimStatus:
+      type: string
+      enum:
+      - ACCEPTED
+      - PROPOSAL
+      - REJECTED
+      - QUARANTINED
+      - DISPUTED
+      - NEEDS_REVIEW
+      - HISTORICAL
+      - RETRACTED
+      title: ClaimStatus
+    ClusterBasis:
+      type: string
+      enum:
+      - PROJECT
+      - SUBJECT
+      - RELATIONS
+      - UNCLASSIFIED
+      title: ClusterBasis
+    Confidence:
+      type: string
+      enum:
+      - HIGH
+      - MEDIUM
+      - LOW
+      - UNKNOWN
+      title: Confidence
+    Conflict:
+      properties:
+        subject:
+          type: string
+          title: Subject
+        predicate:
+          type: string
+          title: Predicate
+        scope:
+          additionalProperties:
+            type: string
+          type: object
+          title: Scope
+        sides:
+          items:
+            $ref: '#/components/schemas/ConflictSide'
+          type: array
+          title: Sides
+        kind:
+          type: string
+          enum:
+          - DISPUTED
+          - QUARANTINED
+          - NEEDS_REVIEW
+          title: Kind
+      additionalProperties: false
+      type: object
+      required:
+      - subject
+      - predicate
+      - scope
+      - sides
+      - kind
+      title: Conflict
+    ConflictList:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/Conflict'
+          type: array
+          title: Items
+      additionalProperties: false
+      type: object
+      required:
+      - items
+      title: ConflictList
+    ConflictSide:
+      properties:
+        memory:
+          $ref: '#/components/schemas/MemorySummary'
+        evidence:
+          items:
+            $ref: '#/components/schemas/EvidenceView'
+          type: array
+          title: Evidence
+      additionalProperties: false
+      type: object
+      required:
+      - memory
+      - evidence
+      title: ConflictSide
+    ContextPack:
+      properties:
+        project:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Project
+        items:
+          items:
+            $ref: '#/components/schemas/MemorySummary'
+          type: array
+          title: Items
+        disputed_or_review:
+          type: integer
+          title: Disputed Or Review
+        generated_at:
+          type: string
+          format: date-time
+          title: Generated At
+      additionalProperties: false
+      type: object
+      required:
+      - project
+      - items
+      - disputed_or_review
+      - generated_at
+      title: ContextPack
+      description: Accepted, current knowledge for an agent. Carries no evidence content (FR-034). Echo it back
+        as an echo.
+    DecisionView:
+      properties:
+        candidate_index:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Candidate Index
+        action:
+          $ref: '#/components/schemas/ResolutionAction'
+        reason_code:
+          type: string
+          title: Reason Code
+        explanation:
+          type: string
+          title: Explanation
+        memory_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Memory Id
+        affected_memory_ids:
+          items:
+            type: string
+            format: uuid
+          type: array
+          title: Affected Memory Ids
+      additionalProperties: false
+      type: object
+      required:
+      - candidate_index
+      - action
+      - reason_code
+      - explanation
+      title: DecisionView
+    DemoLoadResult:
+      properties:
+        sessions_submitted:
+          type: integer
+          title: Sessions Submitted
+        decisions:
+          items:
+            $ref: '#/components/schemas/DecisionView'
+          type: array
+          title: Decisions
+        synthetic:
+          type: boolean
+          const: true
+          title: Synthetic
+          default: true
+      additionalProperties: false
+      type: object
+      required:
+      - sessions_submitted
+      - decisions
+      title: DemoLoadResult
+    EdgeKind:
+      type: string
+      enum:
+      - ABOUT
+      - FROM_SESSION
+      - SUPPORTED_BY
+      - OPPOSED_BY
+      - SUPERSEDES
+      - REFINES
+      - CONTRADICTS
+      - DEPENDS_ON
+      - RELATED
+      title: EdgeKind
+    EvidenceInput:
+      properties:
+        ref:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{1,40}$
+          title: Ref
+          description: Local name used by candidates in this submission.
+        source_kind:
+          $ref: '#/components/schemas/SourceKind'
+        source_label:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: Source Label
+        content:
+          type: string
+          maxLength: 20000
+          minLength: 1
+          title: Content
+        origin_ref:
+          anyOf:
+          - type: string
+            maxLength: 200
+            minLength: 1
+          - type: 'null'
+          title: Origin Ref
+          description: File path, commit, URL or similar.
+        declared_trust:
+          anyOf:
+          - $ref: '#/components/schemas/TrustClass'
+          - type: 'null'
+          description: May only lower the rule-set trust.
+        is_ebrain_echo:
+          type: boolean
+          title: Is Ebrain Echo
+          description: Text that came from E-BRAIN itself; never corroborates.
+          default: false
+        derived_from_evidence_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Derived From Evidence Id
+      additionalProperties: false
+      type: object
+      required:
+      - ref
+      - source_kind
+      - source_label
+      - content
+      title: EvidenceInput
+    EvidenceRole:
+      type: string
+      enum:
+      - SUPPORTING
+      - OPPOSING
+      - MISSING
+      title: EvidenceRole
+    EvidenceView:
+      properties:
+        evidence_id:
+          type: string
+          format: uuid
+          title: Evidence Id
+        session_id:
+          type: string
+          format: uuid
+          title: Session Id
+        agent_kind:
+          $ref: '#/components/schemas/AgentKind'
+        source_kind:
+          $ref: '#/components/schemas/SourceKind'
+        source_label:
+          type: string
+          title: Source Label
+        trust_class:
+          $ref: '#/components/schemas/TrustClass'
+        author_label:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Author Label
+        origin_ref:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Origin Ref
+        observed_at:
+          type: string
+          format: date-time
+          title: Observed At
+        excerpt:
+          type: string
+          title: Excerpt
+        role:
+          $ref: '#/components/schemas/SupportRole'
+        independent:
+          type: boolean
+          title: Independent
+        is_ebrain_echo:
+          type: boolean
+          title: Is Ebrain Echo
+      additionalProperties: false
+      type: object
+      required:
+      - evidence_id
+      - session_id
+      - agent_kind
+      - source_kind
+      - source_label
+      - trust_class
+      - author_label
+      - origin_ref
+      - observed_at
+      - excerpt
+      - role
+      - independent
+      - is_ebrain_echo
+      title: EvidenceView
+    ForgetConfirm:
+      properties:
+        target_kind:
+          $ref: '#/components/schemas/ForgetTargetKind'
+        target_id:
+          type: string
+          format: uuid
+          title: Target Id
+        expected_revision:
+          type: integer
+          title: Expected Revision
+        confirm:
+          type: boolean
+          const: true
+          title: Confirm
+      additionalProperties: false
+      type: object
+      required:
+      - target_kind
+      - target_id
+      - expected_revision
+      - confirm
+      title: ForgetConfirm
+    ForgetPreview:
+      properties:
+        target_kind:
+          $ref: '#/components/schemas/ForgetTargetKind'
+        target_id:
+          type: string
+          format: uuid
+          title: Target Id
+        revision:
+          type: integer
+          title: Revision
+        sessions:
+          type: integer
+          title: Sessions
+        evidence_items:
+          type: integer
+          title: Evidence Items
+        memories:
+          type: integer
+          title: Memories
+        dependents:
+          type: integer
+          title: Dependents
+        warnings:
+          items:
+            type: string
+          type: array
+          title: Warnings
+      additionalProperties: false
+      type: object
+      required:
+      - target_kind
+      - target_id
+      - revision
+      - sessions
+      - evidence_items
+      - memories
+      - dependents
+      - warnings
+      title: ForgetPreview
+    ForgetReceipt:
+      properties:
+        operation_id:
+          type: string
+          format: uuid
+          title: Operation Id
+        completed_at:
+          type: string
+          format: date-time
+          title: Completed At
+        revision:
+          type: integer
+          title: Revision
+        purged_evidence_items:
+          type: integer
+          title: Purged Evidence Items
+        purged_memories:
+          type: integer
+          title: Purged Memories
+      additionalProperties: false
+      type: object
+      required:
+      - operation_id
+      - completed_at
+      - revision
+      - purged_evidence_items
+      - purged_memories
+      title: ForgetReceipt
+    ForgetRequest:
+      properties:
+        target_kind:
+          $ref: '#/components/schemas/ForgetTargetKind'
+        target_id:
+          type: string
+          format: uuid
+          title: Target Id
+      additionalProperties: false
+      type: object
+      required:
+      - target_kind
+      - target_id
+      title: ForgetRequest
+    ForgetTargetKind:
+      type: string
+      enum:
+      - SESSION
+      - EVIDENCE
+      - MEMORY
+      title: ForgetTargetKind
+    GraphCluster:
+      properties:
+        id:
+          type: string
+          title: Id
+        label:
+          type: string
+          title: Label
+        basis:
+          $ref: '#/components/schemas/ClusterBasis'
+        size:
+          type: integer
+          minimum: 1.0
+          title: Size
+      additionalProperties: false
+      type: object
+      required:
+      - id
+      - label
+      - basis
+      - size
+      title: GraphCluster
+    GraphEdge:
+      properties:
+        id:
+          type: string
+          title: Id
+        source:
+          type: string
+          title: Source
+        target:
+          type: string
+          title: Target
+        kind:
+          $ref: '#/components/schemas/EdgeKind'
+        grouping:
+          type: boolean
+          title: Grouping
+        evidence_ids:
+          items:
+            type: string
+            format: uuid
+          type: array
+          title: Evidence Ids
+          description: Records that back a real relation.
+      additionalProperties: false
+      type: object
+      required:
+      - id
+      - source
+      - target
+      - kind
+      - grouping
+      title: GraphEdge
+    GraphNode:
+      properties:
+        id:
+          type: string
+          title: Id
+          description: 'Stable across refreshes: ''<kind>:<uuid or key>''.'
+        kind:
+          $ref: '#/components/schemas/NodeKind'
+        label:
+          type: string
+          title: Label
+        detail:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Detail
+        status:
+          anyOf:
+          - $ref: '#/components/schemas/ClaimStatus'
+          - type: 'null'
+        confidence:
+          anyOf:
+          - $ref: '#/components/schemas/Confidence'
+          - type: 'null'
+        stale:
+          type: boolean
+          title: Stale
+          default: false
+        cluster_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Cluster Id
+        memory_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Memory Id
+        session_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Session Id
+        open_path:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Open Path
+          description: Web path of the evidence or detail view.
+      additionalProperties: false
+      type: object
+      required:
+      - id
+      - kind
+      - label
+      title: GraphNode
+    GraphPayload:
+      properties:
+        revision:
+          type: integer
+          title: Revision
+        generated_at:
+          type: string
+          format: date-time
+          title: Generated At
+        nodes:
+          items:
+            $ref: '#/components/schemas/GraphNode'
+          type: array
+          title: Nodes
+        edges:
+          items:
+            $ref: '#/components/schemas/GraphEdge'
+          type: array
+          title: Edges
+        clusters:
+          items:
+            $ref: '#/components/schemas/GraphCluster'
+          type: array
+          title: Clusters
+        truncated:
+          type: boolean
+          title: Truncated
+          default: false
+        synthetic:
+          type: boolean
+          title: Synthetic
+          description: True only for the labelled demonstration dataset.
+          default: false
+      additionalProperties: false
+      type: object
+      required:
+      - revision
+      - generated_at
+      - nodes
+      - edges
+      - clusters
+      title: GraphPayload
+    Health:
+      properties:
+        status:
+          type: string
+          const: ok
+          title: Status
+        version:
+          type: string
+          title: Version
+      additionalProperties: false
+      type: object
+      required:
+      - status
+      - version
+      title: Health
+    Me:
+      properties:
+        user_id:
+          type: string
+          format: uuid
+          title: User Id
+        github_login:
+          type: string
+          title: Github Login
+        notice_acknowledged:
+          type: boolean
+          title: Notice Acknowledged
+        workspace_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Workspace Id
+          description: Null until the current notice is acknowledged.
+      additionalProperties: false
+      type: object
+      required:
+      - user_id
+      - github_login
+      - notice_acknowledged
+      - workspace_id
+      title: Me
+    MemoryDetail:
+      properties:
+        memory:
+          $ref: '#/components/schemas/MemorySummary'
+        versions:
+          items:
+            $ref: '#/components/schemas/MemoryVersionView'
+          type: array
+          title: Versions
+        evidence:
+          items:
+            $ref: '#/components/schemas/EvidenceView'
+          type: array
+          title: Evidence
+        relations:
+          items:
+            $ref: '#/components/schemas/RelationView'
+          type: array
+          title: Relations
+      additionalProperties: false
+      type: object
+      required:
+      - memory
+      - versions
+      - evidence
+      - relations
+      title: MemoryDetail
+    MemoryList:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/MemorySummary'
+          type: array
+          title: Items
+        valid_at:
+          type: string
+          format: date-time
+          title: Valid At
+        known_at:
+          type: string
+          format: date-time
+          title: Known At
+        revision:
+          type: integer
+          title: Revision
+      additionalProperties: false
+      type: object
+      required:
+      - items
+      - valid_at
+      - known_at
+      - revision
+      title: MemoryList
+    MemorySummary:
+      properties:
+        memory_id:
+          type: string
+          format: uuid
+          title: Memory Id
+        project:
+          type: string
+          title: Project
+        subject:
+          type: string
+          title: Subject
+        predicate:
+          type: string
+          title: Predicate
+        value:
+          type: string
+          title: Value
+        scope:
+          additionalProperties:
+            type: string
+          type: object
+          title: Scope
+        layer:
+          $ref: '#/components/schemas/ClaimLayer'
+        status:
+          $ref: '#/components/schemas/ClaimStatus'
+        confidence:
+          $ref: '#/components/schemas/Confidence'
+        stale:
+          type: boolean
+          title: Stale
+        reason_code:
+          type: string
+          title: Reason Code
+        explanation:
+          type: string
+          title: Explanation
+        valid_from:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Valid From
+        valid_to:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Valid To
+      additionalProperties: false
+      type: object
+      required:
+      - memory_id
+      - project
+      - subject
+      - predicate
+      - value
+      - scope
+      - layer
+      - status
+      - confidence
+      - stale
+      - reason_code
+      - explanation
+      - valid_from
+      - valid_to
+      title: MemorySummary
+    MemoryVersionView:
+      properties:
+        status:
+          $ref: '#/components/schemas/ClaimStatus'
+        confidence:
+          $ref: '#/components/schemas/Confidence'
+        valid_from:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Valid From
+        valid_to:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Valid To
+        known_from:
+          type: string
+          format: date-time
+          title: Known From
+        known_to:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Known To
+        reason_code:
+          type: string
+          title: Reason Code
+        explanation:
+          type: string
+          title: Explanation
+      additionalProperties: false
+      type: object
+      required:
+      - status
+      - confidence
+      - valid_from
+      - valid_to
+      - known_from
+      - known_to
+      - reason_code
+      - explanation
+      title: MemoryVersionView
+    Modality:
+      type: string
+      enum:
+      - STATEMENT
+      - DECISION
+      - PLAN
+      - PROPOSAL
+      - REJECTED
+      - HEDGED
+      title: Modality
+    NodeKind:
+      type: string
+      enum:
+      - SUBJECT
+      - MEMORY
+      - EVIDENCE
+      - SESSION
+      title: NodeKind
+    NoticeView:
+      properties:
+        version:
+          type: string
+          title: Version
+        text:
+          type: string
+          title: Text
+      additionalProperties: false
+      type: object
+      required:
+      - version
+      - text
+      title: NoticeView
+    Polarity:
+      type: string
+      enum:
+      - POSITIVE
+      - NEGATIVE
+      title: Polarity
+    Problem:
+      properties:
+        type:
+          type: string
+          title: Type
+        title:
+          type: string
+          title: Title
+        status:
+          type: integer
+          title: Status
+        code:
+          type: string
+          title: Code
+        request_id:
+          type: string
+          title: Request Id
+      additionalProperties: false
+      type: object
+      required:
+      - type
+      - title
+      - status
+      - code
+      - request_id
+      title: Problem
+      description: Every non-2xx response, as application/problem+json. Safe text only.
+    Readiness:
+      properties:
+        sign_in:
+          type: string
+          enum:
+          - ok
+          - not_configured
+          title: Sign In
+        database:
+          type: string
+          enum:
+          - ok
+          - unavailable
+          - not_configured
+          - over_privileged
+          title: Database
+        schema_baseline:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Schema Baseline
+      additionalProperties: false
+      type: object
+      required:
+      - sign_in
+      - database
+      - schema_baseline
+      title: Readiness
+    RelationType:
+      type: string
+      enum:
+      - SUPERSEDES
+      - REFINES
+      - CONTRADICTS
+      - DEPENDS_ON
+      - RELATED
+      title: RelationType
+    RelationView:
+      properties:
+        type:
+          $ref: '#/components/schemas/RelationType'
+        direction:
+          type: string
+          enum:
+          - OUT
+          - IN
+          title: Direction
+        memory_id:
+          type: string
+          format: uuid
+          title: Memory Id
+        label:
+          type: string
+          title: Label
+        status:
+          $ref: '#/components/schemas/ClaimStatus'
+      additionalProperties: false
+      type: object
+      required:
+      - type
+      - direction
+      - memory_id
+      - label
+      - status
+      title: RelationView
+    ResolutionAction:
+      type: string
+      enum:
+      - ACCEPT
+      - REPLACE
+      - MODIFY
+      - COEXIST
+      - CORROBORATE
+      - REJECT
+      - QUARANTINE
+      - DISPUTE
+      title: ResolutionAction
+    SessionDetail:
+      properties:
+        session:
+          $ref: '#/components/schemas/SessionSummary'
+        evidence:
+          items:
+            $ref: '#/components/schemas/SessionEvidence'
+          type: array
+          title: Evidence
+      additionalProperties: false
+      type: object
+      required:
+      - session
+      - evidence
+      title: SessionDetail
+    SessionEvidence:
+      properties:
+        evidence_id:
+          type: string
+          format: uuid
+          title: Evidence Id
+        source_kind:
+          $ref: '#/components/schemas/SourceKind'
+        source_label:
+          type: string
+          title: Source Label
+        trust_class:
+          $ref: '#/components/schemas/TrustClass'
+        content:
+          type: string
+          title: Content
+        observed_at:
+          type: string
+          format: date-time
+          title: Observed At
+        injection_flagged:
+          type: boolean
+          title: Injection Flagged
+        redaction_count:
+          type: integer
+          title: Redaction Count
+      additionalProperties: false
+      type: object
+      required:
+      - evidence_id
+      - source_kind
+      - source_label
+      - trust_class
+      - content
+      - observed_at
+      - injection_flagged
+      - redaction_count
+      title: SessionEvidence
+    SessionInput:
+      properties:
+        agent_kind:
+          $ref: '#/components/schemas/AgentKind'
+        external_session_id:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: External Session Id
+          description: Stable per conversation. Reuse it to add to the same session.
+        title:
+          anyOf:
+          - type: string
+            maxLength: 200
+            minLength: 1
+          - type: 'null'
+          title: Title
+        project:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: Project
+          default: general
+        author_label:
+          anyOf:
+          - type: string
+            maxLength: 200
+            minLength: 1
+          - type: 'null'
+          title: Author Label
+          description: Who authored the content, if not the submitter.
+      additionalProperties: false
+      type: object
+      required:
+      - agent_kind
+      - external_session_id
+      title: SessionInput
+    SessionList:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/SessionSummary'
+          type: array
+          title: Items
+      additionalProperties: false
+      type: object
+      required:
+      - items
+      title: SessionList
+    SessionSummary:
+      properties:
+        session_id:
+          type: string
+          format: uuid
+          title: Session Id
+        agent_kind:
+          $ref: '#/components/schemas/AgentKind'
+        title:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Title
+        project:
+          type: string
+          title: Project
+        author_label:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Author Label
+        submitted_at:
+          type: string
+          format: date-time
+          title: Submitted At
+        evidence_count:
+          type: integer
+          title: Evidence Count
+      additionalProperties: false
+      type: object
+      required:
+      - session_id
+      - agent_kind
+      - title
+      - project
+      - author_label
+      - submitted_at
+      - evidence_count
+      title: SessionSummary
+    SlotRef:
+      properties:
+        subject:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: Subject
+        predicate:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: Predicate
+        scope:
+          additionalProperties:
+            type: string
+            maxLength: 200
+            minLength: 1
+          propertyNames:
+            maxLength: 200
+            minLength: 1
+          type: object
+          maxProperties: 8
+          title: Scope
+      additionalProperties: false
+      type: object
+      required:
+      - subject
+      - predicate
+      title: SlotRef
+      description: Names another memory slot, used for evidence-backed dependencies (BR-017).
+    Snapshot:
+      properties:
+        snapshot_id:
+          type: string
+          format: uuid
+          title: Snapshot Id
+        question:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Question
+          description: Null when part of the contributing content is no longer available.
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        valid_at:
+          type: string
+          format: date-time
+          title: Valid At
+        known_at:
+          type: string
+          format: date-time
+          title: Known At
+        rule_set_version:
+          type: string
+          title: Rule Set Version
+        items:
+          items:
+            $ref: '#/components/schemas/SnapshotItem'
+          type: array
+          title: Items
+        unavailable:
+          type: boolean
+          title: Unavailable
+          description: Some content is gone. No count or position is disclosed (BR-043).
+      additionalProperties: false
+      type: object
+      required:
+      - snapshot_id
+      - question
+      - created_at
+      - valid_at
+      - known_at
+      - rule_set_version
+      - items
+      - unavailable
+      title: Snapshot
+    SnapshotItem:
+      properties:
+        role:
+          $ref: '#/components/schemas/EvidenceRole'
+        memory:
+          anyOf:
+          - $ref: '#/components/schemas/MemorySummary'
+          - type: 'null'
+        evidence:
+          anyOf:
+          - $ref: '#/components/schemas/EvidenceView'
+          - type: 'null'
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description
+      additionalProperties: false
+      type: object
+      required:
+      - role
+      - memory
+      - evidence
+      - description
+      title: SnapshotItem
+    SourceKind:
+      type: string
+      enum:
+      - DOCUMENT
+      - LOG
+      - USER_STATEMENT
+      - AGENT_OBSERVATION
+      - TOOL_OUTPUT
+      - CHAT_SUMMARY
+      title: SourceKind
+    Submission:
+      properties:
+        session:
+          $ref: '#/components/schemas/SessionInput'
+        evidence:
+          items:
+            $ref: '#/components/schemas/EvidenceInput'
+          type: array
+          maxItems: 20
+          minItems: 1
+          title: Evidence
+        candidates:
+          items:
+            $ref: '#/components/schemas/CandidateClaim'
+          type: array
+          maxItems: 50
+          title: Candidates
+        idempotency_key:
+          type: string
+          maxLength: 100
+          minLength: 8
+          title: Idempotency Key
+        dry_run:
+          type: boolean
+          title: Dry Run
+          description: Preview decisions; nothing is stored.
+          default: false
+      additionalProperties: false
+      type: object
+      required:
+      - session
+      - evidence
+      - idempotency_key
+      title: Submission
+    SubmissionNotice:
+      properties:
+        code:
+          type: string
+          title: Code
+        evidence_ref:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Evidence Ref
+        candidate_index:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Candidate Index
+      additionalProperties: false
+      type: object
+      required:
+      - code
+      title: SubmissionNotice
+    SubmissionResult:
+      properties:
+        session_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Session Id
+          description: Null for a dry run.
+        dry_run:
+          type: boolean
+          title: Dry Run
+        revision:
+          type: integer
+          title: Revision
+        decisions:
+          items:
+            $ref: '#/components/schemas/DecisionView'
+          type: array
+          title: Decisions
+        notices:
+          items:
+            $ref: '#/components/schemas/SubmissionNotice'
+          type: array
+          title: Notices
+      additionalProperties: false
+      type: object
+      required:
+      - session_id
+      - dry_run
+      - revision
+      - decisions
+      - notices
+      title: SubmissionResult
+    SupportRole:
+      type: string
+      enum:
+      - SUPPORTS
+      - OPPOSES
+      title: SupportRole
+    TemporalKind:
+      type: string
+      enum:
+      - BASE
+      - OVERRIDE
+      title: TemporalKind
+    TrustClass:
+      type: string
+      enum:
+      - AUTHORITATIVE
+      - TRUSTED
+      - UNVERIFIED
+      title: TrustClass
+      description: Policy input assigned by the rule set from the source kind; a submitter may only lower it.
+  securitySchemes:
+    userSession:
+      type: http
+      description: Supabase access token of a GitHub sign-in (web) or of the CLI's own session. The signature, issuer,
+        audience and expiry are verified AND the auth server confirms the session on every call. The account must
+        hold exactly one verified GitHub identity. If this cannot be confirmed the call is refused.
+      scheme: bearer
