@@ -7,11 +7,13 @@ import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
+from uuid import UUID
 
 import pytest
 from pydantic import ValidationError
 from streamlit.testing.v1 import AppTest
 
+from ebrain.contracts import views
 from ebrain.web.mesh import component, render_mesh
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -93,7 +95,8 @@ def test_hostile_labels_travel_as_data_only(monkeypatch: pytest.MonkeyPatch) -> 
     # The script and style that Streamlit runs are the same for every payload.
     assert "__pwned" not in component.component_js()
     assert "__pwned" not in component.APP_CSS.read_text(encoding="utf-8")
-    assert set(page.mounts[-1]) == {"key", "data", "width", "height", "on_navigate_change"}
+    callbacks = {f"on_{name}_change" for name in ("navigate", "find", "open", "close")}
+    assert set(page.mounts[-1]) == {"key", "data", "width", "height", *callbacks}
 
 
 def test_own_scripts_have_no_html_sink() -> None:
@@ -155,6 +158,111 @@ def test_offered_evidence_link_is_returned_to_the_host_page(monkeypatch: pytest.
 def test_browser_cannot_choose_its_own_destination(monkeypatch: pytest.MonkeyPatch, target: Any) -> None:
     Page(monkeypatch, navigate=target)
     assert render_mesh(sample()) is None
+
+
+def test_without_find_or_detail_the_browser_gets_null(monkeypatch: pytest.MonkeyPatch) -> None:
+    page = Page(monkeypatch)
+    render_mesh(sample())
+    data = page.mounts[-1]["data"]
+    assert set(data) == {"graph", "height", "find", "detail"}
+    assert (data["find"], data["detail"]) == (None, None)
+
+
+def found(**links: Any) -> dict[str, Any]:
+    answer = {"memory_id": "x", "title": HOSTILE, "open_path": links.get("answer", "/?memory=answered"), "quotes": []}
+    return {"seq": 1, "answers": [answer], "evidence_path": links.get("evidence", "/?snapshot=stored")}
+
+
+def test_find_and_detail_travel_as_data_with_their_links_hardened(monkeypatch: pytest.MonkeyPatch) -> None:
+    page = Page(monkeypatch)
+    given, detail = found(), {"seq": 2, "memory_id": "y", "open_path": "/?memory=opened", "title": HOSTILE}
+    render_mesh(sample(), find=given, detail=detail)
+    data = page.mounts[-1]["data"]
+    assert json.loads(data["find"]) == given and json.loads(data["detail"]) == detail
+    bad = found(answer="//evil.example/a", evidence="https://evil.example/b")
+    render_mesh(sample(), find=bad, detail=detail | {"open_path": "/\\evil.example"})
+    data = page.mounts[-1]["data"]
+    assert "evil.example" not in data["find"] + data["detail"]
+    sent = json.loads(data["find"])
+    assert sent["evidence_path"] is None and sent["answers"][0]["open_path"] is None
+    assert json.loads(data["detail"])["open_path"] is None
+    assert bad["answers"][0]["open_path"] == "//evil.example/a"  # the caller's object is not changed
+    message = {"seq": 3, "message": "That search could not be run."}
+    render_mesh(sample(), find=message, detail={"seq": 4, "memory_id": "y", "message": "gone"})
+    assert json.loads(page.mounts[-1]["data"]["find"]) == message
+
+
+@pytest.mark.parametrize(
+    ("target", "query"),
+    [
+        ("/?memory=answered", {"memory": ["answered"]}),
+        ("/?snapshot=stored", {"snapshot": ["stored"]}),
+        ("/?memory=opened", {"memory": ["opened"]}),
+        ("/?memory=somewhere-else", None),
+        ("//evil.example/a", None),
+    ],
+)
+def test_only_links_offered_now_are_followed(
+    monkeypatch: pytest.MonkeyPatch, target: str, query: dict[str, list[str]] | None
+) -> None:
+    Page(monkeypatch, navigate=target)
+    detail = {"seq": 2, "memory_id": "y", "open_path": "/?memory=opened"}
+    assert render_mesh(sample(), find=found(), detail=detail) == query
+    assert render_mesh(sample()) is None  # not offered once the find and the detail are gone
+
+
+QUESTION = {"question": "SYNTHETIC question", "project": None, "scope": {}}
+MEMORY = "00000000-0000-0000-0000-00000000010a"
+
+
+def test_well_shaped_requests_of_the_browser_become_events() -> None:
+    asked = component.parse_event("find", QUESTION | {"project": "shop", "scope": {"environment": "production"}})
+    assert asked is not None and asked.kind == "find" and isinstance(asked.value, views.AskRequest)
+    assert (asked.value.question, asked.value.project, asked.value.scope) == (
+        "SYNTHETIC question",
+        "shop",
+        {"environment": "production"},
+    )
+    assert asked.value.valid_at is None and asked.value.known_at is None
+    assert component.parse_event("open", MEMORY) == component.MeshEvent("open", UUID(MEMORY))
+    for word in ("find", "detail"):
+        assert component.parse_event("close", word) == component.MeshEvent("close", word)
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        None,
+        "SYNTHETIC question",
+        ["question", "project", "scope"],
+        {"question": "q", "project": None},
+        QUESTION | {"extra": 1},
+        QUESTION | {"valid_at": "2026-01-01T00:00:00Z"},
+        QUESTION | {"question": "x" * 501},
+        QUESTION | {"question": "   "},
+        QUESTION | {"question": 7},
+        QUESTION | {"project": 7},
+        QUESTION | {"project": "\ud800"},  # a lone surrogate, which no request can carry
+        QUESTION | {"scope": None},
+        QUESTION | {"scope": {f"k{n}": "v" for n in range(9)}},
+        QUESTION | {"scope": {"environment": ""}},
+    ],
+)
+def test_a_badly_shaped_search_is_reported_invalid(value: Any) -> None:
+    assert component.parse_event("find", value) == component.MeshEvent("invalid", "find")
+
+
+@pytest.mark.parametrize(
+    "value",
+    [None, 7, "", "not-an-id", MEMORY.upper(), f" {MEMORY}", MEMORY.replace("-", ""), f"urn:uuid:{MEMORY}", [MEMORY]],
+)
+def test_only_a_canonical_id_opens_a_memory(value: Any) -> None:
+    assert component.parse_event("open", value) == component.MeshEvent("invalid", "open")
+
+
+@pytest.mark.parametrize(("name", "value"), [("close", "everything"), ("close", None), ("close", 1), ("other", "x")])
+def test_anything_else_is_dropped(name: str, value: Any) -> None:
+    assert component.parse_event(name, value) is None
 
 
 @pytest.mark.parametrize("path", ["/evidence/1", "/?memory=1#x", "/", "/?embed=true"])

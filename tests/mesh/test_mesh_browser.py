@@ -376,7 +376,7 @@ def test_find_in_view(browser: Any, site: str) -> None:
     assert page.locator("button.result").count() == 2
     mesh.find("shared postgresql")
     assert "database: PostgreSQL" in page.locator("button.result").first.inner_text()
-    page.locator(".find-input").press("Enter")
+    page.locator("button.result").first.click()
     mesh.until("selected", M103)
     assert "Shared (Claude Code, Codex)" in page.locator(".panel").inner_text()
     mesh.find("no such thing anywhere")

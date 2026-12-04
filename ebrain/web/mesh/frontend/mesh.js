@@ -1,6 +1,7 @@
 // E-BRAIN Memory Mesh V2: controls, panels, Find, Focus and events over EBrainScene (scene.js, same module).
-// Rules: show only the payload's records. User text reaches the page only through textContent or canvas
-// fillText, never as HTML. Nothing here asks the server for anything except by following an evidence link.
+// Rules: show only records the server sent: the graph, the answer of a search and the opened record. User text
+// reaches the page only through textContent or canvas fillText, never as HTML. The server is asked only for a
+// search (Enter), the selected memory, closing those, and by following an evidence link.
 
 const KIND_TEXT = { SUBJECT: "Subject", MEMORY: "Memory", EVIDENCE: "Evidence", SESSION: "Session" };
 const STATUS_TEXT = {
@@ -21,6 +22,18 @@ const FOCUS_LIMIT = 60;
 const LIST_LIMIT = 50;
 const PANEL_INSET = 336;
 const NARROW = 700;
+const REPLY_WAIT = 4000; // a trigger that changes nothing gets no new data
+const SEARCH_WAIT = 60000;
+const NO_MATCH_TEXT = "Nothing stored matched this question.";
+const UNKNOWN_TEXT = "No accepted memory answers this. These related records are not current truth.";
+const DISPUTED_TEXT = "Sources disagree. E-BRAIN does not pick a winner.";
+// The search is said plainly to be what it is (owner, 4 Dec).
+const SEARCH_HINT = ["Keyword search: it finds and shows your records. It does not reason.",
+  "For questions that need reasoning, ask your coding agent."];
+const FOOTER_TEXT = "This is keyword search, to find and show your stored records and quotes on the map. "
+  + "It does not reason or write explanations. For a question that needs reasoning, ask your coding agent "
+  + "(Claude Code or Codex) connected to E-BRAIN: see Agent setup.";
+const SEARCH_FAILED_TEXT = "Search is unavailable. Try again.";
 const MEMORY_KEY = "__ebrainMeshMemory"; // kept across page switches: ids, positions and camera, never text
 const UNAVAILABLE_TEXT = "The Mesh view cannot start in this browser. No substitute picture is shown. "
   + "Find and the record list still work.";
@@ -88,7 +101,7 @@ function buildModel(graph) {
 
 function createMesh(host, data) {
   const kept = window[MEMORY_KEY] ?? null;
-  const api = { text: null, generation: 0, navigate: () => {} };
+  const api = { text: null, generation: 0, navigate: () => {}, send: null };
   let model = null;
   let scene = null;
   let observer = null;
@@ -99,6 +112,14 @@ function createMesh(host, data) {
   let lens = null; // {id, camera}
   let focus = null; // {members, extra, camera, selected}
   let finding = []; // ids matched by the find box
+  let ask = null; // the server's find data: an answer or a message
+  let searching = null; // {after, request} while a search has no reply
+  let dismissed = false; // the user closed the search: replies are ignored until the next one
+  let lastSeq = 0;
+  let record = null; // the server's detail data of one memory
+  let shownFind = null;
+  let shownRecord = null;
+  const outbox = { find: null, closeFind: false, open: null, busy: false, timer: 0, searchTimer: 0 };
 
   // ---------------------------------------------------------------- page parts
   const root = el("div", "mesh");
@@ -117,12 +138,14 @@ function createMesh(host, data) {
   const findInput = el("input", "find-input");
   findInput.type = "search";
   findInput.maxLength = 500;
-  findInput.placeholder = "Find in your memory";
-  findInput.setAttribute("aria-label", "Find in your memory");
+  findInput.placeholder = "Find or ask your memory";
+  findInput.setAttribute("aria-label", "Find or ask your memory");
   findInput.autocomplete = "off";
   const findResults = el("div", "find-results");
   findResults.hidden = true;
-  findBox.append(findInput, findResults);
+  const findHint = el("div", "find-hint");
+  SEARCH_HINT.forEach((line) => findHint.appendChild(el("div", null, line)));
+  findBox.append(findInput, findHint, findResults);
   const path = el("nav", "path-line");
   path.setAttribute("aria-label", "Where you are");
   const panel = el("aside", "panel");
@@ -187,10 +210,14 @@ function createMesh(host, data) {
 
   function paint() {
     if (!scene) return;
+    const answered = lit();
     if (lens) {
-      scene.setHighlight([], [], false);
+      scene.setHighlight(answered.nodes, [], true); // matching records stay accented in the evidence view
     } else if (finding.length) {
       scene.setHighlight(finding, [], true, { counts: true });
+    } else if (answered.nodes.length && !focus) {
+      const chosen = selected?.type === "node" ? [selected.id] : [];
+      scene.setHighlight([...answered.nodes, ...chosen], answered.edges, true, { counts: true });
     } else if (selected?.type === "node" && !focus) {
       scene.setHighlight([selected.id], model.incident.get(selected.id).map((e) => e.id), true);
     } else {
@@ -203,17 +230,19 @@ function createMesh(host, data) {
     root.dataset.focus = focus ? "on" : "";
     root.dataset.lens = lens?.id ?? "";
     const memory = selected?.type === "node" && model.nodes.get(selected.id)?.kind === "MEMORY";
-    focusButton.hidden = !focus && !memory;
+    focusButton.hidden = !focus && !memory && !answerIds().length;
     focusButton.textContent = focus ? "Exit focus" : "Focus";
     focusButton.setAttribute("aria-pressed", String(Boolean(focus)));
+    root.dataset.search = searching ? "searching" : ask ? "answered" : "";
   }
 
   function select(selection) {
     selected = exists(selection) ? selection : null;
-    if (!selected) scene?.setInset(0);
+    if (!selected && !ask && !searching) scene?.setInset(0);
     paint();
     mark();
     renderPanel();
+    queueMicrotask(flush); // after every change of this action: one trigger, for its outcome
   }
 
   function goTo(id, minimum = 4.2) {
@@ -264,7 +293,7 @@ function createMesh(host, data) {
   // ---------------------------------------------------------------- focus
   function focusSeeds() {
     if (selected?.type === "node" && model.nodes.get(selected.id)?.kind === "MEMORY") return [selected.id];
-    return [];
+    return answerIds();
   }
 
   // The seeds, the memories one stored relation away, and the seeds' evidence and sessions. Nothing else.
@@ -344,7 +373,15 @@ function createMesh(host, data) {
         : "No evidence link is stored for this record."));
       return;
     }
-    const link = el("a", "evidence-link", "Evidence");
+    linkTo(box, target, "Evidence", "evidence-link");
+    box.appendChild(el("div", "link-path", target));
+  }
+
+  // A link within this site, followed inside the running session.
+  function linkTo(box, path, text, className) {
+    const target = safeOpenPath(path);
+    if (!target) return;
+    const link = el("a", className, text);
     link.setAttribute("href", target);
     link.target = "_self";
     const refusal = el("p", "muted link-refusal",
@@ -358,7 +395,7 @@ function createMesh(host, data) {
       if (followableInSession(target)) api.navigate(target);
       else refusal.hidden = false;
     });
-    box.append(link, el("div", "link-path", target), refusal);
+    box.append(link, refusal);
   }
 
   function renderMemory(node) {
@@ -369,16 +406,33 @@ function createMesh(host, data) {
     if (node.detail) field(list, "Context", node.detail);
     field(list, "Source", sourcesOf(node));
     if (node.project) field(list, "Project", node.project);
+    const stored = record?.memory_id === node.memory_id ? record : null;
+    if (stored) {
+      field(list, "In effect", stored.in_effect ? "Yes" : "No");
+      field(list, "Scope", stored.scope);
+      field(list, "Valid", stored.valid);
+    }
     panel.appendChild(list);
+    if (stored?.explanation) panel.appendChild(el("p", "explanation", stored.explanation));
     if (!lens) panel.appendChild(button("control lens-open", "Evidence view", () => openLens(node.id)));
 
     const edges = model.incident.get(node.id);
     const relations = section("Relations", "relations");
-    edges.filter((e) => RELATION_KINDS.has(e.kind)).forEach((edge) => {
-      const outgoing = edge.source === node.id;
-      relations.appendChild(row(RELATION_TEXT[edge.kind][outgoing ? 0 : 1], outgoing ? edge.target : edge.source));
-    });
+    if (stored) {
+      stored.relations.forEach((item) => {
+        const name = RELATION_TEXT[item.type]?.[item.direction === "OUT" ? 0 : 1] ?? "Related to";
+        const id = `memory:${item.memory_id}`;
+        const text = `${name}: ${item.label} (${STATUS_TEXT[item.status] ?? item.status})`;
+        relations.appendChild(model.nodes.has(id) ? button("row", text, () => open(id)) : el("p", null, text));
+      });
+    } else {
+      edges.filter((e) => RELATION_KINDS.has(e.kind)).forEach((edge) => {
+        const outgoing = edge.source === node.id;
+        relations.appendChild(row(RELATION_TEXT[edge.kind][outgoing ? 0 : 1], outgoing ? edge.target : edge.source));
+      });
+    }
     if (relations.childElementCount === 1) relations.appendChild(el("p", "muted", "No stored relation in this view."));
+    if (stored) renderStored(stored);
 
     const from = section("Evidence and sessions", "provenance");
     const sessions = new Map();
@@ -391,6 +445,29 @@ function createMesh(host, data) {
     sessions.forEach((_, id) => from.appendChild(row("Session", id)));
     if (from.childElementCount === 1) from.appendChild(el("p", "muted", "No evidence is shown for this record here."));
     evidenceLink(node);
+  }
+
+  // Quotes and history of the opened memory, as the server stored them.
+  function renderStored(stored) {
+    const quotes = section("Quotes", "quotes");
+    stored.evidence.forEach((item) => {
+      const box = el("div", "quote");
+      const about = [item.role === "OPPOSES" ? "Opposing" : "Supporting", item.source_label, item.source_kind,
+        item.agent, item.trust, item.observed_at, item.independent ? null : "not independent",
+        item.echo ? "echo of E-BRAIN" : null];
+      box.append(el("blockquote", null, item.excerpt), el("div", "muted", about.filter(Boolean).join(" · ")));
+      quotes.appendChild(box);
+    });
+    if (!stored.evidence.length) quotes.appendChild(el("p", "muted", "No quote is available."));
+    const history = section("History", "history");
+    stored.versions.forEach((version) => {
+      const box = el("div", "version");
+      box.append(el("div", null, `${STATUS_TEXT[version.status] ?? version.status} · `
+        + `${CONFIDENCE_TEXT[version.confidence] ?? version.confidence} confidence`),
+      el("div", "muted", `Valid ${version.valid}`), el("div", "muted", `Known ${version.known}`));
+      if (version.explanation) box.appendChild(el("div", "muted", version.explanation));
+      history.appendChild(box);
+    });
   }
 
   function renderOther(node) {
@@ -448,13 +525,18 @@ function createMesh(host, data) {
     if (held) canvas.focus({ preventScroll: true });
     panel.replaceChildren();
     panel.scrollTop = 0;
-    panel.hidden = !selected;
+    panel.hidden = !selected && !ask && !searching;
     root.classList.toggle("has-panel", !panel.hidden);
-    if (!selected) return;
+    if (panel.hidden) return;
     const close = button("control panel-close", "×", () => back());
     close.setAttribute("aria-label", lens ? "Close the evidence view" : "Close panel");
     panel.appendChild(close);
+    if (!selected) {
+      renderAnswer();
+      return;
+    }
     if (lens) panel.appendChild(button("control lens-back", "← Back", () => closeLens()));
+    else if (ask || searching) panel.appendChild(button("control to-results", "← Search results", () => select(null)));
     if (focus?.extra) panel.appendChild(el("p", "muted", `Focus shows 60 records, +${focus.extra} more.`));
     if (selected.type === "cluster") renderCluster(model.clusters.get(selected.id));
     else {
@@ -467,7 +549,209 @@ function createMesh(host, data) {
   function back() {
     if (lens) closeLens();
     else if (focus) exitFocus();
-    else select(null);
+    else if (selected) select(null);
+    else closeSearch();
+  }
+
+  // ---------------------------------------------------------------- Ask Memory
+  const answerIds = () => (ask?.answers ?? []).map((a) => `memory:${a.memory_id}`).filter((id) => model.nodes.has(id));
+
+  // What a search lights: its answers, the memories one stored relation away, and the answers' evidence.
+  function lit() {
+    const nodes = new Set(answerIds());
+    const lines = [];
+    answerIds().forEach((id) => model.incident.get(id).forEach((edge) => {
+      const proof = edge.source === id && (edge.kind === "SUPPORTED_BY" || edge.kind === "OPPOSED_BY");
+      if (!proof && !RELATION_KINDS.has(edge.kind)) return;
+      lines.push(edge.id);
+      nodes.add(edge.source);
+      nodes.add(edge.target);
+    }));
+    return { nodes: [...nodes], edges: lines };
+  }
+
+  function renderAnswer() {
+    const asked = searching?.request ?? ask;
+    panel.append(el("div", "eyebrow", "Ask Memory"), el("h3", "title", asked.question ?? "Search"));
+    if (searching) {
+      panel.appendChild(el("p", "searching", "Searching…"));
+      return;
+    }
+    if (ask.message) {
+      panel.appendChild(el("p", "search-message", ask.message));
+      return;
+    }
+    if (!ask.answers.length) panel.appendChild(el("p", "search-message", NO_MATCH_TEXT));
+    else if (ask.unknown) panel.appendChild(el("p", "search-message", UNKNOWN_TEXT));
+    if (ask.answers.some((a) => a.status === "DISPUTED")) panel.appendChild(el("p", "search-message", DISPUTED_TEXT));
+    ask.answers.forEach((answer) => panel.appendChild(renderOne(answer)));
+    if (ask.needs_context.length) {
+      const box = section("More context is needed:", "needs-context");
+      ask.needs_context.forEach((choice) => box.appendChild(button("row choice", choice, () => narrow(choice))));
+    }
+    panel.appendChild(el("p", "muted footer", FOOTER_TEXT));
+    linkTo(panel, ask.evidence_path, "Open the stored snapshot", "snapshot-link");
+  }
+
+  function renderOne(answer) {
+    const box = el("article", "answer");
+    const id = `memory:${answer.memory_id}`;
+    box.appendChild(model.nodes.has(id) ? button("row answer-title", answer.title, () => open(id))
+      : el("div", "answer-title", answer.title));
+    box.appendChild(el("div", "answer-status", `${STATUS_TEXT[answer.status] ?? answer.status} · `
+      + `${CONFIDENCE_TEXT[answer.confidence] ?? answer.confidence} confidence${answer.stale ? " · Stale" : ""}`));
+    box.appendChild(el("div", "muted", answer.context));
+    (model.incident.get(id) ?? []).filter((e) => RELATION_KINDS.has(e.kind)).forEach((edge) => {
+      const outgoing = edge.source === id;
+      const other = model.nodes.get(outgoing ? edge.target : edge.source);
+      box.appendChild(el("div", "answer-relation",
+        `${RELATION_TEXT[edge.kind][outgoing ? 0 : 1]}: ${titleOf(other)} (${statusLine(other)})`));
+    });
+    answer.quotes.forEach((quote) => {
+      const lead = quote.role === "OPPOSES" ? "Opposing: " : "";
+      box.appendChild(el("blockquote", null,
+        `${lead}"${quote.excerpt}" — ${quote.source_label} · ${quote.source} · ${quote.observed_at}`));
+    });
+    if (!answer.quotes.length) box.appendChild(el("div", "muted", "No quote is available."));
+    if (!answer.in_view) box.appendChild(el("div", "muted", "Not shown on the map."));
+    linkTo(box, answer.open_path, "Evidence", "answer-link");
+    return box;
+  }
+
+  function search(request) {
+    if (lens) closeLens();
+    if (focus) exitFocus();
+    closeResults();
+    finding = [];
+    ask = null;
+    dismissed = false;
+    searching = { after: lastSeq, request };
+    outbox.find = request;
+    outbox.closeFind = false;
+    clearTimeout(outbox.searchTimer);
+    outbox.searchTimer = setTimeout(() => {
+      if (!searching) return;
+      ask = { ...searching.request, message: SEARCH_FAILED_TEXT };
+      searching = null;
+      select(selected);
+    }, SEARCH_WAIT);
+    select(null);
+  }
+
+  // A context choice asks again with that project, or with that scope entry added.
+  function narrow(choice) {
+    const request = { question: ask.question, project: ask.project ?? null, scope: { ...(ask.scope ?? {}) } };
+    if (choice.startsWith("project:")) request.project = choice.slice(8);
+    else {
+      const at = choice.indexOf("=");
+      if (at < 1) return;
+      request.scope[choice.slice(0, at)] = choice.slice(at + 1);
+    }
+    search(request);
+  }
+
+  function closeSearch() {
+    ask = null;
+    searching = null;
+    dismissed = true;
+    outbox.find = null;
+    outbox.closeFind = true;
+    clearTimeout(outbox.searchTimer);
+    if (focus) exitFocus();
+    clearFind();
+    select(selected);
+  }
+
+  function receiveFind(text) {
+    shownFind = text;
+    if (text === null) {
+      // The server holds no search. A message stays until it is closed; an answer goes at once.
+      if (!searching && ask && !ask.message) {
+        ask = null;
+        select(selected);
+      }
+      return;
+    }
+    const found = JSON.parse(text);
+    if (dismissed || (searching && found.seq <= searching.after)) return;
+    const fresh = Boolean(searching) || ask?.seq !== found.seq;
+    lastSeq = Math.max(lastSeq, found.seq);
+    const asked = searching?.request;
+    searching = null;
+    clearTimeout(outbox.searchTimer);
+    ask = { question: asked?.question, ...found };
+    if (!fresh) {
+      select(selected);
+      return;
+    }
+    if (lens) closeLens();
+    if (focus) exitFocus();
+    closeResults();
+    finding = [];
+    if (ask.question) findInput.value = ask.question;
+    select(null);
+    const answered = lit();
+    if (answered.nodes.length) scene?.fit(answered.nodes, inset());
+  }
+
+  // ---------------------------------------------------------------- the opened record
+  function wanted() {
+    const id = lens ? lens.id : selected?.type === "node" ? selected.id : null;
+    const node = id ? model.nodes.get(id) : null;
+    return node?.kind === "MEMORY" ? node.memory_id : null;
+  }
+
+  function receiveRecord(text) {
+    shownRecord = text;
+    const next = text === null ? null : JSON.parse(text);
+    if (next?.message) {
+      // Not available: the panel or evidence view of that record closes with no content.
+      record = null;
+      if (outbox.open === next.memory_id) outbox.open = null;
+      if (wanted() === next.memory_id) {
+        if (lens) closeLens();
+        select(null);
+      }
+      return;
+    }
+    record = next;
+    notes();
+    if (selected) renderPanel();
+  }
+
+  // Quotes beside the evidence in the evidence view.
+  function notes() {
+    const quotes = (record?.evidence ?? []).map((item) => [`evidence:${item.evidence_id}`, item.excerpt]);
+    scene?.setNotes(Object.fromEntries(quotes));
+  }
+
+  // One trigger at a time: Streamlit lets a newer one replace one that is still waiting.
+  function flush() {
+    if (!api.send || outbox.busy) return;
+    if (outbox.closeFind) {
+      outbox.closeFind = false;
+      send("close", "find");
+    } else if (outbox.find) {
+      const request = outbox.find;
+      outbox.find = null;
+      send("find", request);
+    } else if (!searching && wanted() !== outbox.open) {
+      outbox.open = wanted();
+      if (outbox.open) send("open", outbox.open);
+      else send("close", "detail");
+    }
+  }
+
+  function send(name, value) {
+    outbox.busy = true;
+    outbox.timer = setTimeout(replied, REPLY_WAIT);
+    api.send(name, value);
+  }
+
+  function replied() {
+    clearTimeout(outbox.timer);
+    outbox.busy = false;
+    queueMicrotask(flush);
   }
 
   // ---------------------------------------------------------------- find in view
@@ -547,6 +831,7 @@ function createMesh(host, data) {
     scene?.setLens(null);
     scene?.setFocus(null);
     path.hidden = false;
+    if (ask || searching) closeSearch();
     clearFind();
     select(null);
     scene?.reset();
@@ -564,6 +849,7 @@ function createMesh(host, data) {
     else if (lens) closeLens();
     else if (focus) exitFocus();
     else if (finding.length || !findResults.hidden) clearFind();
+    else if (ask || searching) closeSearch();
     else if (selected) {
       clearFind();
       select(null);
@@ -579,10 +865,8 @@ function createMesh(host, data) {
       return;
     }
     if (typing) {
-      if (event.key === "Enter") {
-        const found = matches();
-        if (found?.length) pick(found[0]);
-      }
+      const question = findInput.value.trim();
+      if (event.key === "Enter" && question) search({ question, project: null, scope: {} });
       return;
     }
     const control = event.target.tagName === "BUTTON" || event.target.tagName === "A";
@@ -662,7 +946,7 @@ function createMesh(host, data) {
   function startScene() {
     try {
       scene = EBrainScene.create(canvas, { width: Math.max(320, stage.clientWidth || 640), height,
-        previous: kept?.positions ?? null, captionTop: 66 });
+        previous: kept?.positions ?? null, captionTop: 100 });
       scene.on("click", clicked);
       scene.on("background", () => {
         closeResults();
@@ -686,6 +970,7 @@ function createMesh(host, data) {
   // ---------------------------------------------------------------- data
   // New data updates the picture in place. A record that is gone loses its label, panel and highlight at once.
   function update(next) {
+    replied();
     height = fitted(next.height);
     stage.style.height = `${height}px`;
     if (next.graph !== api.text) {
@@ -714,6 +999,8 @@ function createMesh(host, data) {
       }
       select(selected);
     }
+    if ((next.find ?? null) !== shownFind) receiveFind(next.find ?? null);
+    if ((next.detail ?? null) !== shownRecord) receiveRecord(next.detail ?? null);
     scene?.resize(Math.max(320, stage.clientWidth || 640), height);
   }
 
@@ -722,7 +1009,11 @@ function createMesh(host, data) {
   api.alphaOf = (id) => scene?.alphaOf(id) ?? null;
   api.snapshot = () => scene?.snapshot() ?? null;
   api.update = update;
+  api.wake = () => flush();
   api.destroy = () => {
+    clearTimeout(outbox.timer);
+    clearTimeout(outbox.searchTimer);
+    api.send = null;
     cancelAnimationFrame(watching);
     observer?.disconnect();
     if (scene) {
@@ -740,6 +1031,8 @@ function createMesh(host, data) {
 
   stage.style.height = `${height}px`;
   startScene();
+  // After a return to the page the session may still hold a search and an opened record.
+  if (data.detail) outbox.open = JSON.parse(data.detail).memory_id;
   update(data);
   setRotate(kept?.autoRotate ?? scene?.autoRotateOn() ?? false);
   if (kept?.camera) scene?.restore(kept.camera);
@@ -772,6 +1065,8 @@ export default function memoryMesh({ data, parentElement, setTriggerValue }) {
     return undefined;
   }
   mesh.navigate = (path) => setTriggerValue("navigate", path);
+  mesh.send = (name, value) => setTriggerValue(name, value);
+  queueMicrotask(mesh.wake);
   const generation = ++mesh.generation;
   // Streamlit calls this on unmount; a newer call for the same element keeps the scene alive.
   return () => {

@@ -328,7 +328,7 @@ def test_the_mesh_page_says_when_the_component_is_absent(api, open_page, monkeyp
 def test_the_mesh_page_hands_the_component_only_the_server_payload(api, open_page, monkeypatch):
     received = []
     module = types.ModuleType("ebrain.web.mesh")
-    module.render_mesh = lambda payload, *, height=640: received.append((payload, height))
+    module.render_mesh = lambda payload, *, height=640, **kwargs: received.append((payload, height))
     monkeypatch.setitem(sys.modules, "ebrain.web.mesh", module)
     at = open_page("mesh")
     assert "Not available yet" in all_text(at) and not received  # no endpoint, nothing drawn
@@ -339,7 +339,7 @@ def test_the_mesh_page_hands_the_component_only_the_server_payload(api, open_pag
     at = open_page("mesh")
     assert received[-1][0]["nodes"][0]["label"] == "SYNTHETIC node" and received[-1][1] == 640
     assert "Synthetic demonstration data" in all_text(at)
-    module.render_mesh = lambda payload, *, height=640: 1 / 0
+    module.render_mesh = lambda payload, *, height=640, **kwargs: 1 / 0
     at = open_page("mesh")
     assert "could not be drawn" in all_text(at) and "ZeroDivisionError" not in all_text(at)
 
@@ -348,7 +348,7 @@ def mesh_returning(monkeypatch, query):
     """A stand-in component that reports one clicked evidence link, once, like the real trigger value."""
     pending = [query]
     module = types.ModuleType("ebrain.web.mesh")
-    module.render_mesh = lambda payload, *, height=640: pending.pop() if pending else None
+    module.render_mesh = lambda payload, *, height=640, **kwargs: pending.pop() if pending else None
     monkeypatch.setitem(sys.modules, "ebrain.web.mesh", module)
 
 
