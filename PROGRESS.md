@@ -280,6 +280,22 @@ Cause of the long frames: a browser trace puts them in the graphics process, in 
 
 Differences from the specification, to be confirmed at G0: cluster radii (collections 18–44, records 5–85 instead of 28–62 and 6–60) so that a cluster reads as one sphere; faint source-to-record spokes in the universe view (only real members).
 
+### Build 4 Dec: G0 approved; stage 1 built (about 15:50 IST)
+
+- **G0: approved by the owner**, who accepted the occasional stutter for this release and the two differences above.
+- T-03…T-06 done: renderer integrated (vendored 3d-force-graph removed, with its licence files: §8 item 3 no longer applies), four levels, evidence view, Focus, find in view, source-grouped sample `docs/contracts/examples/mesh-v2-graph.sample.json`, 11 real-browser tests (software rendering; they skip in CI).
+- Found by the browser tests and fixed before release: F did nothing after clicking a button; hidden find results kept a removed record's label; Esc cleared leftover search text before the selection; a restored camera reported the old level for one frame.
+- Changed after screenshots: the view centres in the space beside the panel; the stage never exceeds the window height; forced names no longer overlap.
+- Measured, synthetic data, owner's laptop, headless Chromium with the GPU:
+
+| What | 100 | 1,000–1,168 | 5,000 |
+|---|---|---|---|
+| Mounted component (`scripts/benchmark_mesh_component.py`), last run: median fps / worst frame | 59.9 / 30 ms | 59.9 / 19 ms | 30.0 / 67 ms (3 over 50 ms) |
+| Mounted component, run before | 59.9 / 18 ms | 59.9 / 19 ms | 59.9 / 34 ms |
+| Prototype page, last run | 59.9 / 20 ms | 59.9 / **100 ms** | 30.1 / 50 ms |
+
+  VA-1…VA-14 passed on the final renderer's prototype run. **VA-15 "no frame over 50 ms" is not met consistently** (owner accepted). 5,000 records is beyond what a real view can hold (1,000).
+
 ## 11. Owner actions
 
 1. Approve the execution handoff: send the startup prompt in `docs/memory-mesh-v2.md` §11 to a new agent session.
