@@ -172,6 +172,13 @@ class Mesh:
         """Evaluates with `m`, the mounted component's test handle."""
         return self.page.evaluate(f"() => {{ const m = {MESH}.__ebrainMesh; return ({expression}); }}")
 
+    def settle(self) -> None:
+        """Waits for drawn frames: levels, brightness and the level attribute change on a frame, not on a click."""
+        self.page.evaluate(
+            "() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => "
+            "requestAnimationFrame(done))))"
+        )
+
     def data(self, name: str) -> str:
         return str(self.page.locator(".mesh").get_attribute(f"data-{name}") or "")
 
@@ -226,6 +233,7 @@ def test_the_universe_is_drawn_and_a_pointed_cluster_lights(browser: Any, site: 
     page.mouse.move(*mesh.at(CODEX))
     mesh.until("hover", CODEX)
     time.sleep(0.2)
+    mesh.settle()
     assert mesh.ask(f"m.alphaOf('{M105}')") == 1
     assert mesh.ask(f"m.alphaOf('{M101}')") == pytest.approx(0.35)
     mesh.close(site)
@@ -236,6 +244,7 @@ def test_levels_follow_zoom_with_hysteresis(browser: Any, site: str) -> None:
     for zoom, level in ((1.85, "2"), (1.7, "2"), (1.6, "1"), (3.3, "3"), (3.0, "3"), (2.9, "2"), (1.0, "1")):
         mesh.zoom(zoom)
         time.sleep(0.25)
+        mesh.settle()
         assert mesh.data("level") == level, zoom
     mesh.page.mouse.move(*mesh.at(CODEX))
     mesh.page.mouse.down()
@@ -323,12 +332,13 @@ def test_the_panel_the_evidence_view_and_focus(browser: Any, site: str) -> None:
         assert text in panel, text
     assert page.locator("a.evidence-link").get_attribute("href") == "/?memory=" + M102.split(":")[1]
     assert mesh.data("lens") == "", "one selection must not open the evidence view"
-    assert mesh.data("level") == "3"
+    mesh.until("level", "3")
 
     before = mesh.ask("m.snapshot()")
     page.mouse.click(*mesh.at(M102))  # clicking the selected memory again opens its evidence view
     mesh.until("lens", M102)
     time.sleep(0.5)
+    mesh.settle()
     centre, proof, older = (mesh.ask(f"m.screenPosition('{r}')") for r in (M102, E202, M101))
     assert proof["y"] > centre["y"] + 80, "evidence sits below the memory"
     assert older["x"] < centre["x"] - 80, "the earlier value sits to the left"
@@ -354,6 +364,7 @@ def test_the_panel_the_evidence_view_and_focus(browser: Any, site: str) -> None:
     page.locator("button.focus").click()
     mesh.until("focus", "on")
     time.sleep(0.5)
+    mesh.settle()
     assert mesh.ask(f"m.alphaOf('{M105}')") == pytest.approx(0.08)
     assert mesh.ask(f"[m.alphaOf('{M101}'), m.alphaOf('{M103}'), m.alphaOf('{E202}')]") == [1, 1, 1]
     assert mesh.ask("m.snapshot()") != saved
