@@ -1,7 +1,7 @@
 # SCR-027: honest first use, session-end capture and restoring earlier sessions
 
 Date: 4 Dec 2026. Requested by the owner after testing the one-command connect (SCR-026). Built on
-`task/capture-safety`. **Not merged and not deployed: needs the owner's approval (feature freeze passed).**
+`task/capture-safety`. Released 4 Dec 23:16 IST with the owner's approval as an exception to the feature freeze.
 
 ## Why
 

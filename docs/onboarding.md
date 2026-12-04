@@ -1,6 +1,6 @@
 # E-BRAIN: your first ten minutes
 
-Applies after the release of SCR-027. You need Claude Code or Codex (the command line or the VS Code
+You need Claude Code or Codex (the command line or the VS Code
 extension) and a GitHub account.
 
 1. Open https://ebrain-uplb.onrender.com and sign in with GitHub. The first visit after a quiet period can
