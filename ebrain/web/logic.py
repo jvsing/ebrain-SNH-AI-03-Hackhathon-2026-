@@ -204,6 +204,16 @@ def parse_scope(text: str, separator: str = "\n") -> dict[str, str]:
     return scope
 
 
+PROJECT_CHOICE = "project:"
+
+
+def with_scope_entry(text: str, entry: str) -> str:
+    """The scope box after choosing `key=value`: it replaces an entry for the same key and keeps the others."""
+    key = entry.partition("=")[0].strip()
+    kept = [line for line in text.splitlines() if line.strip() and line.partition("=")[0].strip() != key]
+    return "\n".join([*kept, entry])
+
+
 def parse_dependencies(text: str) -> list[SlotRef]:
     found = []
     for line in text.splitlines():

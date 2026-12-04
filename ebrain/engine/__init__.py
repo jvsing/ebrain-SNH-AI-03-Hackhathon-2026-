@@ -6,7 +6,7 @@ No database, network, wall clock or model call. Rule set "mvp-1".
 from .apply import apply_changes
 from .engine import Engine
 from .errors import ForgetTargetNotFound, RevisionConflict
-from .query import Ranked, contexts_needed, rank_memories
+from .query import Ranked, contexts_needed, in_scope, rank_memories
 from .rules import RULE_SET_VERSION
 
 __all__ = [
@@ -17,5 +17,6 @@ __all__ = [
     "RevisionConflict",
     "apply_changes",
     "contexts_needed",
+    "in_scope",
     "rank_memories",
 ]

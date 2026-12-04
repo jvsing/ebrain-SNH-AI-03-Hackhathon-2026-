@@ -9,6 +9,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
+from .submission import ShortText
 from .vocabulary import (
     AgentKind,
     ClaimLayer,
@@ -230,6 +231,11 @@ class SessionDetail(View):
 class AskRequest(View):
     question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
     project: str | None = None
+    scope: dict[ShortText, ShortText] = Field(
+        default_factory=dict,
+        max_length=8,
+        description="Answer only from records whose scope holds every one of these entries.",
+    )
     valid_at: datetime | None = None
     known_at: datetime | None = None
 
