@@ -36,7 +36,7 @@ def test_the_download_saves_the_package_and_keeps_the_session(browser: Any, tmp_
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.goto(url)
             page.get_by_text("Paste one command", exact=False).wait_for(timeout=60000)
-            assert page.locator("code", has_text="/connect.ps1 | iex").first.is_visible()
+            page.locator("code", has_text="/connect.ps1 | iex").first.wait_for(timeout=30000)
             button = page.get_by_role("button", name="Download the command-line tool")
             assert not button.is_visible(), "installing by hand is folded away"
             page.get_by_text("Install by hand instead").click()
