@@ -254,6 +254,32 @@ Earlier plan, kept for reference: **T6. Do not start without the owner's approva
 - Memory limits M1–M4 recorded in `docs/known-limitations.md`; privacy decisions in the research note §0.
 - Uncommitted documents are committed by the build's first task. The reference video stays uncommitted.
 
+### Build 4 Dec: gate G0 reached at 15:10 IST, waiting for the owner
+
+The owner approved the execution handoff (with section 7.6). Branch `task/mesh-v2`, local only, nothing pushed or deployed; live is still `eafb7fe`.
+
+| Task | State |
+|---|---|
+| T-00 setup | Done. Baseline: **383 passed**, 0 skipped; ruff, format, mypy, contract check pass |
+| T-01 visual prototype | Built (`21c826d`). Waiting for G0 |
+| T-02 source grouping and pins | Done by Stream B (`387d9a9`), merged into `task/mesh-v2` (`78b1b8f`). On the merge: **400 passed**, 0 skipped; all static checks pass. `live_acceptance.py --local` 84/84 (Stream B's report). Not run on live |
+| T-07 start (`panels.py`) | `01b417a` on `task/mesh-v2-panels` (11 tests, full suite not rerun there). Not merged |
+
+Prototype files (git-ignored): `prototypes/mesh-v2/dist/mesh-prototype.html`, `prototype.webm`, `side-by-side.png`, `figures.json`. Rebuild with `scripts/build_mesh_prototype.py`, then `scripts/record_mesh_prototype.py`.
+
+Measured on the owner's laptop (AMD Radeon 840M, headless Chromium, synthetic data), four full runs on the final renderer:
+
+| Criterion | Result |
+|---|---|
+| VA-1…VA-9, VA-11…VA-14, hash correlation | Passed in all four runs (VA-3…VA-6 judged by screenshot) |
+| VA-10 fly-to | **Passed 2 of 4.** Failures: 877 ms with a 38.5 % zoom step; a 20.9 % step (688 ms). Both from a dropped frame |
+| VA-15 speed | Median 59.9 fps at 1,168 nodes in all runs, 59.2–59.9 at 5,000. **"No frame over 50 ms" passed 2 of 4** (17, 33 ms; failed 67, 280 ms). Not counted as passed |
+| VA-16 | Owner |
+
+Cause of the long frames: a browser trace puts them in the graphics process, in Windows frame presentation (`DXGISwapChainImageBacking::Present`), with no long JavaScript task. A plain control canvas showed none in 5 runs. Removing page features, a processor-drawn canvas and display scaling gave no consistent cure. **Not isolated.**
+
+Differences from the specification, to be confirmed at G0: cluster radii (collections 18–44, records 5–85 instead of 28–62 and 6–60) so that a cluster reads as one sphere; faint source-to-record spokes in the universe view (only real members).
+
 ## 11. Owner actions
 
 1. Approve the execution handoff: send the startup prompt in `docs/memory-mesh-v2.md` §11 to a new agent session.
