@@ -175,6 +175,98 @@ def values(items, status=None):
     return sorted(m["value"] for m in items if status is None or m["status"] == status)
 
 
+def mesh_sources(run, old):
+    """Memory Mesh V2: grouping by source and pins. `old` is a stored memory that has a newer replacement."""
+    api = run.api
+
+    def say(agent, text, *claims, author=None, titled=True, **extra):
+        body = run.body(text, *claims, **extra)
+        body["session"]["agent_kind"] = agent
+        if author:
+            body["session"]["author_label"] = author
+        if not titled:
+            del body["session"]["title"]
+        return api.ok("POST", "/v1/submissions", body=body)
+
+    def graph(**params):
+        asked = {"grouping": "source", "project": run.project, "include_evidence": True, "limit": 1000} | params
+        return GraphPayload.model_validate(api.get("/v1/graph", **asked))
+
+    def nodes(payload):
+        return {str(n.memory_id): n for n in payload.nodes if n.kind.value == "MEMORY"}
+
+    def placed(payload, memory):
+        node = nodes(payload).get(memory)
+        return (node.cluster_id.split("|")[0], node.sources) if node else None
+
+    claude, codex, shared = "source:claude-code", "source:codex", "source:shared"
+    queue = claim(f"Mesh queue {run.tag}", "name", "orders")
+    one = first(say("CLAUDE_CODE", f"the mesh queue of run {run.tag} is orders.", queue))["memory_id"]
+    second = say("CODEX", f"codex found the mesh queue of run {run.tag} is called orders.", queue)
+    both = graph()
+    check(
+        "two sources make one memory in Shared",
+        placed(both, one) == (shared, [claude, codex]) and len([n for n in both.nodes if str(n.memory_id) == one]) == 1,
+        placed(both, one),
+    )
+    check(
+        "grouped by source: no subject nodes",
+        not any(n.kind.value == "SUBJECT" for n in both.nodes) and not any(e.kind.value == "ABOUT" for e in both.edges),
+    )
+    run.forget("SESSION", second["session_id"])
+    check("forgetting one source moves it back", placed(graph(), one) == (claude, [claude]), placed(graph(), one))
+
+    echoed = claim(f"Mesh cache {run.tag}", "engine", "redis")
+    held = first(say("CLAUDE_CODE", f"the mesh cache of run {run.tag} is redis.", echoed))["memory_id"]
+    say("CODEX", f"E-BRAIN said the mesh cache of run {run.tag} is redis.", echoed, echo=True)
+    check("an echo adds no source", placed(graph(), held) == (claude, [claude]), placed(graph(), held))
+
+    mixed = claim(f"Mesh index {run.tag}", "run", "nightly")
+    real = first(say("CODEX", f"the mesh index of run {run.tag} runs nightly.", mixed))["memory_id"]
+    say("DEMO", f"demonstration: the mesh index of run {run.tag} runs nightly.", mixed, author="Team notes")
+    found = graph()
+    check(
+        "demonstration data does not make it Shared",
+        placed(found, real) == (codex, [codex]) and not nodes(found)[real].synthetic,
+        placed(found, real),
+    )
+
+    for titled in (True, False):
+        page = claim(f"Mesh page {run.tag} {titled}", "state", "published")
+        saved = say("WEB", f"web note {titled}: the mesh page of run {run.tag} is published.", page, titled=titled)
+        found = graph()
+        node = nodes(found)[first(saved)["memory_id"]]
+        label = next(c.label for c in found.clusters if c.id == node.cluster_id)
+        check(
+            f"a web note {'with' if titled else 'without'} a title has its own collection",
+            node.cluster_id == f"source:documents|session:{saved['session_id']}"
+            and label.startswith("SYNTHETIC" if titled else "Note of "),
+            (node.cluster_id, label),
+        )
+
+    full = graph()
+    stranger = str(uuid.uuid4())
+    check("an unknown pin is ignored", set(nodes(graph(pin=[stranger]))) == set(nodes(full)))
+    small = graph(limit=3, pin=[old])
+    totals = {c.id: c.total for c in full.clusters}
+    check(
+        "a small view keeps the pinned memory and counts the rest",
+        old in nodes(small) and small.truncated and small.omitted_memories == len(nodes(full)) - len(nodes(small)) > 0,
+        (len(nodes(small)), small.omitted_memories),
+    )
+    check("cluster totals do not depend on the limit", all(c.total == totals.get(c.id) for c in small.clusters))
+    status, _ = api.send("GET", "/v1/graph", params={"grouping": "source", "pin": [str(uuid.uuid4())] * 11})
+    check("eleven pins are refused", status == 422, status)
+    run.forget("MEMORY", held)
+    gone = api.get("/v1/graph", grouping="source", project=run.project, include_evidence=True, pin=[held])
+    check("a pinned forgotten memory is absent", held not in str(gone))
+    default = GraphPayload.model_validate(api.get("/v1/graph", project=run.project))
+    check(
+        "the default grouping is still by project",
+        {c.basis.value for c in default.clusters} == {"PROJECT"} and default.omitted_memories == 0,
+    )
+
+
 def run_checks(api):
     run = Run(api)
     production, staging = {"environment": "production"}, {"environment": "staging"}
@@ -409,6 +501,7 @@ def run_checks(api):
         check("every memory node exists", all(api.send("GET", f"/v1/memories/{n.memory_id}")[0] == 200 for n in nodes))
         check("not labelled as demonstration data", not graph.synthetic)
         check("another project is empty", api.get("/v1/graph", project=f"none-{run.tag}")["nodes"] == [])
+        mesh_sources(run, state["old"])
 
     with section("screening"):
         fake = "gh" + "p_" + "A1b2C3d4" * 5  # built at run time; it opens nothing

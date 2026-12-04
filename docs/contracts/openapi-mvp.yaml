@@ -1047,6 +1047,27 @@ paths:
           minimum: 1
           default: 400
           title: Limit
+      - name: grouping
+        in: query
+        required: false
+        schema:
+          enum:
+          - project
+          - source
+          type: string
+          default: project
+          title: Grouping
+      - name: pin
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 10
+          default: []
+          title: Pin
       responses:
         '200':
           description: Successful Response
@@ -1410,6 +1431,9 @@ components:
       - SUBJECT
       - RELATIONS
       - UNCLASSIFIED
+      - SOURCE
+      - SHARED
+      - COLLECTION
       title: ClusterBasis
     Confidence:
       type: string
@@ -1820,8 +1844,20 @@ components:
           $ref: '#/components/schemas/ClusterBasis'
         size:
           type: integer
-          minimum: 1.0
+          minimum: 0.0
           title: Size
+          description: Nodes of this payload inside the cluster.
+        parent_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Parent Id
+        total:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Total
+          description: Memories that belong here, including omitted ones.
       additionalProperties: false
       type: object
       required:
@@ -1913,6 +1949,27 @@ components:
           - type: 'null'
           title: Open Path
           description: Web path of the evidence or detail view.
+        subject:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Subject
+        project:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Project
+        sources:
+          items:
+            type: string
+          type: array
+          title: Sources
+          description: Ids of the top clusters that contributed.
+        synthetic:
+          type: boolean
+          title: Synthetic
+          description: True when only demonstration records stand behind it.
+          default: false
       additionalProperties: false
       type: object
       required:
@@ -1948,6 +2005,11 @@ components:
           type: boolean
           title: Truncated
           default: false
+        omitted_memories:
+          type: integer
+          minimum: 0.0
+          title: Omitted Memories
+          default: 0
         synthetic:
           type: boolean
           title: Synthetic
