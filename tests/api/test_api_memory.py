@@ -154,6 +154,39 @@ def test_an_accepted_memory_that_does_not_apply_yet_says_so(service):
     assert shown["in_effect"] is False
 
 
+def test_every_context_choice_can_be_answered(service):
+    user = service.user()
+    for environment, version in (("production", "3.12"), ("staging", "3.11")):
+        user.say(
+            f"SYNTHETIC record: server-a {environment} runs Python {version}.",
+            claim("Server A", "python version", version, scope={"environment": environment}),
+        )
+    for project, style in (("repo-a", "tabs"), ("repo-b", "spaces")):
+        user.say(f"SYNTHETIC: I use {style} here.", claim("developer", "indentation", style), project=project)
+
+    def ask(question, **extra):
+        return user.ok("POST", "/v1/ask", json={"question": question} | extra)
+
+    vague = ask("server A python version")
+    assert vague["needs_context"] == ["environment=production", "environment=staging"]
+    for choice, version in zip(vague["needs_context"], ("3.12", "3.11"), strict=True):
+        key, _, value = choice.partition("=")
+        chosen = ask("server A python version", scope={key: value})
+        assert [a["value"] for a in chosen["answers"]] == [version] and chosen["needs_context"] == []
+        snapshot = user.get(f"/v1/evidence/{chosen['snapshot_id']}")
+        assert {i["memory"]["value"] for i in snapshot["items"] if i["memory"]} == {version}
+    short = ask("server A python version", scope={"env": "prod"})  # the same names the engine accepts
+    assert [a["value"] for a in short["answers"]] == ["3.12"]
+    nowhere = ask("server A python version", scope={"environment": "qa"})
+    assert nowhere["unknown"] and nowhere["answers"] == []
+
+    which = ask("developer indentation")
+    assert which["needs_context"] == ["project:repo-a", "project:repo-b"]
+    assert [a["value"] for a in ask("developer indentation", project="repo-b")["answers"]] == ["spaces"]
+    for bad in ({"environment": ""}, {f"k{n}": "v" for n in range(9)}):
+        assert user.call("POST", "/v1/ask", json={"question": "x", "scope": bad}).status_code == 422
+
+
 def test_submissions_are_idempotent_and_a_preview_stores_nothing(service):
     user = service.user()
     body = user.body("SYNTHETIC: the queue is orders.", claim("queue", "name", "orders"))

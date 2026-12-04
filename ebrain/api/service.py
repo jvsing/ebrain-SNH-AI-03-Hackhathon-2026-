@@ -13,7 +13,15 @@ from ebrain.contracts.submission import Submission
 from ebrain.contracts.vocabulary import ClaimStatus, EvidenceRole, ForgetTargetKind, SupportRole
 from ebrain.db import store
 from ebrain.db.access import Workspace
-from ebrain.engine import Engine, ForgetTargetNotFound, RevisionConflict, contexts_needed, rank_memories, screening
+from ebrain.engine import (
+    Engine,
+    ForgetTargetNotFound,
+    RevisionConflict,
+    contexts_needed,
+    in_scope,
+    rank_memories,
+    screening,
+)
 
 from .errors import ApiError, not_found
 from .ids import new_id
@@ -209,7 +217,8 @@ def ask(ws: Workspace, request: v.AskRequest) -> v.AskResult:
     clocks = clocks_for(now, request.valid_at, request.known_at)
     project = request.project.removeprefix("project:") if request.project else None
     engine = Engine()
-    ranked = rank_memories(engine.memories_at(state, clocks, project), request.question, state)
+    eligible = in_scope(engine.memories_at(state, clocks, project), request.scope)
+    ranked = rank_memories(eligible, request.question, state)
     # Records that match far worse than the best one are noise, not an answer.
     answers = [r.memory for r in ranked if r.score * 2 >= ranked[0].score][:MAX_ANSWERS]
     unknown = not any(m.status in (ClaimStatus.ACCEPTED, ClaimStatus.HISTORICAL) for m in answers)

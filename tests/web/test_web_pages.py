@@ -112,7 +112,7 @@ def test_ask_separates_current_truth_from_everything_else(api, open_page):
     assert "Accepted, current" in shown and "◐ Disputed" in shown and "not current truth" in shown
     assert shown.count("● Accepted · current") == 1 and "Mode: Keyword" in shown
     assert api.bodies("POST", "/v1/ask") == [
-        {"question": "SYNTHETIC question", "project": None, "valid_at": None, "known_at": None}
+        {"question": "SYNTHETIC question", "project": None, "scope": {}, "valid_at": None, "known_at": None}
     ]
     at.run()
     assert len(api.calls("POST", "/v1/ask")) == 1  # a rerun never asks again
@@ -123,6 +123,36 @@ def test_ask_separates_current_truth_from_everything_else(api, open_page):
     button(at, "Show the evidence for this answer").click().run()
     shown = all_text(at)
     assert "Missing evidence" in shown and "can no longer be shown" in shown and "Question:" not in shown
+
+
+def test_each_context_choice_fills_the_field_it_belongs_to(api, open_page):
+    choices = ["environment=production", "environment=staging", "project:synthetic-b", "region=eu"]
+    result = {"question": "SYNTHETIC question", "answers": [memory()], "needs_context": choices, "unknown": False}
+    result |= {"snapshot_id": str(SNAPSHOT_ID), "evidence_path": None, "retrieval": "KEYWORD", **CLOCKS}
+    api.on("POST", "/v1/ask", result)
+    at = open_page("ask")
+    at.text_input(key="ask_question").input("SYNTHETIC question")
+    at.button(key="ask_submit").click().run()
+    assert [at.button(key=f"context_{n}").label for n in (0, 2)] == ["Use this scope", "Use this project label"]
+    at.button(key="context_0").click().run()
+    at.button(key="context_3").click().run()
+    at.button(key="context_1").click().run()  # the same key again replaces the earlier choice
+    assert at.text_area(key="ask_scope").value == "region=eu\nenvironment=staging"
+    assert at.text_input(key="ask_project").value == ""
+    at.button(key="context_2").click().run()
+    assert at.text_input(key="ask_project").value == "synthetic-b"
+    at.button(key="ask_submit").click().run()
+    sent = api.bodies("POST", "/v1/ask")[-1]
+    assert (sent["project"], sent["scope"]) == ("synthetic-b", {"region": "eu", "environment": "staging"})
+    assert "Scope asked: environment=staging, region=eu" in all_text(at)
+
+
+def test_a_malformed_scope_is_refused_before_anything_is_sent(api, open_page):
+    at = open_page("ask")
+    at.text_input(key="ask_question").input("SYNTHETIC question")
+    at.text_area(key="ask_scope").input("production")
+    at.button(key="ask_submit").click().run()
+    assert "Check the scope" in all_text(at) and not api.requests
 
 
 def test_unknown_foreign_and_malformed_records_look_the_same(api, open_page):

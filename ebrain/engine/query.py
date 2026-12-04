@@ -3,7 +3,7 @@
 Age decay, staleness and temporary overrides are overlays computed here. Nothing is written (data model §5).
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime
 from uuid import UUID
@@ -175,6 +175,12 @@ def rank_memories(
             key=lambda r: (-r.score, _STATUS_ORDER[r.memory.status], r.memory.claim.slot_key, str(r.memory.claim.id)),
         )
     )
+
+
+def in_scope(memories: Sequence[MemoryAt], wanted: Mapping[str, str]) -> tuple[MemoryAt, ...]:
+    """Only the memories whose scope holds every wanted entry. Nothing wanted leaves all of them."""
+    required = set(normalize.scope(wanted))
+    return tuple(m for m in memories if required <= set(normalize.scope(m.claim.scope)))
 
 
 def contexts_needed(memories: Sequence[MemoryAt]) -> tuple[str, ...]:

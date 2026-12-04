@@ -1187,6 +1187,18 @@ components:
           - type: string
           - type: 'null'
           title: Project
+        scope:
+          additionalProperties:
+            type: string
+            maxLength: 200
+            minLength: 1
+          propertyNames:
+            maxLength: 200
+            minLength: 1
+          type: object
+          maxProperties: 8
+          title: Scope
+          description: Answer only from records whose scope holds every one of these entries.
         valid_at:
           anyOf:
           - type: string
