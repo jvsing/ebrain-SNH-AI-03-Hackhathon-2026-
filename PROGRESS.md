@@ -1,6 +1,6 @@
 # E-BRAIN — progress and handoff
 
-Checkpoint: **4 Dec 2026, 11:55 IST** (T5 done: account isolation and security). Deadline: **5 Dec 2026, 08:00 IST** (fixed). Feature freeze 4 Dec 20:00. No deploys after 5 Dec 06:00.
+Checkpoint: **4 Dec 2026, 12:20 IST** (B9 fixed, deployed and checked on live). Deadline: **5 Dec 2026, 08:00 IST** (fixed). Feature freeze 4 Dec 20:00. No deploys after 5 Dec 06:00.
 
 ## 1. Read this first (resume without wasting context)
 
@@ -10,7 +10,7 @@ Do **not** reread the PRD, architecture, data model, audit or playbook unless a 
 
 ## 2. Current state
 
-- **Live:** https://ebrain-uplb.onrender.com runs `main`'s application code as deployed at `f084bd0` (S01–S06 and the T1 fixes), 4 Dec 09:19 IST. Later `main` commits are documentation only. **T3 walkthrough, T4 round trips and T5 account tests on live** (§5; two findings in §8).
+- **Live:** https://ebrain-uplb.onrender.com runs `main` `eafb7fe` (S01–S06, the T1 fixes and the B9 fix), deployed 4 Dec 12:09 IST. T3, T4, T5 and B9 checks on live (§5). Known limitations: `docs/known-limitations.md`.
 - PR #4 was split as the owner asked and merged as six parts (§9a).
 - **S00 is CLOSED** (see §5). The synthetic-demo fallback D-66 is **not** triggered.
 - Scope and decisions: SCR-024 (D-58…D-67). Approved since: a project is only a memory label; trust comes from the source type and a submitter may only lower it; no "pick winner" for conflicts; subagents were approved for the previous session.
@@ -19,29 +19,29 @@ Do **not** reread the PRD, architecture, data model, audit or playbook unless a 
 
 | Measure | % |
 |---|---|
-| Implemented | **94** |
-| Verified locally (automated) | **91** |
-| Verified on the live service | **93** |
-| **Overall** (0.5 implemented + 0.2 local + 0.3 live) | **93** |
+| Implemented | **95** |
+| Verified locally (automated) | **92** |
+| Verified on the live service | **95** |
+| **Overall** (0.5 implemented + 0.2 local + 0.3 live) | **94** |
 
-The weights and scores below are **judgement calls, not measurements**, written down since the T3 checkpoint (same weights: T3 84 / 82 / 71 / 79; T4 94 / 91 / 87 / 91). Earlier figures (86 / 81 / 7 / 62, weights not recorded) are not strictly comparable. Stretch P1–P4 are not counted and not built.
+The weights and scores below are **judgement calls, not measurements**, written down since the T3 checkpoint (same weights: T3 84 / 82 / 71 / 79; T4 94 / 91 / 87 / 91; T5 94 / 91 / 93 / 93). Earlier figures (86 / 81 / 7 / 62, weights not recorded) are not strictly comparable. Stretch P1–P4 are not counted and not built.
 
 | MUST SHIP feature | Weight | Impl. | Local | Live | Still missing |
 |---|---|---|---|---|---|
-| GitHub sign-in, browser binding, live sessions, notice | 8 | 100 | 95 | 95 | Whether a confirmation e-mail is sent with Email off; flow expiry not rerun on the current version |
+| GitHub sign-in, browser binding, live sessions, notice | 8 | 100 | 95 | 95 | Flow expiry not rerun on the current version |
 | Private workspace, user isolation | 6 | 100 | 100 | 100 | — |
 | Persistent memory and sessions | 6 | 100 | 100 | 100 | — |
 | Conflicts; REPLACE, MODIFY, COEXIST, REJECT, CORROBORATE | 9 | 100 | 100 | 100 | E2-6 passes only via substitute paths (FR-024 deferred) |
 | Confidence, provenance, temporal history, self-healing | 9 | 100 | 100 | 100 | — |
-| Ask Memory | 5 | 85 | 85 | 85 | `needs_context` scope choices do not work in the web |
+| Ask Memory | 5 | 100 | 100 | 100 | The agents' `ask` tool takes no scope |
 | Evidence on Demand | 5 | 100 | 95 | 100 | — |
 | Basic Forget | 6 | 100 | 100 | 100 | — |
 | CLI sign-in and stdio MCP bridge | 10 | 85 | 85 | 95 | Codex interactive panel not tried; no GitHub Releases packaging |
 | **Real Claude Code ↔ Codex continuity** | 10 | 100 | 90 | 100 | Done in both directions with headless command-line sessions |
-| Web pages and Coming Soon | 7 | 95 | 90 | 95 | `needs_context` as above |
+| Web pages and Coming Soon | 7 | 100 | 95 | 100 | — |
 | 3D Memory Mesh | 8 | 95 | 85 | 95 | Speed not measured; levels/Focus mode not built; licence limits in §8.3 |
 | Synthetic demo dataset | 2 | 100 | 100 | 100 | — |
-| Automated acceptance tests | 3 | 90 | 90 | 80 | Final full run (T6); `tests/local/e2e.py` not updated for the notice/API flow |
+| Automated acceptance tests | 3 | 90 | 90 | 85 | Final full run (T6); `tests/local/e2e.py` not updated for the notice/API flow |
 | Public HTTPS deployment | 3 | 100 | 100 | 80 | Rollback rehearsal; cold-start time |
 | Release run (S07), reviewer notes | 3 | 0 | 0 | 0 | T6 |
 
@@ -115,6 +115,20 @@ Claude Code 2.1.332 ran with built-in tools off and only the four E-BRAIN tools 
 
 First sign-in attempt for B was cancelled because the owner could not paste the one-time address; the retry copies it with a read-back check.
 
+**B9 fix, 4 Dec 11:59–12:16 IST.** Cause: the web put a scope choice such as `environment=production` into the project label, and the Ask request had no scope. Fix: `AskRequest.scope`; a scope box; each choice fills the field it belongs to. PR #15, merge `eafb7fe`.
+
+| Check | Evidence | Result |
+|---|---|---|
+| Regression suite with PostgreSQL 17, ruff, mypy, contract check; GitHub checks on the PR and on `main` | automated | PASS (**383 tests**) |
+| Deploy of `eafb7fe`; hosted preflight, baseline `0002` | automated | PASS |
+| `live_acceptance.py` on live, including 6 scope-choice checks | automated | **71/71 PASS** (median 0.25 s, max 0.72 s) |
+| `live_signin_checks.py` | automated | 12/12 PASS |
+| Installed (older) agent bridge, `claude-code` and `codex`, still answers `ask` | automated | PASS |
+| Web: scope choice and project choice on synthetic records | owner | PASS (reply was "don", read as "done") |
+| Owner's sessions, memories and graph identical before and after; synthetic records forgotten; both agent connections signed in | automated | PASS (the knowledge revision advanced from the test writes and Forgets) |
+
+**Owner-observed, 4 Dec:** neither GitHub account received a confirmation e-mail from Supabase.
+
 **S00 gate** (public HTTPS URL, sign-in verified, D-66 decided): satisfied.
 
 **Local:** PR #4 at `1facaf2` (4 Dec): **380 passed** with a disposable PostgreSQL 17 container; ruff, mypy, contract check pass; CI `checks`, `image` (boot at 512 MB / 0.1 CPU), `secrets`, GitGuardian pass. `main` `8fdae77`: CI pass. S00 container end to end (3 Dec): 17/17 against the real local auth server with a mock GitHub (S00 code only).
@@ -123,17 +137,19 @@ First sign-in attempt for B was cancelled because the owner could not paste the 
 
 **T1 changes** (tested locally and in CI only, not on live): a record link opened while signed out is returned to after sign-in (one known kind with a canonical ID only, kept server-side); `MemorySummary.in_effect` added, and such a record is no longer labelled "Accepted · current"; licence texts for all 34 listed packages copied after `sha512` verification (9.7 MB downloaded, nothing run).
 
-**NOT verified:** on live — whether a confirmation e-mail is sent with Email off; a flow expiring after 5 minutes on the current version; an account with no GitHub identity at all, or a new sign-in by an ineligible account (a sign-in refreshes the values from GitHub); Render cold-start time; Mesh speed and server memory use; rollback rehearsal. A real agent session being refused after its sign-out (the bridge was shown refusing banned and deleted accounts). The interactive Claude Code and Codex panels.
+**NOT verified:** on live — a flow expiring after 5 minutes on the current version; an account with no GitHub identity at all, or a new sign-in by an ineligible account (a sign-in refreshes the values from GitHub); Render cold-start time; Mesh speed and server memory use; rollback rehearsal. A real agent session being refused after its sign-out (the bridge was shown refusing banned and deleted accounts). The interactive Claude Code and Codex panels.
 
 ## 6. Git
 
 | Branch | Commit | Note |
 |---|---|---|
-| `main` | `6b3e38d` | deployed branch; last deploy `f084bd0` |
+| `main` | `eafb7fe` | deployed branch |
 | `task/t2-checkpoint` | pushed | merged (PR #11) |
 | `task/t3-walkthrough` | pushed | merged (PR #12) |
 | `task/t4-continuity` | pushed | merged (PR #13) |
-| `task/t5-isolation` | this file and the isolation script | open PR, **not merged** |
+| `task/t5-isolation` | pushed | merged (PR #14) |
+| `task/b9-ask-scope` | pushed | merged (PR #15) |
+| `task/b9-checkpoint` | this file and `docs/known-limitations.md` | open PR, **not merged** |
 | `task/s03-api` | `aafb59f`, pushed | merged (PR #4) |
 | `split/1-engine` … `split/5-cli` | pushed | merged (PRs #6–#10) |
 | `task/s04-cli`, `task/s02-engine`, `task/s05-web`, `task/s06-mesh`, `task/integration-1`, `task/c0-contract` | local only | all contained in `main` |
@@ -141,12 +157,12 @@ First sign-in attempt for B was cancelled because the owner could not paste the 
 | `docs/*` (8 branches) | local only | all contained in `main` |
 | `spike/02-identity-authentication` | `a4c34a2`, local only | **never merge or push** (a pre-push hook refuses it) |
 
-No worktrees besides the main checkout. PRs: #1 closed (superseded), #2–#13 merged, the T5 PR open. Merge with **merge commits** only (`.gitleaksignore` refers to commit IDs).
+No worktrees besides the main checkout. PRs: #1 closed (superseded), #2–#15 merged, the B9 checkpoint PR open. Merge with **merge commits** only (`.gitleaksignore` refers to commit IDs).
 
 ## 7. Deployment
 
 - Render free web service (Docker, one process: web, sign-in, API). Deploys from `main` after the GitHub checks pass (observed: a deploy starts seconds after the last check). **`[skip render]` in the merge commit subject prevents the deploy** (observed 4 Dec: five merges, none deployed). Render records each deploy under GitHub deployments.
-- Last deploy: `f084bd0`, success, 4 Dec 09:19 IST. Previous: `19707cc` (skeleton) is the rollback target (Render → Events → Rollback). Rollback not rehearsed.
+- Last deploy: `eafb7fe`, success, 4 Dec 12:09 IST. Previous: `f084bd0` is the rollback target (Render → Events → Rollback). Rollback not rehearsed.
 - Supabase free project: only GitHub sign-in on; Confirm e-mail on; Site URL = the Render URL; redirects include `https://ebrain-uplb.onrender.com/**` and `http://127.0.0.1:53682/callback`.
 - Database: baseline **`0002`** (owner ran `upgrade-0002.sql` and read the value back, 4 Dec).
 - Render: `EBRAIN_FINGERPRINT_KEY` exists (owner confirmed, 4 Dec). Plan and auto-deploy setting not reported.
@@ -157,7 +173,7 @@ No worktrees besides the main checkout. PRs: #1 closed (superseded), #2–#13 me
 
 ## 8. Blockers and risks
 
-1. **F1 (finding, T5):** a ban blocks access only while it lasts; sessions issued before it work again after an unban. If a ban answers a stolen session, also sign that user's sessions out. **F2:** deleting an auth account does not delete its E-BRAIN data (no link to the auth tables); it stays until the pilot's data deletion on 9 Jan 2027. The deleted test account's one synthetic note remains stored.
+1. **Known security and retention limitations (T5), with mitigations, in `docs/known-limitations.md`:** F1 unbanning restores sessions issued before the ban; F2 deleting a sign-in account does not delete its E-BRAIN data.
 2. How the Render service was created (Blueprint or manual) and its plan setting are not reported.
 3. Licence limits: the 34 bundled versions are resolved from registry metadata, not read from the minified build; build-tool helper code is not identified; the texts are in the repository and image but are not shown in the web or attached to the script sent to the browser.
 4. Performance on 0.1 CPU is unmeasured: new database connection per request, whole workspace loaded, auth server asked on every call.
@@ -168,7 +184,7 @@ No worktrees besides the main checkout. PRs: #1 closed (superseded), #2–#13 me
 9. GitHub temporarily restricted sign-in after an automated browser was used. **Never drive GitHub sign-in with automation.**
 10. Engine rules awaiting owner review: Accepted memories older than 180 days show as Needs review; two agreeing unverified sessions reach Medium/Accepted; agents must use the same project label or memories coexist; Forget removes whole evidence items. Review the notice text in `ebrain/api/notice.py`.
 11. Agent usage limits were hit once on 3 Dec; use subagents sparingly.
-12. Open proposals (not done): contract codes 413/`IDEMPOTENCY_KEY_REUSED`/`SUBMISSION_FORGOTTEN`; `AskRequest.scope`; engine `depends_on` on assertions; no rate limiting.
+12. Open proposals (not done): contract codes 413/`IDEMPOTENCY_KEY_REUSED`/`SUBMISSION_FORGOTTEN`; engine `depends_on` on assertions; a `scope` argument on the agents' `ask` tool; no rate limiting.
 
 ## 8a. Test-later backlog (noted by the owner, 4 Dec)
 
@@ -184,7 +200,7 @@ Each is to be tested later, and stays reported as not verified until a result is
 | B6 | Operations | Rollback | T6 |
 | B7 | Operations | Startup time after the free service sleeps | T6 |
 | B8 | Operations | 3D Mesh speed and server memory use | T6 |
-| B9 | Known gap | Ask Memory: the scope choices offered when a question needs more context do not work in the web | **Fix approved by the owner**: after T5, before the freeze |
+| B9 | Known gap | Ask Memory: the scope choices offered when a question needs more context did not work in the web | **Fixed and verified on live 4 Dec** |
 
 ## 9. Remaining plan and estimate
 
@@ -196,9 +212,9 @@ Each is to be tested later, and stays reported as not verified until a result is
 | T4 | **Done 4 Dec:** CLI install and logins; Claude Code → Codex and back; transcripts kept | — | — | — |
 | T5 | **Done 4 Dec:** isolation, identity rule, ban, deletion | — | — | — |
 | T6 | Freeze, full live acceptance run, reviewer notes with limitations, final smoke | T3–T5 | 1.5 h | 30 min |
-| B9 | Fix Ask Memory scope selection, test, deploy, check on live | owner go-ahead | 1 h | 10 min |
+| B9 | **Done 4 Dec:** Ask scope selection fixed, deployed, verified | — | — | — |
 
-About **2.5 agent hours and 0.5 owner hours** remain (estimate): B9, then T6. **Judgement: achievable.** Suggested: B9 merged and deployed by 15:00, freeze 20:00, T6 by 23:30; 5 Dec smoke 05:00–07:30.
+About **1.5 agent hours and 0.5 owner hours** remain (estimate): T6. **Judgement: achievable.** Suggested: freeze 20:00, T6 by 23:30; 5 Dec smoke 05:00–07:30.
 
 If something fails: cut stretch first; if the Mesh cannot ship, say so (never fake it); if the round trip fails, report it as not met.
 
@@ -217,10 +233,10 @@ Parts 1–5 carried `[skip render]`. GitHub reported a false conflict on #4 (two
 
 ## 10. Exact next task
 
-**B9, after the owner's go-ahead at this checkpoint** (the fix is approved; it must be merged and deployed before the 20:00 freeze). Make the `needs_context` choices on Ask Memory work (proposal in §8 item 12: `AskRequest.scope`), with tests; merge deploys; check on live. Then T6.
+**T6. Do not start without the owner's approval.** Freeze; full live acceptance run on the deployed version; rollback rehearsal, startup time after sleep, Mesh speed and server memory (B6–B8); reviewer notes including `docs/known-limitations.md`; final smoke on 5 Dec 05:00–07:30.
 
 ## 11. Owner actions
 
-1. Say go for B9, and approve merging the T5 PR (documentation and test script; merge with `[skip render]`).
-2. Say whether a confirmation e-mail from Supabase arrived at sign-in (either account).
+1. Approve merging the B9 checkpoint PR (documentation; merge with `[skip render]`).
+2. Approve T6.
 3. Reset the Supabase database password if not already done (E-BRAIN does not use it).
