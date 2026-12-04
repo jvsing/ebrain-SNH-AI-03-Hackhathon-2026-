@@ -338,7 +338,26 @@ Option (e) for the item below, found 4 Dec: a download button on the signed-in A
 - Checked before release: command line, web and server tests 182 passed; real `claude` and `codex` register, replace and list in throwaway settings (real settings unchanged); the real script on a Linux container **without Python** (17 s) and on Windows **without Python or uv** in a throwaway user folder (60 s, user PATH unchanged), both with a stand-in agent, up to the sign-in request against a static test server.
 - Not verified: the browser sign-in after a one-command install; macOS; a second person.
 
-### OPEN — owner wants this solved today, 4 Dec: reviewers cannot set up a coding agent
+### Checkpoint 4 Dec, 18:10 IST: one-command connect released
+
+- **PR #20 merged** (`60918a4`), deployed 18:06 IST. Before: local **511 passed**, 0 skipped on `d6adb66` (one earlier full run had 1 failure, a test timing race, fixed). GitHub: first `checks` run on `d6adb66` had 5 sign-in tests find the fixed port 53682 already taken on the runner (they run before any new test; port lies in Linux's ephemeral range; cause not established); the rerun passed.
+- Live: preflight pass; `live_acceptance.py` 84/84; sign-in checks 0 failed; workspace identical by id; the three public addresses answer, scripts name only this service, the live package equals the source.
+- **Live command on a Linux machine without Python** (stand-in agent): 13 s to the pilot notice; unanswered, nothing stored and no agent changed.
+- Rollback target: the `ec39b3c` deploy, then revert `60918a4` on `main`.
+- **Pending: the owner's test of the full flow on Windows with browser sign-in** (until 21:00; roll back if it fails and cannot be fixed). This supersedes the "owner downloads the package" step and the open item below.
+
+### Checkpoint 4 Dec, 22:45 IST: capture, restore and honest first use built (SCR-027), **waiting for the owner**
+
+- **Owner's one-command test: passed** (install, GitHub sign-in, registration for both agents). Retrieval for project `ebrain` returned nothing.
+- **Cause:** all four sign-ins (usual and test) reach one account and workspace; it held memories only under `synthetic-t4-655152` and `demo-payments (synthetic)`. Nothing was ever submitted for `ebrain`. Not a retrieval defect.
+- **Agent setup restored** (about 22:15) to `%LOCALAPPDATA%\ebrain-cli` for both agents, no `EBRAIN_CLI_HOME`; `whoami` confirms both usual sign-ins. The temporary sign-ins in `%USERPROFILE%\.ebrain	ry` were ended after testing.
+- Built on `task/capture-safety` from `60918a4`: agent instructions with T-11, empty-project hint, opt-in session-end capture (Claude Code), approved restore of earlier sessions, new Agent setup page, OrchidDB demonstration, `docs/onboarding.md`, `docs/scr/SCR-027-capture-and-restore.md`, limits R1–R10. No engine, database or API change.
+- **Real agents with a scratch install and per-run settings (live service, synthetic data):** A chat without saving, then end: 2 evidence items, no memory. B explicit save: accepted memories, no second copy. C Codex saved a PostgreSQL 17 decision; a fresh Claude Code retrieved it with reason and evidence link. D preview, typed yes, restore: first run Claude declined to call `save_history` (wording fixed); afterwards completed, and one accepted memory on the same record the capture had made (a doubled record found and fixed). E start fresh: an earlier session reported as ended sent nothing.
+- **Not verified:** Codex capture (a test that skipped Codex's hook trust was refused by the permission check; Codex capture is therefore not offered); session end from the VS Code panel; the final OrchidDB prompts with real agents; the new page on the live service; macOS.
+- **Synthetic test data left in the owner's workspace** (not forgotten, because Forget permanently blocks distinctive phrases such as "PostgreSQL 17"): projects `synthetic-capture-real`, `synthetic-save-real`, `onboarding-demo-shop`, `synthetic-restore-real`, `synthetic-blog-shop`. The owner decides.
+- **Release needs the owner's approval** (the 21:00 freeze has passed; no deploys after 5 Dec 06:00). Rollback target: the `60918a4` deploy, then revert the merge. After release, to update the owner's client: `& "$env:LOCALAPPDATA\ebrain-cli\Scripts\python.exe" -m pip install --no-deps --force-reinstall .`
+
+### Solved by PR #19 and #20: reviewers could not set up a coding agent
 
 The new Mesh notice sends reasoning questions to "your coding agent", but installing the E-BRAIN CLI needs a copy of the **private** repository (§8 item 6). A reviewer without access reads the notice and cannot act on it. Options to decide with the owner (none tried; each publishes code or changes access, so it needs the owner's choice): (a) add reviewers as repository collaborators; (b) publish a CLI-only package as a public download (needs packaging that leaves out server code, and a check that nothing secret is in it); (c) a small public repository holding only the CLI; (d) make this repository public (needs a history review first). **To do after the stage 2 release; if not solved, the reviewer notes must say it plainly.**
 

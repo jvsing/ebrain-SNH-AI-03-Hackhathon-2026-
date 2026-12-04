@@ -13,6 +13,11 @@ from ebrain.web.ui.common import Context, block, header, load, notice, plain
 
 def render(ctx: Context) -> None:
     header("Sources and sessions")
+    st.caption(
+        "A stored session is evidence, not yet memory. Knowledge appears in Ask and Memory Mesh only after it was "
+        "extracted and accepted. To add some from a session, copy the exact quote into Add Memory."
+    )
+    st.page_link(ctx.pages["add"], label="Add Memory from a quote")
     forget.show_result()
     selected: UUID | None = st.session_state.get("source_session")
     if selected is None:

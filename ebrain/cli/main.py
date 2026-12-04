@@ -8,7 +8,7 @@ from collections.abc import Sequence
 
 from ebrain import __version__
 
-from . import account, connect, instructions, remote
+from . import account, capture, connect, history, hook, instructions, remote
 from .errors import CliError
 from .storage import AGENTS, CredentialStore
 
@@ -32,6 +32,16 @@ def parser() -> argparse.ArgumentParser:
     command("mcp", "Run the stdio MCP bridge (started by the agent, not by hand).", True)
     together = command("connect", "Sign in and set up every coding agent found on this computer.", False)
     together.add_argument("--server", required=True, help="E-BRAIN address, https://...")
+    kept = commands.add_parser("capture", help="Save unsaved sessions as evidence when they end (off by default).")
+    kept.add_argument("action", choices=["on", "off", "status", "flush"])
+    kept.add_argument("--agent", choices=sorted(AGENTS), help="one agent; otherwise both")
+    kept.add_argument("--quiet", action="store_true", help=argparse.SUPPRESS)
+    past = commands.add_parser("history", help="Preview and approve earlier sessions to restore.")
+    past.add_argument("action", choices=["preview", "approve", "status", "clear"])
+    past.add_argument("--agent", choices=sorted(AGENTS), help="one agent's sessions; otherwise both")
+    past.add_argument("--days", type=int, help="how far back, for example 7, 14, 30 or 50")
+    past.add_argument("--since", help="or from this date, YYYY-MM-DD")
+    past.add_argument("--project", help="only sessions of this project label")
     setup = command("setup", "Print the configuration lines for Claude Code and Codex.", None)
     setup.add_argument("--server", help="E-BRAIN address; taken from a stored session if omitted")
     return top
@@ -54,7 +64,27 @@ def run(arguments: argparse.Namespace) -> int:
         from . import bridge  # the protocol library is loaded only when it is used
         from .connection import Connection
 
+        if capture.waiting(store.home, arguments.agent):
+            hook.start_worker(store.home, arguments.agent)  # sessions that could not be sent earlier
         bridge.serve(Connection(store, arguments.agent))
+        return 0
+    if arguments.command == "capture":
+        return connect.capture_command(store, arguments.action, arguments.agent, quiet=arguments.quiet)
+    if arguments.command == "history":
+        if arguments.action == "status":
+            print(history.progress(store.home))
+        elif arguments.action == "clear":
+            history.clear(store.home)
+            print("The restore approval was removed. What was already saved stays in E-BRAIN.")
+        else:
+            connect.restore(
+                store.home,
+                days=arguments.days,
+                since=arguments.since,
+                project=arguments.project,
+                agents=[arguments.agent] if arguments.agent else sorted(AGENTS),
+                approval=arguments.action == "approve",
+            )
         return 0
     if arguments.command == "connect":
         agents = [arguments.agent] if arguments.agent else None

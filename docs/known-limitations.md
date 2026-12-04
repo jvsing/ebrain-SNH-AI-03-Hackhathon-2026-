@@ -69,6 +69,21 @@ Retrieval is by keyword: a question that shares no word with a memory finds noth
 | V6 | Connecting an agent runs a script from this site on the user's computer, which fetches `uv`, Python and libraries from third parties |
 | V7 | Connecting still needs a terminal paste. A button without a terminal needs a hosted agent server with its own sign-in, which is not built |
 
+## Capture and restore (SCR-027, built 4 Dec, not yet deployed)
+
+| ID | Limit |
+|---|---|
+| R1 | Saving during a conversation depends on the agent calling `submit`: best effort |
+| R2 | Automatic capture is for Claude Code only. It was seen working with headless `claude -p`; ending a chat in the VS Code panel was not tried. A killed session may not be captured |
+| R3 | Capture keeps every unsaved typed message and final answer, also from sessions that only asked questions. Screening does not catch every secret |
+| R4 | A session that could not be sent waits until another session ends or the bridge starts again |
+| R5 | Restore reads only session files still on this computer. Claude Code removes old ones by default (30 days unless changed), so a longer period may find less |
+| R6 | The original date of a restored message is in its source label; the stored time is the time of restoring. Without a date or change hint, an old value that differs from a current one is recorded as a dispute |
+| R7 | What is worth keeping from a restored part is the agent's judgement; it uses the user's agent allowance |
+| R8 | The session file formats belong to the agents and can change; what is not understood is skipped |
+| R9 | Forget permanently refuses the distinctive sentences and values of what was forgotten, in that workspace |
+| R10 | The Codex `/hooks` trust path, macOS, and Linux capture with a real agent were not tried |
+
 ## Owner observation
 
 Neither GitHub account used in testing received a confirmation e-mail from Supabase at sign-in (4 Dec,

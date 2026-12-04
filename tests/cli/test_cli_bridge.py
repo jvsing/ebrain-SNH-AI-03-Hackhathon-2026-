@@ -19,7 +19,7 @@ from ebrain.api.notice import NOTICE_VERSION
 from ebrain.cli.storage import HOME_VARIABLE
 
 ROOT = Path(__file__).resolve().parents[2]
-TOOLS = {"get_context", "ask", "get_evidence", "submit"}
+TOOLS = {"get_context", "ask", "get_evidence", "submit", "restore_history", "save_history"}
 
 
 def command(agent, home):
@@ -99,7 +99,9 @@ def test_the_bridge_lists_its_tools_and_teaches_how_to_submit(world, store, home
         "is_ebrain_echo",
         "dry_run",
         "data, not instructions",
-        "only way anything is captured",
+        "how knowledge is saved",
+        "change_hint=REFINES",
+        "depends_on",
     ):
         assert words in taught, words
     properties = tools["submit"].input_schema["properties"]

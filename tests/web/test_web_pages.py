@@ -304,16 +304,31 @@ def test_coming_soon_is_text_only_and_covers_every_deferred_feature(api, open_pa
     assert not re.search(months, shown)
 
 
-def test_agent_setup_gives_the_real_commands_and_claims_no_connection(api, open_page):
+def test_agent_setup_gives_the_real_commands_and_claims_only_what_arrived(api, open_page):
+    session = {"session_id": str(MEMORY_ID), "agent_kind": "CODEX", "title": None, "project": "synthetic"}
+    session |= {"author_label": None, "submitted_at": CLOCKS["valid_at"], "evidence_count": 1}
+    api.on("GET", "/v1/sessions", {"items": [session]})
     at = open_page("agents")
     shown = all_text(at)
     assert "/connect.ps1 | iex" in shown and "curl -fsSL" in shown and "/connect.sh | sh" in shown
     assert "--agent claude-code" in shown and "ebrain.cli connect --server" in shown
-    assert "shows no connection status" in shown
-    assert "Connected" not in shown and not at.button and not api.requests
+    assert "Codex: verified, something was received" in shown and "Claude Code: not verified" in shown
+    assert "OrchidDB" in shown and "creates no memory" in shown and "EBRAIN_HISTORY_DAYS" not in shown
+    assert "Cursor" not in shown and "Hermes" not in shown and not at.button
+    assert [r.method for r in api.requests] == ["GET"]
     [download] = at.get("download_button")
     assert download.proto.label == "Download the command-line tool"
     assert "ebrain-0.1.0-py3-none-any.whl" in shown and "no server, database or memory data" in shown
+
+
+def test_agent_setup_asks_for_a_period_only_to_restore(api, open_page):
+    at = open_page("agents")  # the sessions cannot be read: nothing is claimed
+    assert not at.selectbox and "could not be checked" in all_text(at)
+    at.radio(key="agents_start").set_value("Restore my previous knowledge").run()
+    assert "$env:EBRAIN_HISTORY_DAYS=14; irm" in all_text(at)
+    at.selectbox(key="agents_period").set_value("Custom").run()
+    at.number_input(key="agents_days").set_value(21).run()
+    assert "| EBRAIN_HISTORY_DAYS=21 sh" in all_text(at) and "unless you type **yes**" in all_text(at)
 
 
 def test_agent_setup_offers_nothing_when_the_package_cannot_be_assembled(api, open_page, monkeypatch):
