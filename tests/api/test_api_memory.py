@@ -1,6 +1,8 @@
 """S03 end to end: supersession and history, evidence, graph, idempotency, concurrency, demo, web client."""
 
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
+from uuid import UUID
 
 from api_world import claim, runtime_upgrade
 from starlette.testclient import TestClient
@@ -297,3 +299,271 @@ def test_the_web_client_reads_every_real_response(service, monkeypatch):
     assert value(api.forget_confirm(done)).purged_memories >= 1
     assert api.memory(request.target_id).kind is web_client.Kind.NOT_FOUND
     assert first["session_id"]
+
+
+# Memory Mesh V2, grouping by source (docs/memory-mesh-v2.md sections 3.1 and 3.2, task T-02: S1-S5, S8-S10).
+
+
+def say_as(user, agent, content, *claims, author=None, title=True, echo=False, **extra):
+    """A submission as one named source: the agent kind of the session decides its cluster."""
+    body = user.body(content, *claims, **extra)
+    body["session"]["agent_kind"] = agent
+    if author:
+        body["session"]["author_label"] = author
+    if not title:
+        del body["session"]["title"]
+    body["evidence"][0]["is_ebrain_echo"] = echo
+    return user.ok("POST", "/v1/submissions", json=body)
+
+
+def graph_of(user, **params):
+    return GraphPayload.model_validate(user.get("/v1/graph", **params))
+
+
+def by_source(user, **params):
+    return graph_of(user, grouping="source", **params)
+
+
+def memory_nodes(graph):
+    return {str(n.memory_id): n for n in graph.nodes if n.kind.value == "MEMORY"}
+
+
+def clusters_of(graph):
+    return {c.id: c for c in graph.clusters}
+
+
+def test_two_agents_make_one_shared_memory_and_forgetting_one_moves_it_back(service):
+    user = service.user()
+    queue = claim("queue", "name", "orders")
+    first = say_as(user, "CLAUDE_CODE", "SYNTHETIC claude: the queue is orders.", queue)
+    second = say_as(user, "CODEX", "SYNTHETIC codex: the queue is called orders.", queue)
+    assert second["decisions"][0]["action"] == "CORROBORATE"
+    memory = first["decisions"][0]["memory_id"]
+
+    # S1: one node, in Shared, naming both sources.
+    graph = by_source(user, include_evidence=True)
+    [(found, node)] = memory_nodes(graph).items()
+    assert found == memory and node.cluster_id == "source:shared|project:synthetic"
+    assert node.sources == ["source:claude-code", "source:codex"]
+    assert (node.subject, node.project, node.synthetic) == ("queue", "synthetic", False)
+    assert node.open_path == f"/?memory={memory}" and node.label == "name: orders"
+    clusters = clusters_of(graph)
+    assert {key: (c.label, c.basis.value, c.parent_id, c.size, c.total) for key, c in clusters.items()} == {
+        "source:shared": ("Shared", "SHARED", None, 1, 1),
+        "source:shared|project:synthetic": ("synthetic", "COLLECTION", "source:shared", 1, 1),
+        "source:claude-code": ("Claude Code", "SOURCE", None, 2, 0),
+        "source:claude-code|project:synthetic": ("synthetic", "COLLECTION", "source:claude-code", 2, 0),
+        "source:codex": ("Codex", "SOURCE", None, 2, 0),
+        "source:codex|project:synthetic": ("synthetic", "COLLECTION", "source:codex", 2, 0),
+    }
+    assert not {n.kind.value for n in graph.nodes} & {"SUBJECT"}
+    assert {e.kind.value for e in graph.edges} == {"SUPPORTED_BY", "FROM_SESSION"}
+    for item in (n for n in graph.nodes if n.kind.value in ("EVIDENCE", "SESSION")):
+        [own] = item.sources  # each record sits under the source of its own session
+        assert item.cluster_id == f"{own}|project:synthetic" and own != "source:shared"
+    assert not graph.truncated and graph.omitted_memories == 0 and not graph.synthetic
+
+    bare = by_source(user)  # without evidence the contributing sources are still named, as empty clusters
+    assert [n.id for n in bare.nodes] == [f"memory:{memory}"] and bare.edges == []
+    assert {(c.id, c.size, c.total) for c in bare.clusters if c.parent_id is None} == {
+        ("source:shared", 1, 1),
+        ("source:claude-code", 0, 0),
+        ("source:codex", 0, 0),
+    }
+
+    # S2: forget the Codex session; the same node is Claude Code's alone again.
+    user.forget("SESSION", second["session_id"])
+    after = by_source(user, include_evidence=True)
+    [(found, node)] = memory_nodes(after).items()
+    assert found == memory and node.cluster_id == "source:claude-code|project:synthetic"
+    assert node.sources == ["source:claude-code"]
+    assert set(clusters_of(after)) == {"source:claude-code", "source:claude-code|project:synthetic"}
+    assert after.revision > graph.revision
+
+
+def test_an_echo_does_not_make_a_second_source(service):  # S3
+    user = service.user()
+    queue = claim("queue", "name", "orders")
+    first = say_as(user, "CLAUDE_CODE", "SYNTHETIC claude: the queue is orders.", queue)
+    say_as(user, "CODEX", "SYNTHETIC E-BRAIN said earlier that the queue is orders.", queue, echo=True)
+    memory = first["decisions"][0]["memory_id"]
+    assert sorted(e["is_ebrain_echo"] for e in user.get(f"/v1/memories/{memory}")["evidence"]) == [False, True]
+    graph = by_source(user, include_evidence=True)
+    node = memory_nodes(graph)[memory]
+    assert node.sources == ["source:claude-code"] and node.cluster_id == "source:claude-code|project:synthetic"
+    assert "source:shared" not in clusters_of(graph)
+    assert {tuple(n.sources) for n in graph.nodes if n.kind.value == "EVIDENCE"} == {
+        ("source:claude-code",),
+        ("source:codex",),  # the echo is still shown, under its own session
+    }
+    assert clusters_of(graph)["source:codex"].total == 0
+
+
+def test_demonstration_data_never_makes_a_real_memory_shared(service):  # S4
+    user = service.user()
+    queue = claim("queue", "name", "orders")
+    real = say_as(user, "CODEX", "SYNTHETIC codex: the queue is orders.", queue)
+    say_as(user, "DEMO", "SYNTHETIC demo: the queue is orders.", queue, author="Claude Code")
+    cache = claim("cache", "engine", "redis")
+    plain = say_as(user, "DEMO", "SYNTHETIC demo: the cache is redis.", cache, project="synthetic-demo")
+    say_as(
+        user, "DEMO", "SYNTHETIC team note: the cache is redis.", cache, author="Team notes", project="synthetic-demo"
+    )
+    index = say_as(
+        user,
+        "DEMO",
+        "SYNTHETIC demo: the index is nightly.",
+        claim("index", "run", "nightly"),
+        project="synthetic-demo",
+    )
+
+    graph = by_source(user)
+    nodes = memory_nodes(graph)
+    mixed = nodes[real["decisions"][0]["memory_id"]]
+    assert mixed.sources == ["source:codex"] and mixed.cluster_id == "source:codex|project:synthetic"
+    assert not mixed.synthetic and not graph.synthetic
+    both = nodes[plain["decisions"][0]["memory_id"]]  # two demonstration sources only: Shared among themselves
+    assert both.sources == ["source:demo", "source:demo:team-notes"] and both.synthetic
+    assert both.cluster_id == "source:shared|project:synthetic demo"
+    alone = nodes[index["decisions"][0]["memory_id"]]
+    assert alone.sources == ["source:demo"] and alone.cluster_id == "source:demo|project:synthetic demo"
+    labels = {c.id: c.label for c in graph.clusters if c.parent_id is None}
+    assert labels["source:demo"] == "Demonstration (synthetic)"
+    assert labels["source:demo:team-notes"] == "Team notes (synthetic)"
+    assert "source:demo:claude-code" not in labels  # it contributed to no placement
+    only = by_source(user, project="synthetic-demo", include_evidence=True)
+    assert only.synthetic and all(n.synthetic for n in memory_nodes(only).values())
+
+
+def test_documents_are_collected_by_note(service):  # S5
+    user = service.user()
+    titled = say_as(user, "WEB", "SYNTHETIC page: the queue is orders.", claim("queue", "name", "orders"))
+    untitled = say_as(
+        user,
+        "IMPORT",
+        "SYNTHETIC import: the cache is redis and the port is 6379.",
+        claim("cache", "engine", "redis"),
+        claim("cache", "port", "6379"),
+        title=False,
+    )
+    say_as(user, "WEB", "SYNTHETIC later page: the queue is called orders.", claim("queue", "name", "orders"))
+    graph = by_source(user, include_evidence=True)
+    nodes, clusters = memory_nodes(graph), clusters_of(graph)
+    first = f"source:documents|session:{titled['session_id']}"
+    second = f"source:documents|session:{untitled['session_id']}"
+    assert nodes[titled["decisions"][0]["memory_id"]].cluster_id == first  # its earliest supporting note
+    assert {nodes[d["memory_id"]].cluster_id for d in untitled["decisions"]} == {second}
+    assert {tuple(n.sources) for n in graph.nodes} == {("source:documents",)}
+    stored = {s["session_id"]: s for s in user.get("/v1/sessions")["items"]}
+    day = datetime.fromisoformat(stored[untitled["session_id"]]["submitted_at"]).astimezone(UTC).date()
+    assert clusters[second].label == f"Note of {day.isoformat()}"
+    assert clusters[first].label == stored[titled["session_id"]]["title"]
+    assert all(clusters[key].parent_id == "source:documents" for key in (first, second))
+    assert clusters["source:documents"].label == "Documents & notes"
+    assert clusters["source:documents"].total == 3 and clusters[second].total == 2
+    assert "source:shared" not in clusters
+
+
+def test_a_truncated_source_graph_keeps_the_pinned_memory_with_valid_edges(service):  # S8
+    user = service.user()
+    production = {"environment": "production"}
+    old = say_as(
+        user,
+        "CLAUDE_CODE",
+        "SYNTHETIC: server-a production runs Python 3.10.",
+        claim("Server A", "python version", "3.10", scope=production),
+    )["decisions"][0]["memory_id"]
+    new = say_as(
+        user,
+        "CLAUDE_CODE",
+        "SYNTHETIC log: server-a production migrated to Python 3.12.",
+        claim("Server A", "python version", "3.12", scope=production, change_hint="SUPERSEDES"),
+        kind="LOG",
+    )["decisions"][0]["memory_id"]
+    for number in range(3):
+        say_as(user, "CLAUDE_CODE", f"SYNTHETIC: worker {number} is idle.", claim(f"worker {number}", "state", "idle"))
+
+    def checked(graph):
+        shown = {n.id for n in graph.nodes}
+        assert all(e.source in shown and e.target in shown for e in graph.edges)
+        top = clusters_of(graph)["source:claude-code"]
+        collection = clusters_of(graph)["source:claude-code|project:synthetic"]
+        assert top.total == collection.total == 5  # shown or not
+        assert top.size == collection.size == len(graph.nodes)
+        assert graph.omitted_memories == 5 - len(memory_nodes(graph))
+        return graph
+
+    everything = checked(by_source(user, include_evidence=True))
+    assert not everything.truncated and everything.omitted_memories == 0
+    assert (f"memory:{new}", f"memory:{old}", "SUPERSEDES") in {
+        (e.source, e.target, e.kind.value) for e in everything.edges
+    }
+    without = checked(by_source(user, include_evidence=True, limit=6))
+    assert without.truncated and without.omitted_memories == 3 and old not in memory_nodes(without)
+    assert len(without.nodes) == 6  # two memories, each with its evidence and session
+
+    pinned = checked(by_source(user, include_evidence=True, limit=6, pin=[old]))
+    assert pinned.truncated and pinned.omitted_memories == 3
+    assert pinned.nodes[0].id == f"memory:{old}"  # first in, with its evidence
+    assert f"memory:{old}" in {e.source for e in pinned.edges if e.kind.value == "SUPPORTED_BY"}
+    assert not any(e.kind.value == "SUPERSEDES" for e in pinned.edges)  # the other end is not shown
+
+    pair = checked(by_source(user, include_evidence=True, limit=6, pin=[old, new]))
+    assert set(memory_nodes(pair)) == {old, new} and any(e.kind.value == "SUPERSEDES" for e in pair.edges)
+
+    tiny = by_source(user, include_evidence=True, limit=2, pin=[old])  # no room for its evidence
+    assert [n.id for n in tiny.nodes] == [f"memory:{old}"] and tiny.edges == []
+    assert tiny.truncated and tiny.omitted_memories == 4
+
+    flat = graph_of(user, limit=2, pin=[old])  # the project grouping honours a pin too
+    assert flat.truncated and old in memory_nodes(flat)
+
+
+def test_a_memory_that_does_not_fit_is_skipped_and_a_smaller_one_still_enters(service):
+    user = service.user()
+    small = say_as(user, "CODEX", "SYNTHETIC: the cache is redis.", claim("cache", "engine", "redis"))
+    queue = claim("queue", "name", "orders")
+    large = say_as(user, "CODEX", "SYNTHETIC: the queue is orders.", queue)
+    say_as(user, "CODEX", "SYNTHETIC again: the queue is called orders.", queue)  # newest, with two evidence items
+    graph = by_source(user, include_evidence=True, limit=3)
+    assert list(memory_nodes(graph)) == [small["decisions"][0]["memory_id"]]
+    assert large["decisions"][0]["memory_id"] not in memory_nodes(graph)
+    assert graph.truncated and graph.omitted_memories == 1 and len(graph.nodes) == 3
+
+
+def test_pins_are_bounded_and_the_default_grouping_is_unchanged(service):
+    user = service.user()
+    saved = say_as(user, "CODEX", "SYNTHETIC: the queue is orders.", claim("queue", "name", "orders"))
+    memory = saved["decisions"][0]["memory_id"]
+    many = [str(UUID(int=n)) for n in range(1, 11)]  # S9
+    assert user.call("GET", "/v1/graph", params={"grouping": "source", "pin": many}).status_code == 200
+    for bad in ({"pin": [*many, memory]}, {"pin": ["not-an-id"]}, {"grouping": "agent"}):
+        assert user.call("GET", "/v1/graph", params=bad).status_code == 422, bad
+
+    def stable(**params):
+        graph = user.get("/v1/graph", include_evidence=True, **params)
+        del graph["generated_at"]
+        return graph
+
+    default = stable()  # S10
+    assert default == stable(grouping="project") == stable(pin=many)
+    assert {c["basis"] for c in default["clusters"]} == {"PROJECT"} and default["omitted_memories"] == 0
+    assert {c["parent_id"] for c in default["clusters"]} == {None}
+    assert {e["kind"] for e in default["edges"]} == {"ABOUT", "SUPPORTED_BY", "FROM_SESSION"}
+    assert all(n["sources"] == [] and n["subject"] is None and not n["synthetic"] for n in default["nodes"])
+
+
+def test_the_web_client_asks_for_a_source_graph_with_repeated_pins(service, monkeypatch):
+    monkeypatch.setattr(web_client, "default_http", lambda: TestClient(service.app))
+    user = service.user()
+    ids = [
+        say_as(user, "CODEX", f"SYNTHETIC: worker {n} is idle.", claim(f"worker {n}", "state", "idle"))["decisions"][0][
+            "memory_id"
+        ]
+        for n in range(3)
+    ]
+    api = web_client.ApiClient("http://testserver/api", user.token)
+    outcome = api.graph(grouping="source", include_evidence=False, limit=2, pins=[UUID(ids[0]), UUID(ids[1])])
+    assert outcome.ok, (outcome.kind, outcome.status)
+    assert set(memory_nodes(outcome.value)) == set(ids[:2]) and outcome.value.omitted_memories == 1
+    assert api.graph().ok and api.graph(pins=[UUID(ids[0])] * 11).kind is web_client.Kind.INVALID

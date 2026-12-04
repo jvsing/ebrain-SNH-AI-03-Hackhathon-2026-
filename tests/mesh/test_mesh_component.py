@@ -1,8 +1,9 @@
-"""Memory Mesh, server side: validation, link hardening, no invented data, vendored file integrity."""
+"""Memory Mesh, server side: validation, link hardening, no invented data, no third-party code."""
 
-import hashlib
 import json
 import re
+import shutil
+import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -14,7 +15,7 @@ from streamlit.testing.v1 import AppTest
 from ebrain.web.mesh import component, render_mesh
 
 ROOT = Path(__file__).resolve().parents[2]
-MESH = ROOT / "ebrain" / "web" / "mesh"
+SCRIPTS = (component.SCENE_JS, component.APP_JS)
 SAMPLE_PATH = ROOT / "docs" / "contracts" / "examples" / "mvp-graph.sample.json"
 HOSTILE = '</script><script>window.__pwned=1</script><img src=x onerror="window.__pwned=2">'
 
@@ -95,13 +96,12 @@ def test_hostile_labels_travel_as_data_only(monkeypatch: pytest.MonkeyPatch) -> 
     assert set(page.mounts[-1]) == {"key", "data", "width", "height", "on_navigate_change"}
 
 
-def test_own_script_has_no_html_sink() -> None:
-    script = component.APP_JS.read_text(encoding="utf-8")
-    for sink in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "Function("):
-        assert sink not in script, sink
-    # The library renders its tooltips as HTML: they must stay empty, and it must never be handed a label.
-    assert '.nodeLabel(() => "").linkLabel(() => "")' in script
-    assert "simNodes = model.nodes.map((_, id) => ({ id }));" in script
+def test_own_scripts_have_no_html_sink() -> None:
+    for source in SCRIPTS:
+        script = source.read_text(encoding="utf-8")
+        for sink in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "Function("):
+            assert sink not in script, f"{source.name}: {sink}"
+    assert component.component_js() == "\n".join(source.read_text(encoding="utf-8") for source in SCRIPTS)
 
 
 @pytest.mark.parametrize("path", ["/?memory=abc", "/evidence/1?x=%2F%2F#top", "/"])
@@ -203,36 +203,44 @@ def test_component_mounts_in_streamlit() -> None:
     assert not app.exception
 
 
-def test_vendored_library_matches_its_record() -> None:
-    record = (MESH / "vendor" / "README.md").read_text(encoding="utf-8")
-    rows = re.findall(r"^\| `([^`]+)` \| `[^`]+` \| (\d+) \| `([0-9a-f]{64})` \|$", record, re.MULTILINE)
-    assert [name for name, _, _ in rows] == ["3d-force-graph.min.js", "LICENSE.3d-force-graph"]
-    for name, size, digest in rows:
-        data = (MESH / "vendor" / name).read_bytes()
-        assert (len(data), hashlib.sha256(data).hexdigest()) == (int(size), digest), name
-    assert component.VENDOR_JS.read_text(encoding="utf-8").startswith("// Version 1.80.1 3d-force-graph")
-
-
 def test_module_loads_nothing_from_elsewhere() -> None:
-    for source in (component.APP_JS, component.APP_CSS):
+    for source in (*SCRIPTS, component.APP_CSS):
         text = source.read_text(encoding="utf-8")
         assert not re.search(r"https?:|@import|url\(|\bfetch\(|XMLHttpRequest|WebSocket|\bimport\(", text), source.name
 
 
-def test_palette_is_monochrome() -> None:
-    text = component.APP_CSS.read_text(encoding="utf-8") + component.APP_JS.read_text(encoding="utf-8")
+def test_palette_is_monochrome_apart_from_the_one_accent() -> None:
+    text = "".join(source.read_text(encoding="utf-8") for source in (*SCRIPTS, component.APP_CSS))
     colours = [tuple(int(h[i : i + 2], 16) for i in (0, 2, 4)) for h in re.findall(r"#([0-9a-fA-F]{6})\b", text)] + [
         tuple(int(v) for v in match)
-        for match in re.findall(r"(?:rgba?\(|rgb: \[|\? \[|: \[|rgba\(\[)(\d{1,3}), ?(\d{1,3}), ?(\d{1,3})", text)
+        for match in re.findall(r'(?:rgba?\(|\[|"|= )(\d{1,3}), ?(\d{1,3}), ?(\d{1,3})(?=[,)\]"])', text)
     ]
-    assert len(colours) > 40
-    assert [c for c in colours if max(c) - min(c) > 16] == []
+    assert len(colours) > 10
+    accent = (127, 212, 255)  # #7fd4ff: find results, selection and focus only
+    assert accent in colours
+    assert [c for c in colours if c != accent and max(c) - min(c) > 16] == []
 
 
-def test_every_bundled_package_listed_has_its_licence_text() -> None:
-    notices = (MESH / "vendor" / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8")
-    listed = re.findall(r"^\| `([^`]+)` \| ([0-9][\w.\-]*) \|", notices, re.MULTILINE)
-    texts = dict(re.findall(r"^### (\S+ \S+)\n\n~~~~text\n(.*?)\n~~~~$", notices, re.MULTILINE | re.DOTALL))
-    assert len(listed) == 34
-    for name, version in listed:
-        assert re.search(r"(?i)copyright|permission", texts[f"{name} {version}"]), name
+def test_the_layout_hash_spreads_ids(tmp_path: Path) -> None:
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node is not installed")
+    probe = tmp_path / "probe.js"
+    probe.write_text(
+        component.SCENE_JS.read_text(encoding="utf-8")
+        + """
+const ids = Array.from({ length: 4000 }, (_, i) => `memory:${i}`);
+const rows = ["u", "t", "r"].map((salt) => ids.map((id) => EBrainScene.hash(id, salt)));
+const mean = (v) => v.reduce((a, b) => a + b, 0) / v.length;
+const corr = (a, b) => {
+  const [ma, mb] = [mean(a), mean(b)];
+  let n = 0, da = 0, db = 0;
+  a.forEach((v, i) => { n += (v - ma) * (b[i] - mb); da += (v - ma) ** 2; db += (b[i] - mb) ** 2; });
+  return Math.abs(n / Math.sqrt(da * db));
+};
+console.log(Math.max(corr(rows[0], rows[1]), corr(rows[0], rows[2]), corr(rows[1], rows[2])));
+""",
+        encoding="utf-8",
+    )
+    done = subprocess.run([node, str(probe)], capture_output=True, text=True, check=True, timeout=60)
+    assert float(done.stdout) < 0.05

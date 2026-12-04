@@ -8,7 +8,7 @@ eligible web or agent session (D-54, D-59, D-62), and acts only on the caller's 
 """
 
 from datetime import datetime
-from typing import Annotated, Any, NoReturn
+from typing import Annotated, Any, Literal, NoReturn
 from uuid import UUID
 
 from fastapi import APIRouter, FastAPI, Query, Security
@@ -208,6 +208,8 @@ def get_graph(
     project: str | None = None,
     include_evidence: bool = False,
     limit: Annotated[int, Query(ge=1, le=1000)] = 400,
+    grouping: Literal["project", "source"] = "project",
+    pin: Annotated[list[UUID], Query(max_length=10)] = [],  # noqa: B006
 ) -> GraphPayload:
     _stub()
 

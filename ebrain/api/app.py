@@ -7,7 +7,7 @@ or workspace identifier.
 from collections.abc import Callable
 from contextlib import AbstractContextManager
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import Depends, FastAPI, Query, Request
@@ -242,9 +242,12 @@ def _memory_routes(api: FastAPI, runtime: Runtime, database: Database, principal
         project: str | None = None,
         include_evidence: bool = False,
         limit: Annotated[int, Query(ge=1, le=1000)] = 400,
+        grouping: Literal["project", "source"] = "project",
+        pin: Annotated[list[UUID], Query(max_length=10)] = [],  # noqa: B006
     ) -> GraphPayload:
         service.require_storable(project or "")
-        return mesh.build(records_of(caller), project, include_evidence, limit)
+        builder = mesh.build_sources if grouping == "source" else mesh.build
+        return builder(records_of(caller), project, include_evidence, limit, pin)
 
     @api.post("/v1/demo/load", operation_id="loadDemo")
     def load_demo(caller: Caller) -> views.DemoLoadResult:

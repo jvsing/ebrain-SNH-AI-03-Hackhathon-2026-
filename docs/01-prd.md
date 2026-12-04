@@ -539,6 +539,8 @@ No assumptions remain open.
 
 **Deadline MVP decisions (3 Dec 2026, SCR-024):** D-58 scope (MUST list incl. minimal 3D Mesh, stretch P1…P4, Coming Soon previews) · D-59 GitHub-only, exactly one verified GitHub identity · D-60 one Personal workspace per user · D-61 agent-driven extraction, structured web form, synchronous processing · D-62 CLI's own Supabase session replaces device code · D-63 local stdio MCP · D-64 single Render service · D-65 private GitHub repository and pushes · D-66 synthetic-only demo fallback · D-67 SCR-023 triggers not built. Full text in SCR-024.
 
+**Memory Mesh V2 decisions (4 Dec 2026, [SCR-025](scr/SCR-025-memory-mesh-v2.md)):** D-68 Mesh-only freeze 22:00 · D-69 Mesh V2 scope · D-70 Shared centre · D-71 genuine data and labelled synthetic dataset · D-72 renderer subject to prototype approval · D-73 order of work · D-74 local-first as future direction.
+
 ## B7. Release gates (approved)
 All must pass in production by 5 Dec 08:00 IST with real evidence. Destructive steps run on isolated data.
 1. RG-1: CI deploy to production; rollback rehearsed; INR 0 spent.

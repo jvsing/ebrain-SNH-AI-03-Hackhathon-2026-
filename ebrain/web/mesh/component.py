@@ -1,7 +1,7 @@
 """Server side of the Memory Mesh: validate the payload, harden the links, mount a client-side component.
 
 The mount is a Streamlit custom component (`st.components.v2`): no iframe, the graph travels as component
-data (never concatenated into HTML or script), and the vendored library is served inline, so the browser
+data (never concatenated into HTML or script), and our own two scripts are served inline, so the browser
 makes no third-party request. All layout and rendering happens in the browser.
 """
 
@@ -17,7 +17,7 @@ import streamlit as st
 from ebrain.contracts.graph import GraphPayload
 
 _HERE = Path(__file__).parent
-VENDOR_JS = _HERE / "vendor" / "3d-force-graph.min.js"
+SCENE_JS = _HERE / "frontend" / "scene.js"
 APP_JS = _HERE / "frontend" / "mesh.js"
 APP_CSS = _HERE / "frontend" / "mesh.css"
 
@@ -75,10 +75,8 @@ def in_app_query(target: object, view: dict[str, Any]) -> dict[str, list[str]] |
 
 @cache
 def component_js() -> str:
-    library = VENDOR_JS.read_text(encoding="utf-8")
-    # The vendored file is a UMD build: hiding AMD and CommonJS names makes it assign globalThis.ForceGraph3D.
-    shim = "{\nconst define = undefined, module = undefined, exports = undefined;\n"
-    return f"{shim}{library}\n;}}\n{APP_JS.read_text(encoding='utf-8')}"
+    """The scene (drawing) followed by the component (controls), as one module."""
+    return f"{SCENE_JS.read_text(encoding='utf-8')}\n{APP_JS.read_text(encoding='utf-8')}"
 
 
 @cache

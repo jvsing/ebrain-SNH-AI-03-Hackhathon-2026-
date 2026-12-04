@@ -44,6 +44,19 @@ empty workspace (not tested here).
 The retention notice shown before use states the deletion date. It does not say that deleting a sign-in account
 leaves the data until then.
 
+## Memory intelligence limits (rule set mvp-1)
+
+M1 to M3 were reproduced on 4 Dec by running the engine on synthetic data in memory; M4 is read from the code.
+
+| ID | Limit | Consequence | What helps |
+|---|---|---|---|
+| M1 | The engine compares values as text. `PostgreSQL` and `PostgreSQL 17` are different values | Sent without a hint, the second one makes both **Disputed**; sent as the agent's own observation, it is **Quarantined**. With `change_hint=REFINES` it is a MODIFY | Agents send `REFINES`; a later trusted statement can resolve the dispute |
+| M2 | Replacement depends on the agent: a changed value with no `change_hint` and no `valid_from` is a dispute, not a REPLACE. Different project, subject or predicate names create separate memories | False disputes or duplicates | `get_context` first; reuse names; send hints and dates |
+| M3 | Echo protection needs `is_ebrain_echo`, or a verbatim copy of 40 or more characters. Reworded E-BRAIN content that is not marked counts as independent support | Confidence can be higher than justified | Agents mark echoes, including reworded ones |
+| M4 | Dependencies exist only when an agent declares `depends_on`; the bridge's instructions do not ask for it | Self-healing does not reach undeclared dependents | An instruction text change (optional task in `memory-mesh-v2.md`) |
+
+Retrieval is by keyword: a question that shares no word with a memory finds nothing.
+
 ## Owner observation
 
 Neither GitHub account used in testing received a confirmation e-mail from Supabase at sign-in (4 Dec,

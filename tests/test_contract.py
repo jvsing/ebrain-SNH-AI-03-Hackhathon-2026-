@@ -84,6 +84,51 @@ def test_graph_payload_refuses_invented_structure(change):
         GraphPayload.model_validate(data)
 
 
+def source_grouped():
+    """The sample graph with a top cluster, one collection inside it, and one memory naming its source."""
+    data = example("mvp-graph.sample.json")
+    data["clusters"] += [
+        {"id": "source:codex", "label": "Codex", "basis": "SOURCE", "size": 0, "total": 0},
+        {"id": "source:codex|project:x", "label": "x", "basis": "COLLECTION", "size": 0, "parent_id": "source:codex"},
+    ]
+    data["nodes"][1]["sources"] = ["source:codex"]
+    return data
+
+
+def test_graph_payload_accepts_collections_and_sources():
+    graph = GraphPayload.model_validate(source_grouped())
+    assert graph.omitted_memories == 0 and graph.nodes[1].sources == ["source:codex"]
+    older = GraphPayload.model_validate(example("mvp-graph.sample.json"))  # every new field has a default
+    assert older.nodes[1].sources == [] and older.clusters[0].parent_id is None and older.clusters[0].total is None
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda g: g["clusters"][-1].update(parent_id="source:nowhere"),
+        lambda g: g["clusters"].append(  # a collection inside a collection
+            {"id": "deeper", "label": "d", "basis": "COLLECTION", "size": 0, "parent_id": "source:codex|project:x"}
+        ),
+        lambda g: g["nodes"][1].update(sources=["source:nowhere"]),
+        lambda g: g["nodes"][1].update(sources=["source:codex|project:x"]),
+        lambda g: g["clusters"][-1].update(size=-1),
+        lambda g: g.update(omitted_memories=-1),
+    ],
+)
+def test_graph_payload_refuses_a_broken_cluster_tree(change):
+    data = source_grouped()
+    change(data)
+    with pytest.raises(ValueError):
+        GraphPayload.model_validate(data)
+
+
+def test_the_graph_contract_bounds_the_pins():
+    parameters = {
+        p["name"]: p["schema"] for p in contract_app().openapi()["paths"]["/api/v1/graph"]["get"]["parameters"]
+    }
+    assert parameters["pin"]["maxItems"] == 10 and parameters["grouping"]["default"] == "project"
+
+
 def test_schema_check_constraints_match_the_vocabulary():
     migration = (ROOT / "ebrain/db/migrations/versions/0002_mvp_memory.py").read_text(encoding="utf-8")
     for enum in (
