@@ -69,7 +69,7 @@ Retrieval is by keyword: a question that shares no word with a memory finds noth
 | V6 | Connecting an agent runs a script from this site on the user's computer, which fetches `uv`, Python and libraries from third parties |
 | V7 | Connecting still needs a terminal paste. A button without a terminal needs a hosted agent server with its own sign-in, which is not built |
 
-## Capture and restore (SCR-027, built 4 Dec, not yet deployed)
+## Capture and restore (SCR-027, deployed 4 Dec)
 
 | ID | Limit |
 |---|---|

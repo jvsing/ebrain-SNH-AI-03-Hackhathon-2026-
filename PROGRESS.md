@@ -346,7 +346,7 @@ Option (e) for the item below, found 4 Dec: a download button on the signed-in A
 - Rollback target: the `ec39b3c` deploy, then revert `60918a4` on `main`.
 - **Pending: the owner's test of the full flow on Windows with browser sign-in** (until 21:00; roll back if it fails and cannot be fixed). This supersedes the "owner downloads the package" step and the open item below.
 
-### Checkpoint 4 Dec, 22:45 IST: capture, restore and honest first use built (SCR-027), **waiting for the owner**
+### Checkpoint 4 Dec, 22:45 IST: capture, restore and honest first use built (SCR-027)
 
 - **Owner's one-command test: passed** (install, GitHub sign-in, registration for both agents). Retrieval for project `ebrain` returned nothing.
 - **Cause:** all four sign-ins (usual and test) reach one account and workspace; it held memories only under `synthetic-t4-655152` and `demo-payments (synthetic)`. Nothing was ever submitted for `ebrain`. Not a retrieval defect.
@@ -356,6 +356,18 @@ Option (e) for the item below, found 4 Dec: a download button on the signed-in A
 - **Not verified:** Codex capture (a test that skipped Codex's hook trust was refused by the permission check; Codex capture is therefore not offered); session end from the VS Code panel; the final OrchidDB prompts with real agents; the new page on the live service; macOS.
 - **Synthetic test data left in the owner's workspace** (not forgotten, because Forget permanently blocks distinctive phrases such as "PostgreSQL 17"): projects `synthetic-capture-real`, `synthetic-save-real`, `onboarding-demo-shop`, `synthetic-restore-real`, `synthetic-blog-shop`. The owner decides.
 - **Release needs the owner's approval** (the 21:00 freeze has passed; no deploys after 5 Dec 06:00). Rollback target: the `60918a4` deploy, then revert the merge. After release, to update the owner's client: `& "$env:LOCALAPPDATA\ebrain-cli\Scripts\python.exe" -m pip install --no-deps --force-reinstall .`
+
+### Checkpoint 4 Dec, 23:25 IST: SCR-027 released and checked on live
+
+- Owner: "SHIP IT", release of PR #21 as an exception to the freeze; capture stays off by default; no Forget of existing test data without approval.
+- **PR #21 merged** (`a1e3eb5`); the `main` run **failed** (81 tests and the image boot: every API request 500), so nothing was deployed. Cause: `opentelemetry-api` 1.46.0, unpinned dependency of fastapi and mcp, appeared after the PR run (1.45.3). **PR #22** pins 1.45.3 (checks green, image boots), merged `2c6abae`, deployed 23:16 IST. Other transitive dependencies remain unpinned: the same can happen again.
+- Live: preflight pass; `live_acceptance.py` **84/84** (median 0.29 s, 95th 0.67 s, max 0.94 s); sign-in checks 0 failed; workspace identical by id before and after (16 sessions, 14 memories, 25 graph nodes, 21 edges).
+- Live package: same 30 files and contents as the source (bytes differ only by the build system's ZIP header). Fresh install of it: tools listed, `get_context`, `ask`, `get_evidence` and a dry-run `submit` passed; capture off. The client also works with `opentelemetry-api` 1.46.0.
+- Live one-liner on Linux without Python, with the restore choice: reached the notice; unanswered, nothing stored.
+- Client update rehearsed on a copy of the owner's install. **The owner's client is not updated yet.** Manual: `docs/testing-manual.md`.
+- Not verified: the signed-in Agent setup page on live (owner, manual test 1); items listed in the 22:45 checkpoint.
+- Rollback target: the `60918a4` deploy; then revert `2c6abae` and `a1e3eb5` on `main`, keeping the pin. Not rehearsed.
+- Remaining: owner's tests; final smoke 5 Dec 05:00–06:00; **no deploys after 06:00**. Test data in the owner's workspace is kept until the owner decides.
 
 ### Solved by PR #19 and #20: reviewers could not set up a coding agent
 
