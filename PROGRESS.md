@@ -178,7 +178,7 @@ No worktrees besides the main checkout. PRs: #1 closed (superseded), #2–#15 me
 3. Licence limits: the 34 bundled versions are resolved from registry metadata, not read from the minified build; build-tool helper code is not identified; the texts are in the repository and image but are not shown in the web or attached to the script sent to the browser.
 4. Performance on 0.1 CPU is unmeasured: new database connection per request, whole workspace loaded, auth server asked on every call.
 5. A page reload signs out (session held in memory).
-6. Installing the CLI needs a copy of the repository, which is private: another person cannot follow the Agent setup page without access.
+6. Installing the CLI needs a copy of the repository, which is private: another person cannot follow the Agent setup page without access. **Owner wants this solved on 4 Dec: see "OPEN" in §10a.**
 7. The Supabase `postgres` password sat in a OneDrive-synced file on 3 Dec; a reset is **not confirmed**.
 8. The auth server accepts any loopback IP as a return address (apparently built in).
 9. GitHub temporarily restricted sign-in after an automated browser was used. **Never drive GitHub sign-in with automation.**
@@ -233,7 +233,7 @@ Parts 1–5 carried `[skip render]`. GitHub reported a false conflict on #4 (two
 
 ## 10. Exact next task
 
-**Memory Mesh V2: waiting for the owner's execution handoff approval** (§10a). After approval, follow `docs/memory-mesh-v2.md` from T-00; its T-10 replaces T6 below, and its gates replace the 20:00 freeze for the Mesh (D-68: 22:00).
+**Memory Mesh V2, in progress** (latest checkpoints at the end of §10a): release stage 2 (T-09, gate G2), then solve the reviewer agent setup item (§10a "OPEN"), then T-10. Follow `docs/memory-mesh-v2.md`; its T-10 replaces T6 below, and its gates replace the 20:00 freeze for the Mesh (D-68: 22:00).
 
 Earlier plan, kept for reference: **T6. Do not start without the owner's approval.** Freeze; full live acceptance run on the deployed version; rollback rehearsal, startup time after sleep, Mesh speed and server memory (B6–B8); reviewer notes including `docs/known-limitations.md`; final smoke on 5 Dec 05:00–07:30.
 
@@ -301,10 +301,16 @@ Differences from the specification, to be confirmed at G0: cluster radii (collec
 - **PR #17 merged** (`af1ff55`), deployed to Render 15:59 IST. Before the merge: local **407 passed**, 0 skipped (PostgreSQL 17, browser tests included), static checks, GitHub `checks`, `image`, `secrets`, GitGuardian pass.
 - **Live, after deploy:** hosted preflight pass (baseline `0002`); `live_acceptance.py --agent claude-code` **84/84** (median 0.26 s, max 1.03 s). The owner's workspace was identical before and after by id (8 sessions, 9 memories, 33 graph nodes, 39 edges); only the revision moved, 100 → 155.
 - Rollback target for this release: the `eafb7fe` deploy, then revert `af1ff55` on `main` (§7.5 of the spec). Not rehearsed.
-- **Owner browser check of stage 1: pending.**
+- **Owner browser check of stage 1: PASS** (owner, 4 Dec about 16:30 IST), who then asked to start stage 2.
 - Stage 2 (T-07, T-08) built on `task/mesh-v2-find`: server side by Stream B (469 passed, 3 skipped on its branch), browser side after it. 13 mesh browser tests pass, 2 of them through the real API (search, quotes, history, context choice, Forget, hostile quote, answer link). Not merged.
 
 - **Owner request, 4 Dec about 16:15:** say plainly that the Mesh search is keyword search for showing records, not reasoning, and send reasoning questions to a coding agent. Added to stage 2: a two-line notice under the search box and a longer footer under every answer (replaces the footer wording of spec §4.4).
+
+- **Stage 2 checks before release (`8d014ed`):** full suite with PostgreSQL 17, browser tests included: **482 passed**, 0 skipped; static checks pass. An earlier full run of `c7a6609` had **1 failure** (481 passed): a `tests/cli` bridge test, local database connection timeout, in a run that took 642 s against 387–433 s; the CLI tests alone and the later full run passed. Cause not established beyond the timeout.
+
+### OPEN — owner wants this solved today, 4 Dec: reviewers cannot set up a coding agent
+
+The new Mesh notice sends reasoning questions to "your coding agent", but installing the E-BRAIN CLI needs a copy of the **private** repository (§8 item 6). A reviewer without access reads the notice and cannot act on it. Options to decide with the owner (none tried; each publishes code or changes access, so it needs the owner's choice): (a) add reviewers as repository collaborators; (b) publish a CLI-only package as a public download (needs packaging that leaves out server code, and a check that nothing secret is in it); (c) a small public repository holding only the CLI; (d) make this repository public (needs a history review first). **To do after the stage 2 release; if not solved, the reviewer notes must say it plainly.**
 
 ## 11. Owner actions
 
