@@ -308,6 +308,16 @@ Differences from the specification, to be confirmed at G0: cluster radii (collec
 
 - **Stage 2 checks before release (`8d014ed`):** full suite with PostgreSQL 17, browser tests included: **482 passed**, 0 skipped; static checks pass. An earlier full run of `c7a6609` had **1 failure** (481 passed): a `tests/cli` bridge test, local database connection timeout, in a run that took 642 s against 387–433 s; the CLI tests alone and the later full run passed. Cause not established beyond the timeout.
 
+### Checkpoint 4 Dec, 16:40 IST: stage 2 released (gate G2)
+
+- **PR #18 merged** (`c832eba`), deployed 16:38 IST. GitHub `checks`, `image`, `secrets`, GitGuardian pass.
+- **Live, after deploy:** hosted preflight pass (baseline `0002`); `live_acceptance.py` **84/84** (median 0.28 s, max 0.88 s); `live_signin_checks.py` 0 failed; workspace identical by id before and after (8 sessions, 9 memories, 33 graph nodes, 39 edges; revision 155 → 210). Two Ask questions on the demonstration data answered as expected (Server A python version → 3.12 Accepted, 3.9 Quarantined; payments queue region → both Disputed, unknown).
+- Rollback target: the `af1ff55` deploy, then revert `c832eba` on `main`. Not rehearsed.
+- **Owner browser check of stage 2: pending.**
+- Not verified: the signed-in web view of stage 2 on live (only the owner can); rollback; startup time after sleep; server memory; real behaviour of agents with the new notice.
+
+Option (e) for the item below, found 4 Dec: a download button on the signed-in Agent setup page for a package holding only the command-line tool (`ebrain/__init__.py`, `ebrain/cli`, `ebrain/auth`, `ebrain/settings.py`, `ebrain/contracts`; no engine, API server, database or web code). Recommended. Sign-ups are open, so anyone with a GitHub account could obtain that client code. **Awaiting the owner's yes or no.** This is not Mesh work: the 20:00 feature freeze applies, not D-68's 22:00.
+
 ### OPEN — owner wants this solved today, 4 Dec: reviewers cannot set up a coding agent
 
 The new Mesh notice sends reasoning questions to "your coding agent", but installing the E-BRAIN CLI needs a copy of the **private** repository (§8 item 6). A reviewer without access reads the notice and cannot act on it. Options to decide with the owner (none tried; each publishes code or changes access, so it needs the owner's choice): (a) add reviewers as repository collaborators; (b) publish a CLI-only package as a public download (needs packaging that leaves out server code, and a check that nothing secret is in it); (c) a small public repository holding only the CLI; (d) make this repository public (needs a history review first). **To do after the stage 2 release; if not solved, the reviewer notes must say it plainly.**
