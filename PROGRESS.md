@@ -1,6 +1,6 @@
 # E-BRAIN — progress and handoff
 
-Checkpoint: **4 Dec 2026, 11:10 IST** (T4 done: real Claude Code ↔ Codex round trips on live). Deadline: **5 Dec 2026, 08:00 IST** (fixed). Feature freeze 4 Dec 20:00. No deploys after 5 Dec 06:00.
+Checkpoint: **4 Dec 2026, 11:55 IST** (T5 done: account isolation and security). Deadline: **5 Dec 2026, 08:00 IST** (fixed). Feature freeze 4 Dec 20:00. No deploys after 5 Dec 06:00.
 
 ## 1. Read this first (resume without wasting context)
 
@@ -10,7 +10,7 @@ Do **not** reread the PRD, architecture, data model, audit or playbook unless a 
 
 ## 2. Current state
 
-- **Live:** https://ebrain-uplb.onrender.com runs `main`'s application code as deployed at `f084bd0` (S01–S06 and the T1 fixes), 4 Dec 09:19 IST. Later `main` commits are documentation only. **T3 walkthrough and T4 round trips on live: no failure found** (§5).
+- **Live:** https://ebrain-uplb.onrender.com runs `main`'s application code as deployed at `f084bd0` (S01–S06 and the T1 fixes), 4 Dec 09:19 IST. Later `main` commits are documentation only. **T3 walkthrough, T4 round trips and T5 account tests on live** (§5; two findings in §8).
 - PR #4 was split as the owner asked and merged as six parts (§9a).
 - **S00 is CLOSED** (see §5). The synthetic-demo fallback D-66 is **not** triggered.
 - Scope and decisions: SCR-024 (D-58…D-67). Approved since: a project is only a memory label; trust comes from the source type and a submitter may only lower it; no "pick winner" for conflicts; subagents were approved for the previous session.
@@ -21,27 +21,27 @@ Do **not** reread the PRD, architecture, data model, audit or playbook unless a 
 |---|---|
 | Implemented | **94** |
 | Verified locally (automated) | **91** |
-| Verified on the live service | **87** |
-| **Overall** (0.5 implemented + 0.2 local + 0.3 live) | **91** |
+| Verified on the live service | **93** |
+| **Overall** (0.5 implemented + 0.2 local + 0.3 live) | **93** |
 
-The weights and scores below are **judgement calls, not measurements**, written down since the T3 checkpoint (T3 result with the same weights: 84 / 82 / 71 / 79). Earlier figures (86 / 81 / 7 / 62, weights not recorded) are not strictly comparable. Stretch P1–P4 are not counted and not built.
+The weights and scores below are **judgement calls, not measurements**, written down since the T3 checkpoint (same weights: T3 84 / 82 / 71 / 79; T4 94 / 91 / 87 / 91). Earlier figures (86 / 81 / 7 / 62, weights not recorded) are not strictly comparable. Stretch P1–P4 are not counted and not built.
 
 | MUST SHIP feature | Weight | Impl. | Local | Live | Still missing |
 |---|---|---|---|---|---|
-| GitHub sign-in, browser binding, live sessions, notice | 8 | 100 | 95 | 80 | On the new code: banned and deleted account refused; identity rule |
-| Private workspace, user isolation | 6 | 100 | 100 | 40 | **Second GitHub account** (T5) |
+| GitHub sign-in, browser binding, live sessions, notice | 8 | 100 | 95 | 95 | Whether a confirmation e-mail is sent with Email off; flow expiry not rerun on the current version |
+| Private workspace, user isolation | 6 | 100 | 100 | 100 | — |
 | Persistent memory and sessions | 6 | 100 | 100 | 100 | — |
 | Conflicts; REPLACE, MODIFY, COEXIST, REJECT, CORROBORATE | 9 | 100 | 100 | 100 | E2-6 passes only via substitute paths (FR-024 deferred) |
 | Confidence, provenance, temporal history, self-healing | 9 | 100 | 100 | 100 | — |
 | Ask Memory | 5 | 85 | 85 | 85 | `needs_context` scope choices do not work in the web |
-| Evidence on Demand | 5 | 100 | 95 | 90 | Link forwarded to another account refused (T5) |
+| Evidence on Demand | 5 | 100 | 95 | 100 | — |
 | Basic Forget | 6 | 100 | 100 | 100 | — |
-| CLI sign-in and stdio MCP bridge | 10 | 85 | 85 | 90 | Banned or deleted account on the CLI (T5); Codex interactive panel not tried; no GitHub Releases packaging |
+| CLI sign-in and stdio MCP bridge | 10 | 85 | 85 | 95 | Codex interactive panel not tried; no GitHub Releases packaging |
 | **Real Claude Code ↔ Codex continuity** | 10 | 100 | 90 | 100 | Done in both directions with headless command-line sessions |
 | Web pages and Coming Soon | 7 | 95 | 90 | 95 | `needs_context` as above |
-| 3D Memory Mesh | 8 | 95 | 85 | 90 | Another user's data absent (T5); speed not measured; levels/Focus mode not built; licence limits in §8.3 |
+| 3D Memory Mesh | 8 | 95 | 85 | 95 | Speed not measured; levels/Focus mode not built; licence limits in §8.3 |
 | Synthetic demo dataset | 2 | 100 | 100 | 100 | — |
-| Automated acceptance tests | 3 | 90 | 90 | 70 | Final full run (T6); `tests/local/e2e.py` not updated for the notice/API flow |
+| Automated acceptance tests | 3 | 90 | 90 | 80 | Final full run (T6); `tests/local/e2e.py` not updated for the notice/API flow |
 | Public HTTPS deployment | 3 | 100 | 100 | 80 | Rollback rehearsal; cold-start time |
 | Release run (S07), reviewer notes | 3 | 0 | 0 | 0 | T6 |
 
@@ -99,6 +99,22 @@ The synthetic automated-run data was forgotten. The **demo dataset (6 sessions) 
 
 Claude Code 2.1.332 ran with built-in tools off and only the four E-BRAIN tools allowed; Codex CLI 0.173.0-alpha.4.1 (bundled with the editor extension) ran `exec` in a read-only sandbox. The interactive chat panels were not tried.
 
+**T5 accounts, 4 Dec 11:18–11:50 IST, deployed `f084bd0`.** A = the owner's account; B = a designated second GitHub account, since deleted. Script: `tests/local/live_isolation.py` (B's session was kept in a separate folder; A's agent connections were never touched).
+
+| Check | Evidence | Result |
+|---|---|---|
+| B1 isolation, API and agent bridge: B sees nothing of A (lists, search, clocks, project labels, conflicts, context, graph); 9 memory, 8 session and 1 snapshot IDs of A answer 404; B cannot forget A's memory, session or evidence; B's claim on A's subject is new knowledge; A is refused B's record | automated | **26/26 PASS** |
+| B1 isolation, web: A's forwarded evidence link shows Unavailable; Home and Mesh show only B's data | owner | PASS |
+| B4 GitHub e-mail unverified (test account's identity row changed by SQL): API 403 `ACCOUNT_NOT_ELIGIBLE`, bridge refused, web refused | automated + owner | PASS **on the second attempt**. First attempt: B was still allowed; the identity read verified again, after a new sign-in 1 minute before the check. A sign-in rewriting the value is the likely cause, not proven |
+| B4 two identities (synthetic second row, removed afterwards): API 403, bridge refused | automated | PASS (web not checked for this half) |
+| B4 restored account works again | automated | PASS |
+| B3 banned: API 401, bridge refused, auth server `user_banned`; web session ended and sign-in refused | automated + owner | PASS |
+| Unban: sign-in works again; **the session issued before the ban works again** | automated + owner | Observed (finding F1) |
+| B2 deleted: API 401, bridge refused, auth server `user_not_found`, old refresh token refused; web session ended | automated + owner | PASS |
+| A afterwards: both agent connections signed in and registered; workspace identical to the baseline (sessions, memories, graph, revision) | automated | PASS |
+
+First sign-in attempt for B was cancelled because the owner could not paste the one-time address; the retry copies it with a read-back check.
+
 **S00 gate** (public HTTPS URL, sign-in verified, D-66 decided): satisfied.
 
 **Local:** PR #4 at `1facaf2` (4 Dec): **380 passed** with a disposable PostgreSQL 17 container; ruff, mypy, contract check pass; CI `checks`, `image` (boot at 512 MB / 0.1 CPU), `secrets`, GitGuardian pass. `main` `8fdae77`: CI pass. S00 container end to end (3 Dec): 17/17 against the real local auth server with a mock GitHub (S00 code only).
@@ -107,16 +123,17 @@ Claude Code 2.1.332 ran with built-in tools off and only the four E-BRAIN tools 
 
 **T1 changes** (tested locally and in CI only, not on live): a record link opened while signed out is returned to after sign-in (one known kind with a canonical ID only, kept server-side); `MemorySummary.in_effect` added, and such a record is no longer labelled "Accepted · current"; licence texts for all 34 listed packages copied after `sha512` verification (9.7 MB downloaded, nothing run).
 
-**NOT verified:** on live — second-account isolation; banned account on the new code (verified 3–4 Dec on the skeleton only); deleted account; account without exactly one verified GitHub identity; whether a confirmation e-mail is sent with Email off; a flow expiring after 5 minutes on the new code; Render cold-start time; Mesh speed and server memory use; rollback rehearsal. A real agent session being refused after its sign-out (covered by local tests and by the CLI sign-out check). The interactive Claude Code and Codex panels.
+**NOT verified:** on live — whether a confirmation e-mail is sent with Email off; a flow expiring after 5 minutes on the current version; an account with no GitHub identity at all, or a new sign-in by an ineligible account (a sign-in refreshes the values from GitHub); Render cold-start time; Mesh speed and server memory use; rollback rehearsal. A real agent session being refused after its sign-out (the bridge was shown refusing banned and deleted accounts). The interactive Claude Code and Codex panels.
 
 ## 6. Git
 
 | Branch | Commit | Note |
 |---|---|---|
-| `main` | `20a2ea5` | deployed branch; last deploy `f084bd0` |
+| `main` | `6b3e38d` | deployed branch; last deploy `f084bd0` |
 | `task/t2-checkpoint` | pushed | merged (PR #11) |
 | `task/t3-walkthrough` | pushed | merged (PR #12) |
-| `task/t4-continuity` | this file and the T4 transcripts | open PR, **not merged** |
+| `task/t4-continuity` | pushed | merged (PR #13) |
+| `task/t5-isolation` | this file and the isolation script | open PR, **not merged** |
 | `task/s03-api` | `aafb59f`, pushed | merged (PR #4) |
 | `split/1-engine` … `split/5-cli` | pushed | merged (PRs #6–#10) |
 | `task/s04-cli`, `task/s02-engine`, `task/s05-web`, `task/s06-mesh`, `task/integration-1`, `task/c0-contract` | local only | all contained in `main` |
@@ -124,7 +141,7 @@ Claude Code 2.1.332 ran with built-in tools off and only the four E-BRAIN tools 
 | `docs/*` (8 branches) | local only | all contained in `main` |
 | `spike/02-identity-authentication` | `a4c34a2`, local only | **never merge or push** (a pre-push hook refuses it) |
 
-No worktrees besides the main checkout. PRs: #1 closed (superseded), #2–#12 merged, the T4 PR open. Merge with **merge commits** only (`.gitleaksignore` refers to commit IDs).
+No worktrees besides the main checkout. PRs: #1 closed (superseded), #2–#13 merged, the T5 PR open. Merge with **merge commits** only (`.gitleaksignore` refers to commit IDs).
 
 ## 7. Deployment
 
@@ -140,7 +157,7 @@ No worktrees besides the main checkout. PRs: #1 closed (superseded), #2–#12 me
 
 ## 8. Blockers and risks
 
-1. Two-account isolation is still unproven on live.
+1. **F1 (finding, T5):** a ban blocks access only while it lasts; sessions issued before it work again after an unban. If a ban answers a stolen session, also sign that user's sessions out. **F2:** deleting an auth account does not delete its E-BRAIN data (no link to the auth tables); it stays until the pilot's data deletion on 9 Jan 2027. The deleted test account's one synthetic note remains stored.
 2. How the Render service was created (Blueprint or manual) and its plan setting are not reported.
 3. Licence limits: the 34 bundled versions are resolved from registry metadata, not read from the minified build; build-tool helper code is not identified; the texts are in the repository and image but are not shown in the web or attached to the script sent to the browser.
 4. Performance on 0.1 CPU is unmeasured: new database connection per request, whole workspace loaded, auth server asked on every call.
@@ -159,15 +176,15 @@ Each is to be tested later, and stays reported as not verified until a result is
 
 | # | Area | Item | Planned in |
 |---|---|---|---|
-| B1 | Accounts | Isolation between two accounts | T5 |
-| B2 | Accounts | A deleted account is refused | T5 |
-| B3 | Accounts | A banned account is refused on the current version (verified on the skeleton only) | T5 |
-| B4 | Accounts | An account without exactly one verified GitHub identity is refused | T5 |
+| B1 | Accounts | Isolation between two accounts | **Done 4 Dec (T5): pass** |
+| B2 | Accounts | A deleted account is refused | **Done 4 Dec (T5): pass** |
+| B3 | Accounts | A banned account is refused on the current version | **Done 4 Dec (T5): pass**; see F1 |
+| B4 | Accounts | An account without exactly one verified GitHub identity is refused | **Done 4 Dec (T5): pass** for unverified e-mail and two identities |
 | B5 | Agents | An agent calls an E-BRAIN tool; Codex is run | **Done 4 Dec (T4)** |
 | B6 | Operations | Rollback | T6 |
 | B7 | Operations | Startup time after the free service sleeps | T6 |
 | B8 | Operations | 3D Mesh speed and server memory use | T6 |
-| B9 | Known gap | Ask Memory: the scope choices offered when a question needs more context do not work in the web (needs a fix, then a test) | not scheduled; owner to decide |
+| B9 | Known gap | Ask Memory: the scope choices offered when a question needs more context do not work in the web | **Fix approved by the owner**: after T5, before the freeze |
 
 ## 9. Remaining plan and estimate
 
@@ -177,10 +194,11 @@ Each is to be tested later, and stays reported as not verified until a result is
 | T2 | **Done 4 Dec:** split into six PRs, merged, deployed once, preflight 10/10, baseline `0002` | — | — | — |
 | T3 | **Done 4 Dec:** live walkthrough, no failure found | — | — | — |
 | T4 | **Done 4 Dec:** CLI install and logins; Claude Code → Codex and back; transcripts kept | — | — | — |
-| T5 | Two-account isolation; deleted-account and identity checks | T2 | 0.5 h | 30 min |
+| T5 | **Done 4 Dec:** isolation, identity rule, ban, deletion | — | — | — |
 | T6 | Freeze, full live acceptance run, reviewer notes with limitations, final smoke | T3–T5 | 1.5 h | 30 min |
+| B9 | Fix Ask Memory scope selection, test, deploy, check on live | owner go-ahead | 1 h | 10 min |
 
-About **2 agent hours and 1 owner hour** remain (estimate). **Judgement: achievable, not guaranteed.** The main open items are two-account isolation and the release run. Suggested times on 4 Dec: T5 by 17:00, freeze 20:00, T6 by 23:30; 5 Dec smoke 05:00–07:30. There is time ahead of this plan; the B9 fix or stretch P1 only if the owner approves.
+About **2.5 agent hours and 0.5 owner hours** remain (estimate): B9, then T6. **Judgement: achievable.** Suggested: B9 merged and deployed by 15:00, freeze 20:00, T6 by 23:30; 5 Dec smoke 05:00–07:30.
 
 If something fails: cut stretch first; if the Mesh cannot ship, say so (never fake it); if the round trip fails, report it as not met.
 
@@ -199,11 +217,10 @@ Parts 1–5 carried `[skip render]`. GitHub reported a false conflict on #4 (two
 
 ## 10. Exact next task
 
-**T5. Do not start without the owner's approval.** With a second GitHub account (owner signs in by hand): isolation through web, CLI and Mesh (B1), a forwarded evidence link refused, a banned account refused on the current version (B3), a deleted account refused (B2), and the one-GitHub-identity rule (B4) as far as it can be tested safely.
+**B9, after the owner's go-ahead at this checkpoint** (the fix is approved; it must be merged and deployed before the 20:00 freeze). Make the `needs_context` choices on Ask Memory work (proposal in §8 item 12: `AskRequest.scope`), with tests; merge deploys; check on live. Then T6.
 
 ## 11. Owner actions
 
-1. Approve T5, and merge of the T4 PR (documentation and transcripts; merge with `[skip render]`).
-2. Before T5: have a second GitHub account; check whether a confirmation e-mail from Supabase arrived at sign-in.
-3. Decide on B9 (fix the Ask Memory scope choices before the freeze, or report it as a limitation).
-4. Reset the Supabase database password if not already done (E-BRAIN does not use it).
+1. Say go for B9, and approve merging the T5 PR (documentation and test script; merge with `[skip render]`).
+2. Say whether a confirmation e-mail from Supabase arrived at sign-in (either account).
+3. Reset the Supabase database password if not already done (E-BRAIN does not use it).
