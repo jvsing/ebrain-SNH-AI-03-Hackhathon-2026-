@@ -307,8 +307,9 @@ def test_coming_soon_is_text_only_and_covers_every_deferred_feature(api, open_pa
 def test_agent_setup_gives_the_real_commands_and_claims_no_connection(api, open_page):
     at = open_page("agents")
     shown = all_text(at)
-    assert "--agent claude-code" in shown and "[mcp_servers.ebrain]" in shown
-    assert "has not been recorded as verified" in shown
+    assert "/connect.ps1 | iex" in shown and "curl -fsSL" in shown and "/connect.sh | sh" in shown
+    assert "--agent claude-code" in shown and "ebrain.cli connect --server" in shown
+    assert "shows no connection status" in shown
     assert "Connected" not in shown and not at.button and not api.requests
     [download] = at.get("download_button")
     assert download.proto.label == "Download the command-line tool"

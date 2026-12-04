@@ -8,7 +8,7 @@ from collections.abc import Sequence
 
 from ebrain import __version__
 
-from . import account, instructions, remote
+from . import account, connect, instructions, remote
 from .errors import CliError
 from .storage import AGENTS, CredentialStore
 
@@ -30,6 +30,8 @@ def parser() -> argparse.ArgumentParser:
     logout.add_argument("--force", action="store_true", help="remove it here even if the server cannot confirm")
     command("whoami", "Show who each agent connection is signed in as, as confirmed by the server.", False)
     command("mcp", "Run the stdio MCP bridge (started by the agent, not by hand).", True)
+    together = command("connect", "Sign in and set up every coding agent found on this computer.", False)
+    together.add_argument("--server", required=True, help="E-BRAIN address, https://...")
     setup = command("setup", "Print the configuration lines for Claude Code and Codex.", None)
     setup.add_argument("--server", help="E-BRAIN address; taken from a stored session if omitted")
     return top
@@ -54,6 +56,9 @@ def run(arguments: argparse.Namespace) -> int:
 
         bridge.serve(Connection(store, arguments.agent))
         return 0
+    if arguments.command == "connect":
+        agents = [arguments.agent] if arguments.agent else None
+        return 0 if connect.connect(store, arguments.server, agents=agents) else 1
     if arguments.command == "login":
         account.login(store, arguments.agent, arguments.server)
     elif arguments.command == "logout":

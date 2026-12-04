@@ -23,6 +23,7 @@ FILES = (
     "ebrain/cli/__main__.py",
     "ebrain/cli/account.py",
     "ebrain/cli/bridge.py",
+    "ebrain/cli/connect.py",
     "ebrain/cli/connection.py",
     "ebrain/cli/dpapi.py",
     "ebrain/cli/errors.py",

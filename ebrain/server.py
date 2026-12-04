@@ -10,6 +10,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from ebrain.api.app import create_api
 from ebrain.runtime import Runtime, runtime
+from ebrain.web import installer
 
 
 class _NoAccessLog(logging.Filter):
@@ -53,7 +54,7 @@ class SecurityHeaders:
 def create_app(rt: Runtime) -> "st.App":
     return st.App(
         Path(__file__).parent / "web" / "streamlit_app.py",
-        routes=[*rt.signin.routes(), Mount("/api", app=create_api(rt))],
+        routes=[*rt.signin.routes(), *installer.routes(rt.settings.app_url), Mount("/api", app=create_api(rt))],
         middleware=[Middleware(SecurityHeaders, https=rt.settings.app_url.startswith("https://"))],
     )
 

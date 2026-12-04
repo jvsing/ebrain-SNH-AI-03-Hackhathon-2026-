@@ -50,11 +50,18 @@ Use words that appear in the memory.
 
 ### 4. Connect your coding agent (optional)
 
-For questions that need reasoning, ask an agent connected to E-BRAIN. Open **Agent setup**:
+For questions that need reasoning, ask an agent connected to E-BRAIN. You need Claude Code or Codex on your
+computer; nothing else.
 
-1. Download the command-line tool. You need Python 3.12; installing fetches its libraries from the Python package index.
-2. Run the install commands, then `login` once for each agent, then the line that registers Claude Code or Codex.
-3. Ask, for example: *"Using E-BRAIN, what Python version does Server A run in production, and what depends on it?"*
+1. Open **Agent setup** and copy the one command for your system.
+2. Paste it into PowerShell (Windows) or a terminal (macOS, Linux) and press Enter.
+3. Read the pilot notice, type `yes`, and sign in with GitHub in the browser window that opens (once for each
+   agent found).
+4. Restart the agent and ask, for example: *"Using E-BRAIN, what Python version does Server A run in production,
+   and what depends on it?"*
+
+The command runs a script from this site, which fetches `uv` (astral.sh), Python and libraries. The page lets you
+read the script first.
 
 The agent reads records through the same keyword search; its explanation is its own reasoning and can be wrong.
 A cloud agent receives whatever it reads from your memory.
@@ -82,11 +89,11 @@ The project owner has the full record of the security, retention and memory limi
 | Real Claude Code and Codex, each reading a fact the other had saved (4 Dec, 17:14) | Both passed |
 | Signed-in Memory Mesh and search in a browser, by the project owner | Passed |
 | Isolation between two accounts, ban and deletion (4 Dec, earlier version) | Passed, with the two limits above |
-| Command-line download: same file saved in a browser test; clean install on Windows | Passed |
+| One-command connect: on a Linux machine without Python and on Windows without Python or `uv`, with stand-in agents, up to the sign-in step; registration with the real `claude` and `codex` programs in throwaway settings | Passed |
 
 ## Not verified
 
-- Signing in with a tool installed from the download; installation on macOS or Linux.
+- A complete first sign-in through the one command by a second person; the command on macOS.
 - Browsers other than Chromium-based ones, phones and touch screens, screen readers.
 - Startup time after the server sleeps, server memory use, and rolling a release back.
 - Codex's interactive panel (Codex was run from its command line).
