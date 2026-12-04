@@ -48,6 +48,13 @@ const EBrainScene = (() => {
   const SHADES = 16;
   const MAX_NAMES = 40;
   const SPOKES_PER_COLLECTION = 30;
+  const LENS_MS = 450;
+  const LENS_RING = 0.28; // radius of the evidence ring, in stage heights
+  const LENS_EVIDENCE = 12;
+  const VERB = {
+    SUPPORTED_BY: "supports", OPPOSED_BY: "opposes", FROM_SESSION: "session", SUPERSEDES: "supersedes",
+    REFINES: "refines", CONTRADICTS: "contradicts", DEPENDS_ON: "depends on", RELATED: "related",
+  };
   const FIRST_SPOKES = 14; // per collection, from the source hub, while collections are not yet named
   const RELATIONS = new Set(["SUPERSEDES", "REFINES", "CONTRADICTS", "DEPENDS_ON"]);
   const DASHES = { SUPERSEDES: [], REFINES: [9, 5], CONTRADICTS: [3, 3], DEPENDS_ON: [1, 4] };
@@ -181,7 +188,8 @@ const EBrainScene = (() => {
     let width = 0;
     let height = 0;
     let ratio = 1;
-    const camera = { yaw: 0, pitch: DEFAULT_PITCH, zoom: 1, target: [0, 0, 0] };
+    // inset: pixels covered at the right by a panel; the view is centred in what is left.
+    const camera = { yaw: 0, pitch: DEFAULT_PITCH, zoom: 1, target: [0, 0, 0], inset: 0 };
     let zoomTarget = 1;
     let anchor = null;
     let fly = null;
@@ -205,6 +213,8 @@ const EBrainScene = (() => {
     let highlight = null; // {nodes:Set, edges:Set, accent, counts}
     let focus = null; // Set of node ids
     let focusAmount = 0;
+    let lens = null; // {id, inset, chosen, satellites, links, hidden}
+    let lensAmount = 0;
     let highlightAmount = 0;
 
     let frame = 0;
@@ -294,6 +304,7 @@ const EBrainScene = (() => {
       hovered = null;
       if (highlight) setHighlight([...highlight.nodes], [...highlight.edges], highlight.accent, highlight);
       if (focus) setFocus([...focus]);
+      if (lens) setLens(lens.id, { inset: lens.inset });
       invalidate();
     }
 
@@ -318,6 +329,65 @@ const EBrainScene = (() => {
       const chosen = nodeIds ? new Set(nodeIds.filter((id) => nodeById.has(id))) : null;
       focus = chosen?.size ? chosen : null;
       if (reduced) focusAmount = focus ? 1 : 0;
+      invalidate();
+    }
+
+    // The evidence lens: the chosen memory with what stored edges join to it, laid out on screen. Earlier
+    // values sit left, later ones right, contradictions and dependencies above, evidence below with its session.
+    function setLens(id, extra = {}) {
+      const chosen = id ? nodeById.get(id) : null;
+      if (!chosen || chosen.kind !== "MEMORY") {
+        lens = null;
+        if (reduced) lensAmount = 0;
+        invalidate();
+        return;
+      }
+      const groups = { left: [], right: [], top: [], bottom: [] };
+      for (const e of edges) {
+        if (e.from === chosen && (e.kind === "SUPPORTED_BY" || e.kind === "OPPOSED_BY")) {
+          groups.bottom.push({ node: e.to, edge: e });
+        } else if (e.relation && (e.from === chosen || e.to === chosen)) {
+          const out = e.from === chosen;
+          const timed = e.kind === "SUPERSEDES" || e.kind === "REFINES";
+          groups[timed ? (out ? "left" : "right") : "top"].push({ node: out ? e.to : e.from, edge: e });
+        }
+      }
+      const satellites = [];
+      const links = [];
+      const place = (list, from, to, reach) => list.forEach((entry, i) => {
+        const angle = list.length === 1 ? (from + to) / 2 : from + ((to - from) * i) / (list.length - 1);
+        const item = { node: entry.node, angle, reach: reach + (list.length > 2 && i % 2 ? 0.065 : 0), x: 0, y: 0 };
+        satellites.push(item);
+        links.push({ a: entry.edge.from === chosen ? null : item, b: entry.edge.to === chosen ? null : item,
+          edge: entry.edge });
+      });
+      const turn = (degrees) => (degrees * Math.PI) / 180;
+      const spread = (count, half) => Math.min(half, 16 * Math.max(0, count - 1));
+      for (const [side, middle, half] of [["left", 180, 34], ["right", 0, 34], ["top", 90, 48]]) {
+        const list = groups[side].slice(0, 6);
+        place(list, turn(middle - spread(list.length, half)), turn(middle + spread(list.length, half)), LENS_RING);
+      }
+      const evidence = groups.bottom.slice(0, LENS_EVIDENCE);
+      const arc = Math.min(66, 22 * Math.max(0, evidence.length - 1));
+      place(evidence, turn(270 - arc), turn(270 + arc), LENS_RING);
+      const sessions = new Map();
+      for (const item of satellites.filter((s) => s.node.kind === "EVIDENCE")) {
+        for (const e of edges) {
+          if (e.kind !== "FROM_SESSION" || e.from !== item.node) continue;
+          let session = sessions.get(e.to);
+          if (!session) {
+            session = { node: e.to, angle: item.angle, reach: item.reach + 0.15, x: 0, y: 0 };
+            sessions.set(e.to, session);
+            satellites.push(session);
+          }
+          links.push({ a: item, b: session, edge: e });
+        }
+      }
+      const fresh = !lens || lens.id !== id;
+      lens = { id, inset: extra.inset ?? 0, chosen: { node: chosen, x: 0, y: 0 }, satellites, links,
+        hidden: groups.bottom.length - evidence.length };
+      if (fresh) lensAmount = reduced ? 1 : 0;
+      hovered = null;
       invalidate();
     }
 
@@ -347,7 +417,7 @@ const EBrainScene = (() => {
       out.shown = away >= 40;
       if (!out.shown) return 0;
       const scale = focal() / away;
-      out.sx = width / 2 + x1 * scale;
+      out.sx = (width - camera.inset) / 2 + x1 * scale;
       out.sy = height / 2 - y2 * scale;
       return scale;
     }
@@ -365,7 +435,7 @@ const EBrainScene = (() => {
       };
     }
 
-    function startFly(target, zoom, angles = null) {
+    function startFly(target, zoom, angles = null, inset = camera.inset) {
       const goal = clamp(zoom, MIN_ZOOM, MAX_ZOOM);
       anchor = null;
       velocity.yaw = 0;
@@ -374,18 +444,25 @@ const EBrainScene = (() => {
       if (reduced) {
         camera.target = target.slice();
         camera.zoom = goal;
+        camera.inset = inset;
         if (angles) Object.assign(camera, angles);
         fly = null;
+        updateLevel();
       } else {
         const turn = angles ? Math.atan2(Math.sin(angles.yaw - camera.yaw), Math.cos(angles.yaw - camera.yaw)) : 0;
         fly = { since: performance.now(), from: { target: camera.target.slice(), zoom: camera.zoom,
-          yaw: camera.yaw, pitch: camera.pitch }, to: { target: target.slice(), zoom: goal,
-          yaw: camera.yaw + turn, pitch: angles ? angles.pitch : camera.pitch }, angles: Boolean(angles) };
+          yaw: camera.yaw, pitch: camera.pitch, inset: camera.inset }, to: { target: target.slice(), zoom: goal,
+          yaw: camera.yaw + turn, pitch: angles ? angles.pitch : camera.pitch, inset }, angles: Boolean(angles) };
       }
       invalidate();
     }
 
-    const flyTo = (point, zoom) => startFly(point, zoom);
+    const flyTo = (point, zoom, inset) => startFly(point, zoom, null, inset);
+
+    function setInset(value) {
+      if (fly) fly.to.inset = value;
+      else if (Math.abs(camera.inset - value) > 0.5) startFly(camera.target, zoomTarget, null, value);
+    }
 
     function zoomTo(zoom, from = null) {
       fly = null;
@@ -426,11 +503,11 @@ const EBrainScene = (() => {
 
     function reset() {
       lit = null;
-      startFly([0, 0, 0], 1, { yaw: 0, pitch: DEFAULT_PITCH });
+      startFly([0, 0, 0], 1, { yaw: 0, pitch: DEFAULT_PITCH }, 0);
     }
 
     // Brings the given records into view without turning the camera.
-    function fit(ids) {
+    function fit(ids, inset = 0) {
       const points = ids.map((id) => nodeById.get(id)?.goal ?? clusterById.get(id)?.pos).filter(Boolean);
       if (!points.length) return;
       const centre = [0, 1, 2].map((i) => {
@@ -439,26 +516,31 @@ const EBrainScene = (() => {
       });
       const radius = Math.max(45, ...points.map((p) => Math.hypot(p[0] - centre[0], p[1] - centre[1],
         p[2] - centre[2])));
-      startFly(centre, (0.34 * CAMERA_DISTANCE) / (FOCAL * radius));
+      const tall = (0.34 * CAMERA_DISTANCE) / (FOCAL * radius);
+      const wide = (0.4 * (width - inset) * CAMERA_DISTANCE) / (FOCAL * height * radius);
+      startFly(centre, Math.min(tall, wide), null, inset);
     }
 
     function snapshot() {
-      return { yaw: camera.yaw, pitch: camera.pitch, zoom: camera.zoom, target: camera.target.slice(), level };
+      return { yaw: camera.yaw, pitch: camera.pitch, zoom: camera.zoom, target: camera.target.slice(),
+        inset: camera.inset, level };
     }
 
     function restore(state, animate = false) {
       if (!state) return;
       const angles = { yaw: state.yaw ?? camera.yaw, pitch: state.pitch ?? camera.pitch };
       if (animate) {
-        startFly(state.target ?? camera.target, state.zoom ?? camera.zoom, angles);
+        startFly(state.target ?? camera.target, state.zoom ?? camera.zoom, angles, state.inset ?? camera.inset);
         return;
       }
       fly = null;
       anchor = null;
       Object.assign(camera, angles);
+      camera.inset = state.inset ?? camera.inset;
       camera.zoom = clamp(state.zoom ?? camera.zoom, MIN_ZOOM, MAX_ZOOM);
       zoomTarget = camera.zoom;
       camera.target = (state.target ?? camera.target).slice();
+      updateLevel();
       invalidate();
     }
 
@@ -467,7 +549,8 @@ const EBrainScene = (() => {
       invalidate();
     }
 
-    const rotating = () => autoRotate && !drag && !pointers.size && !hovered && !focus && !(highlight?.accent);
+    const rotating = () => autoRotate && !drag && !pointers.size && !hovered && !focus && !lens
+      && !(highlight?.accent);
 
     function updateLevel() {
       const z = camera.zoom;
@@ -512,6 +595,7 @@ const EBrainScene = (() => {
         const k = easeInOut(t);
         camera.target = fly.from.target.map((v, i) => lerp(v, fly.to.target[i], k));
         camera.zoom = Math.exp(lerp(Math.log(fly.from.zoom), Math.log(fly.to.zoom), k));
+        camera.inset = lerp(fly.from.inset, fly.to.inset, k);
         if (fly.angles) {
           camera.yaw = lerp(fly.from.yaw, fly.to.yaw, k);
           camera.pitch = lerp(fly.from.pitch, fly.to.pitch, k);
@@ -577,6 +661,9 @@ const EBrainScene = (() => {
         const step = reduced ? 1 : dt / 220;
         return value < wanted ? Math.min(wanted, value + step) : Math.max(wanted, value - step);
       };
+      const nextLens = reduced ? (lens ? 1 : 0) : clamp(lensAmount + (lens ? dt : -dt) / LENS_MS, 0, 1);
+      if (nextLens !== lensAmount) busy = true;
+      lensAmount = nextLens;
       const nextFocus = ease(focusAmount, focus ? 1 : 0);
       const nextHighlight = ease(highlightAmount, highlight ? 1 : 0);
       if (nextFocus !== focusAmount || nextHighlight !== highlightAmount) busy = true;
@@ -594,6 +681,7 @@ const EBrainScene = (() => {
     const lightOf = (n) => (n.top ? n.top.light : NEUTRAL);
     const shade = (light) => clamp(Math.round(((light - DIMMED) / (1 - DIMMED)) * SHADES), 0, SHADES);
     const focusFactor = (id) => (focus && !focus.has(id) ? lerp(1, 0.08, focusAmount) : 1);
+    const veil = () => lerp(1, 0.12, lensAmount); // everything behind the lens
     const depthAlpha = (depth) => clamp(1.15 - (0.35 * (depth + 360)) / 720, 0.55, 1.1);
     const sizing = (scale, power) => (scale / baseScale()) ** power;
 
@@ -630,7 +718,7 @@ const EBrainScene = (() => {
       const z = camera.zoom;
       ctx.lineWidth = 1;
       ctx.setLineDash([]);
-      const dimAll = lerp(1, 0.15, focusAmount);
+      const dimAll = lerp(1, 0.15, focusAmount) * veil();
 
       // Membership spokes: structure only.
       ctx.strokeStyle = `rgba(${LINE},${0.055 * dimAll})`;
@@ -668,11 +756,11 @@ const EBrainScene = (() => {
         let rgb = LINE;
         if (chosen) {
           rgb = highlight.accent ? ACCENT : "239,242,249";
-          alpha = Math.max(alpha, 0.7 * highlightAmount);
+          alpha = Math.max(alpha, 0.7 * highlightAmount * veil());
         }
         if (focused) {
           rgb = ACCENT;
-          alpha = Math.max(alpha, 0.7 * focusAmount);
+          alpha = Math.max(alpha, 0.7 * focusAmount * veil());
         }
         if (alpha < 0.01) continue;
         drawEdge(e, rgb, alpha);
@@ -727,7 +815,7 @@ const EBrainScene = (() => {
     function drawNode(n, now, shapes) {
       const light = lightOf(n);
       const index = shade(light);
-      let alpha = Math.min(1, depthAlpha(n.depth)) * focusFactor(n.id);
+      let alpha = Math.min(1, depthAlpha(n.depth)) * focusFactor(n.id) * veil();
       if (n.born) alpha *= clamp((now - n.born) / BORN_MS, 0, 1);
       const chosen = highlight?.nodes.has(n.id);
       if (highlight?.accent && !chosen) alpha *= lerp(1, 0.55, highlightAmount);
@@ -772,7 +860,7 @@ const EBrainScene = (() => {
       ctx.setLineDash([]);
     }
 
-    const shapeRadius = (n) => (n.status === "ACCEPTED" ? 4.5 : 3.5)
+    const shapeRadius = (n) => n.radius ?? (n.status === "ACCEPTED" ? 4.5 : 3.5)
       * clamp(n.scale / (baseScale() * 3.2), 0.7, 1.9);
 
     // Status is told by shape (and by its word beside the name), never by colour.
@@ -804,7 +892,7 @@ const EBrainScene = (() => {
       const light = c.top.light;
       const index = shade(light);
       const strength = Math.max(0, (light - DIMMED) / (1 - DIMMED));
-      let alpha = presence * clusterFocus(c) * clamp((now - c.born) / BORN_MS, 0, 1);
+      let alpha = presence * clusterFocus(c) * clamp((now - c.born) / BORN_MS, 0, 1) * veil();
       const settled = top ? 0 : smooth(2.8, 3.4, camera.zoom);
       if (!top) alpha *= 0.85;
       const radius = c.sr;
@@ -909,7 +997,7 @@ const EBrainScene = (() => {
         const font = `${c.light > 0.8 ? 13.5 : 12.5}px ${SANS}`;
         const x = c.sx + c.sr * 0.75 + 3;
         const y = c.sy - c.sr * 0.55;
-        const alpha = clusterFocus(c);
+        const alpha = clusterFocus(c) * veil();
         placed.push({ x, y: y - 12, w: textWidth(font, c.label), h: 16 });
         write(c.label, x, y, font, art.label[shade(c.light)], alpha);
         let below = y + 13;
@@ -923,7 +1011,7 @@ const EBrainScene = (() => {
         if (highlight?.counts && c.matches) note(`${c.matches} ${c.matches === 1 ? "match" : "matches"}`, `rgb(${ACCENT})`);
       }
       const collections = smooth(1.5, 2.0, camera.zoom);
-      if (collections > 0.01) {
+      if (collections > 0.01 && !lens) {
         const list = clusters.filter((c) => c.parentId && c.shown && c.sx > 0 && c.sx < width && c.sy > 0
           && c.sy < height).sort((a, b) => a.depth - b.depth);
         for (const c of list) {
@@ -944,6 +1032,7 @@ const EBrainScene = (() => {
     }
 
     function drawMemoryNames() {
+      if (lens) return;
       const names = smooth(3.0, 3.5, camera.zoom);
       const marked = highlight && highlight.nodes.size <= 12;
       if (names <= 0.01 && !marked && !hovered && !focus) return;
@@ -965,12 +1054,118 @@ const EBrainScene = (() => {
         const x = n.sx + Math.max(n.sr, 4) + 7;
         const box = { x, y: n.sy - 10, w: Math.max(textWidth(font, title), 60), h: status ? 25 : 14 };
         if (!forced && !free(box)) continue;
+        for (let step = 0; forced && step < 5 && !free(box); step += 1) box.y += box.h;
         placed.push(box);
         used += 1;
         const alpha = forced ? 1 : names * (0.55 + 0.45 * lightOf(n));
-        write(title, x, n.sy + 1, font, art.label[SHADES], alpha);
-        if (status) write(status, x, n.sy + 13, `10px ${SANS}`, art.label[2], alpha);
+        write(title, x, box.y + 11, font, art.label[SHADES], alpha);
+        if (status) write(status, x, box.y + 23, `10px ${SANS}`, art.label[2], alpha);
       }
+    }
+
+    const memoryTitle = (n) => (n.subject ? `${n.subject} · ${n.label}` : n.label);
+
+    function caption(n) {
+      const kind = n.kind === "MEMORY" ? STATUS_WORD[n.status] ?? "Status unknown"
+        : n.kind === "EVIDENCE" ? "Evidence" : "Session";
+      const source = n.top && !n.top.parentId ? n.top.label : null;
+      return source ? `${kind} · ${source}` : kind;
+    }
+
+    function drawLens() {
+      if (!lens) return;
+      const open = easeInOut(lensAmount);
+      const centre = lens.chosen;
+      centre.x = (width - Math.min(lens.inset, width / 2)) / 2;
+      const across = clamp((centre.x - 175) / (LENS_RING * height), 0.6, 1.15); // leaves room for side labels
+      centre.y = height / 2 - height * 0.04;
+      for (const s of lens.satellites) {
+        const reach = s.reach * height * open;
+        s.x = centre.x + Math.cos(s.angle) * reach * across;
+        s.y = Math.min(height - 58, centre.y - Math.sin(s.angle) * reach);
+      }
+      ctx.textAlign = "center";
+      for (const link of lens.links) {
+        const a = link.a ?? centre;
+        const b = link.b ?? centre;
+        const relation = link.edge.relation;
+        ctx.strokeStyle = `rgba(${LINE},${(relation ? 0.6 : 0.32) * open})`;
+        ctx.fillStyle = ctx.strokeStyle;
+        ctx.lineWidth = 1;
+        ctx.setLineDash(relation ? DASHES[link.edge.kind] ?? [] : []);
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        const length = Math.hypot(b.x - a.x, b.y - a.y);
+        if (relation && link.edge.kind !== "CONTRADICTS" && length > 40) {
+          const ux = (b.x - a.x) / length;
+          const uy = (b.y - a.y) / length;
+          const x = b.x - ux * 18;
+          const y = b.y - uy * 18;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x - ux * 8 - uy * 4, y - uy * 8 + ux * 4);
+          ctx.lineTo(x - ux * 8 + uy * 4, y - uy * 8 - ux * 4);
+          ctx.closePath();
+          ctx.fill();
+        }
+        const verb = link.edge.kind === "CONTRADICTS" ? "≠ contradicts" : VERB[link.edge.kind];
+        const share = link.edge.kind === "FROM_SESSION" ? 0.66 : 0.56;
+        write(verb, lerp(a.x, b.x, share), lerp(a.y, b.y, share) + 3, `10px ${SANS}`, art.label[7], open);
+      }
+      const body = (n, x, y, radius) => {
+        if (hovered?.item === n) {
+          ctx.globalAlpha = 0.8;
+          image(art.soft, x, y, radius * 4);
+        }
+        if (n === centre.node) {
+          ctx.globalAlpha = 0.75 * open;
+          image(art.tinted, x, y, radius * 4);
+          ring(x, y, radius + 7, ACCENT, open, []);
+        }
+        if (n.kind === "MEMORY") {
+          drawShape({ status: n.status, sx: x, sy: y, radius }, open, 1);
+        } else {
+          ctx.globalAlpha = open;
+          ctx.fillStyle = "#c8cdd7";
+          const r = radius * 0.8;
+          ctx.beginPath();
+          if (n.kind === "EVIDENCE") ctx.rect(x - r, y - r, 2 * r, 2 * r);
+          else {
+            ctx.moveTo(x, y - r * 1.4);
+            ctx.lineTo(x + r * 1.4, y);
+            ctx.lineTo(x, y + r * 1.4);
+            ctx.lineTo(x - r * 1.4, y);
+            ctx.closePath();
+          }
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      };
+      const words = (n, x, y, align, max, big) => {
+        ctx.textAlign = align;
+        const title = clip(n.kind === "MEMORY" ? memoryTitle(n) : n.label, max);
+        write(title, x, y, `${big ? 13.5 : 11}px ${SANS}`, art.label[SHADES], open);
+        write(clip(caption(n), max + 8), x, y + 13, `10px ${SANS}`, art.label[3], open);
+      };
+      for (const s of lens.satellites) {
+        body(s.node, s.x, s.y, s.node.kind === "MEMORY" ? 6.5 : 5);
+        const side = Math.cos(s.angle);
+        const letters = (room) => clamp(Math.floor(room / 6), 12, 26);
+        if (side < -0.75) words(s.node, s.x - 13, s.y - 2, "right", letters(s.x - 18), false);
+        else if (side > 0.75) words(s.node, s.x + 13, s.y - 2, "left", letters(width - lens.inset - s.x - 18), false);
+        else if (Math.sin(s.angle) > 0) words(s.node, s.x, s.y - 25, "center", 30, false);
+        else words(s.node, s.x, s.y + 21, "center", 24, false);
+      }
+      body(centre.node, centre.x, centre.y, 12);
+      words(centre.node, centre.x, centre.y - 40, "center", 54, true);
+      if (lens.hidden > 0) {
+        ctx.textAlign = "center";
+        write(`+${lens.hidden} more evidence: see the panel`, centre.x, height - 40, `11px ${SANS}`, art.label[7], open);
+      }
+      ctx.textAlign = "left";
     }
 
     function drawCaptions() {
@@ -1003,6 +1198,7 @@ const EBrainScene = (() => {
       drawLines(now);
       drawBodies(now);
       drawNames();
+      drawLens();
       drawCaptions();
     }
 
@@ -1028,6 +1224,16 @@ const EBrainScene = (() => {
     function pick(x, y) {
       let best = null;
       let distance = Infinity;
+      if (lens) {
+        for (const s of [lens.chosen, ...lens.satellites]) {
+          const d = Math.hypot(s.x - x, s.y - y);
+          if (d <= 16 && d < distance) {
+            best = { type: "node", item: s.node, satellite: true };
+            distance = d;
+          }
+        }
+        return best;
+      }
       for (const c of clusters) {
         if (!c.shown || (c.parentId && camera.zoom < 1.6) || clusterFocus(c) < 0.5) continue;
         const d = Math.hypot(c.sx - x, c.sy - y);
@@ -1053,7 +1259,7 @@ const EBrainScene = (() => {
       const item = hit.item;
       return { type: hit.type, id: item.id, level, topId: item.top?.id ?? null,
         clusterId: hit.type === "node" ? item.clusterId : item.id, parentId: item.parentId ?? null,
-        kind: item.kind ?? null };
+        kind: item.kind ?? null, satellite: Boolean(hit.satellite) };
     }
 
     function setHover(hit) {
@@ -1199,6 +1405,10 @@ const EBrainScene = (() => {
     };
 
     function screenPosition(id) {
+      if (lens) {
+        const s = [lens.chosen, ...lens.satellites].find((entry) => entry.node.id === id);
+        if (s) return { x: s.x, y: s.y, r: 12 };
+      }
       const item = nodeById.get(id) ?? clusterById.get(id);
       if (!item) return null;
       const point = {};
@@ -1208,6 +1418,9 @@ const EBrainScene = (() => {
 
     function alphaOf(id) {
       const n = nodeById.get(id);
+      if (n && lens) {
+        return [lens.chosen, ...lens.satellites].some((s) => s.node === n) ? 1 : veil();
+      }
       if (n) return focus && !focus.has(id) ? focusFactor(id) : focus ? 1 : lightOf(n);
       const c = clusterById.get(id);
       return c ? c.top.light * clusterFocus(c) : null;
@@ -1216,7 +1429,7 @@ const EBrainScene = (() => {
     resize(options.width ?? canvas.clientWidth ?? 640, options.height ?? canvas.clientHeight ?? 640);
 
     return {
-      setGraph, setHighlight, setFocus, light, flyTo, zoomTo: (z) => zoomTo(z), reset, fit, setAutoRotate,
+      setGraph, setHighlight, setFocus, setLens, setInset, light, flyTo, zoomTo: (z) => zoomTo(z), reset, fit, setAutoRotate,
       resize, worldPosition, screenPosition, alphaOf, snapshot, restore, where,
       zoomTargetValue: () => zoomTarget,
       autoRotateOn: () => autoRotate,
