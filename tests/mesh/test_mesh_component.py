@@ -227,3 +227,12 @@ def test_palette_is_monochrome() -> None:
     ]
     assert len(colours) > 40
     assert [c for c in colours if max(c) - min(c) > 16] == []
+
+
+def test_every_bundled_package_listed_has_its_licence_text() -> None:
+    notices = (MESH / "vendor" / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8")
+    listed = re.findall(r"^\| `([^`]+)` \| ([0-9][\w.\-]*) \|", notices, re.MULTILINE)
+    texts = dict(re.findall(r"^### (\S+ \S+)\n\n~~~~text\n(.*?)\n~~~~$", notices, re.MULTILINE | re.DOTALL))
+    assert len(listed) == 34
+    for name, version in listed:
+        assert re.search(r"(?i)copyright|permission", texts[f"{name} {version}"]), name
