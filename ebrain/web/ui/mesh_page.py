@@ -1,6 +1,7 @@
 """Memory Mesh page: fetches the stored graph and hands it to the mesh component (another slice).
 
-Component interface: `ebrain.web.mesh.render_mesh(payload: dict, *, height: int = 640) -> None`.
+Component interface: `ebrain.web.mesh.render_mesh(payload: dict, *, height: int = 640)`. It returns the query
+of an evidence link clicked in the mesh (`{name: [values]}`) or None, and this page navigates.
 Without the component or the endpoint the page says so; it never draws a substitute.
 """
 
@@ -49,16 +50,28 @@ def render(ctx: Context) -> None:
     if graph.truncated:
         notice("warning", "The graph is cut off at the server's limit: **not everything is shown.**")
     plain(f"Knowledge revision {graph.revision} · generated {logic.fmt_time(graph.generated_at)}")
+    clicked = None
     try:
-        renderer(graph.model_dump(mode="json"), height=HEIGHT)
+        clicked = renderer(graph.model_dump(mode="json"), height=HEIGHT)
     except Exception as error:  # the component is separate code; its failure must not take the page down
         log.error("the mesh component failed: %s", type(error).__name__)  # the type only: no memory content
         notice("error", "The Memory Mesh could not be drawn.")
+    if clicked:
+        _follow(ctx, clicked)
     _open_record(ctx, graph)
 
 
+def _follow(ctx: Context, query: dict[str, list[str]]) -> None:
+    """Opens a clicked evidence link inside this session. Only a record ID is taken from it."""
+    target = logic.target_from({name: values[-1] for name, values in query.items()})
+    if target is None:
+        notice("error", "That link does not name a record that can be opened here.")
+    else:
+        ctx.go("evidence", **{target.kind: str(target.id)})
+
+
 def _open_record(ctx: Context, graph: GraphPayload) -> None:
-    """Opens a record inside this session; a plain link from the canvas would start a signed-out one."""
+    """Opens a record without using the canvas (keyboard use, or no WebGL)."""
     nodes: list[GraphNode] = [n for n in graph.nodes if n.kind is NodeKind.MEMORY and n.memory_id]
     if not nodes:
         return

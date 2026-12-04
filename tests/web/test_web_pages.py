@@ -312,6 +312,31 @@ def test_the_mesh_page_hands_the_component_only_the_server_payload(api, open_pag
     assert "could not be drawn" in all_text(at) and "ZeroDivisionError" not in all_text(at)
 
 
+def mesh_returning(monkeypatch, query):
+    """A stand-in component that reports one clicked evidence link, once, like the real trigger value."""
+    pending = [query]
+    module = types.ModuleType("ebrain.web.mesh")
+    module.render_mesh = lambda payload, *, height=640: pending.pop() if pending else None
+    monkeypatch.setitem(sys.modules, "ebrain.web.mesh", module)
+
+
+def test_a_clicked_mesh_link_opens_the_record_in_the_same_session(api, open_page, monkeypatch):
+    api.on("GET", "/v1/graph", graph())
+    mesh_returning(monkeypatch, {"memory": [str(MEMORY_ID)], "extra": ["SYNTHETIC ignored"]})
+    at = open_page("mesh")
+    assert [title.value for title in at.title] == ["Evidence"]
+    assert api.calls("GET", f"/v1/memories/{MEMORY_ID}")
+    assert dict(at.query_params) == {"memory": str(MEMORY_ID)}
+
+
+def test_a_mesh_link_that_names_no_record_opens_nothing(api, open_page, monkeypatch):
+    api.on("GET", "/v1/graph", graph())
+    mesh_returning(monkeypatch, {"memory": ["not-an-id"]})
+    at = open_page("mesh")
+    assert [title.value for title in at.title] == ["Memory Mesh"]
+    assert "does not name a record" in all_text(at)
+
+
 def test_demo_data_is_loaded_only_after_agreeing(api, open_page):
     api.on("POST", "/v1/demo/load", {"sessions_submitted": 2, "decisions": [], "synthetic": True})
     at = open_page("home")
