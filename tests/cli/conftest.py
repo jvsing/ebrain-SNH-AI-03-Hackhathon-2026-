@@ -19,6 +19,9 @@ def home(tmp_path, monkeypatch):
     """No test ever touches the real session folder."""
     folder = tmp_path / "cli-home"
     monkeypatch.setenv(HOME_VARIABLE, str(folder))
+    # nor the real agents' settings and session files
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "claude"))
+    monkeypatch.setenv("CODEX_HOME", str(tmp_path / "codex"))
     return folder
 
 

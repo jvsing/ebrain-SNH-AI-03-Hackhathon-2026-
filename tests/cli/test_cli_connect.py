@@ -1,13 +1,15 @@
 """`ebrain connect` with stand-in agent programs and temporary folders. No real agent setting is ever touched.
 All data is synthetic."""
 
+import os
 import sys
 from pathlib import Path
 
 import pytest
+import synthetic_sessions
 from cli_world import browser, stored_session
 
-from ebrain.cli import account, connect, main
+from ebrain.cli import account, connect, history, main
 from ebrain.cli.errors import CliError
 
 SERVER = "https://ebrain.synthetic.invalid"
@@ -46,12 +48,19 @@ class Logins:
         self.agents.append(agent)
 
 
+def isolated(extra=None):
+    """The test's own agent folders (see conftest), never the real ones."""
+    return {name: os.environ[name] for name in ("CLAUDE_CONFIG_DIR", "CODEX_HOME")} | (extra or {})
+
+
 def run(store, found, *, agents=None, logins=None, answers=("yes",), chosen=None, env=None):
     said: list[str] = []
     asked: list[str] = []
     replies = list(answers)
 
     def ask(prompt):
+        if prompt == connect.CAPTURE_ASK:
+            return "n"
         asked.append(prompt)
         return replies.pop(0)
 
@@ -65,7 +74,7 @@ def run(store, found, *, agents=None, logins=None, answers=("yes",), chosen=None
         run=agents or Agents(),
         login=logins or Logins(),
         python="/synthetic/python",
-        env={} if env is None else env,
+        env=isolated(env),
     )
     return done, "\n".join(said), asked
 
@@ -80,7 +89,7 @@ def test_both_agents_are_signed_in_and_registered_after_one_answer(store):
         ["claude", "mcp", "add", "--scope", "user", "ebrain", *bridge, "claude-code"],
         ["codex", "mcp", "add", "ebrain", *bridge, "codex"],
     ]
-    assert "Done. Restart Claude Code and Codex" in said
+    assert "Setup finished. Restart Claude Code and Codex" in said and "onboarding-demo-orchid" in said
 
 
 def test_only_what_is_installed_is_set_up_and_an_old_entry_is_replaced(store, home):
@@ -103,7 +112,7 @@ def test_an_agent_that_refuses_gets_the_line_to_run_by_hand(store):
     done, said, _ = run(store, {"claude-code": "claude", "codex": "codex"}, agents=Agents(refuse={"claude"}))
     assert not done and "could not be set up automatically (synthetic refusal)" in said
     assert "claude mcp add --scope user ebrain -- /synthetic/python" in said
-    assert "Codex is set up" in said and "Done." not in said
+    assert "Codex is signed in and E-BRAIN is registered" in said and "Setup finished" not in said
 
 
 def test_without_an_agent_nothing_is_signed_in_and_the_manual_lines_are_given(store):
@@ -144,8 +153,14 @@ def test_a_real_sign_in_is_made_once_and_kept_on_the_next_run(world, api, store)
     def sign_in(store, agent, server, *, say, ask, port):
         account.login(store, agent, server, say=say, ask=ask, port=0, open_browser=browser())
 
-    options = {"find": {"claude-code": "claude"}.get, "run": agents, "login": sign_in, "env": {}, "say": lambda _: None}
-    assert connect.connect(store, api, ask=lambda prompt: "yes", **options)
+    options = {
+        "find": {"claude-code": "claude"}.get,
+        "run": agents,
+        "login": sign_in,
+        "env": isolated(),
+        "say": lambda _: None,
+    }
+    assert connect.connect(store, api, ask=lambda prompt: "yes" if prompt == account.ACKNOWLEDGE else "n", **options)
     first = store.load("claude-code")
     assert first is not None and connect.signed_in(store, "claude-code", api)
 
@@ -159,3 +174,13 @@ def test_a_real_sign_in_is_made_once_and_kept_on_the_next_run(world, api, store)
 def test_a_session_for_another_server_is_not_taken_for_this_one(world, api, store):
     stored_session(store, world, "http://127.0.0.1:1")
     assert not connect.signed_in(store, "claude-code", api)
+
+
+def test_the_restore_choice_of_the_page_still_needs_its_own_yes(store, tmp_path):
+    rows = [synthetic_sessions.person("SYNTHETIC earlier talk", 60, tmp_path)]
+    synthetic_sessions.claude(tmp_path, "ffff-1", rows)
+    chosen = {connect.HISTORY_VARIABLE: "14"}
+    done, said, asked = run(store, {"claude-code": "claude"}, env=chosen, answers=("yes", "no"))
+    assert done and asked[-1] == connect.RESTORE_ASK and history.manifest(store.home) == {}
+    _, said, _ = run(store, {"claude-code": "claude"}, env=chosen, answers=("yes", "yes"))
+    assert "Total: 1 sessions" in said and history.progress(store.home)["approved"] == 1
