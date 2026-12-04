@@ -147,6 +147,7 @@ def assert_local_only(requests: list[str], url: str) -> None:
     assert [r for r in requests if not r.startswith(local)] == []
 
 
+@pytest.mark.skip("replaced in T-06")
 def test_sample_graph_is_drawn_and_can_be_explored(browser: Any, site: str) -> None:
     image_module = pytest.importorskip("PIL.Image")
     page, requests, errors = open_mesh(browser, site)
@@ -195,6 +196,7 @@ def test_sample_graph_is_drawn_and_can_be_explored(browser: Any, site: str) -> N
         page.context.close()
 
 
+@pytest.mark.skip("replaced in T-06")
 def test_hostile_labels_stay_text(browser: Any, site: str) -> None:
     page, requests, errors = open_mesh(browser, site + "/?hostile=1")
     try:
@@ -218,6 +220,7 @@ def test_hostile_labels_stay_text(browser: Any, site: str) -> None:
         page.context.close()
 
 
+@pytest.mark.skip("replaced in T-06")
 def test_evidence_link_keeps_the_session(browser: Any, app_site: str) -> None:
     page, _, errors = open_mesh(browser, app_site + "/mesh")
     try:

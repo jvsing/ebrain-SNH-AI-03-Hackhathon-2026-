@@ -162,7 +162,7 @@ const EBrainScene = (() => {
       hub.push(disc(`rgb(${mix(IDLE_HUB, LIT_HUB, t ** 2.2)})`));
       label.push(`rgb(${mix(IDLE_LABEL, LIT_LABEL, t ** 2)})`);
     }
-    return { dust, hub, label, accent: disc(`rgb(${ACCENT})`), soft: glow("215,222,235", 0.74),
+    return { dust, hub, label, accent: disc(`rgb(${ACCENT})`), soft: glow("222,228,238", 0.74),
       tinted: glow(ACCENT, 0.55), pip: disc("rgba(205,210,220,0.7)") };
   }
 
