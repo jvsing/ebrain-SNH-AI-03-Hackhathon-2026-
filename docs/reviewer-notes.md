@@ -1,0 +1,92 @@
+# E-BRAIN: notes for reviewers
+
+State on 4 Dec 2026 (IST). Address: **https://ebrain-uplb.onrender.com**
+
+E-BRAIN is a private memory shared between coding agents. It stores what you or your agent submit, with the exact
+quote behind it, decides what is accepted, and keeps history. It is a pilot.
+
+## Before you start
+
+- Sign in with a GitHub account that has a verified e-mail address.
+- The free server sleeps when idle. The first page can take about a minute (not measured).
+- **Reloading the page signs you out.** Use the links inside the app.
+- Do not enter real secrets or personal data. Whoever operates the server can read what is stored.
+- The pilot ends 26 Dec 2026, 08:00 IST. Its data is deleted on 9 Jan 2027, 08:00 IST.
+
+## What to try, in order
+
+### 1. Load the demonstration data
+
+On **E-BRAIN** (home), tick **Add synthetic records to my workspace** and press **Load demonstration data**.
+Every record of it is invented and labelled synthetic.
+
+### 2. Memory Mesh
+
+With only the demonstration data the picture is small: one cluster and a handful of memories. Nothing is added to
+make it look fuller. Sources get their own clusters (Claude Code, Codex, documents and notes), and a memory
+supported by more than one source moves to a **Shared** centre.
+
+| Do this | Expected |
+|---|---|
+| Wait, drag, scroll | Slow rotation; dragging turns it; scrolling zooms and reveals names, then memories |
+| Point at a cluster's large dot and click it | It lights up, the camera flies in and a panel opens |
+| Type `python version of Server A` and press Enter | Records light up; the panel shows **3.12, Accepted** with its quote, and 3.9 as Quarantined |
+| Click the 3.12 title, then **Evidence view** | Quotes and history; around the memory, the value it replaced and its evidence |
+| Press Esc, then **Focus**, then Esc | Everything unrelated fades, then returns |
+| Type `payments queue region` and press Enter | "No accepted memory answers this…" and "Sources disagree. E-BRAIN does not pick a winner." |
+| Click **Evidence** under an answer | The record opens and you stay signed in |
+
+**The search is keyword search.** It finds and shows stored records. It does not reason or write explanations.
+Use words that appear in the memory.
+
+### 3. The other pages
+
+- **Ask Memory**: the same keyword answers, each with a status.
+- **Conflicts**: the two queue regions. E-BRAIN does not pick a winner.
+- **History**: choose 1 June 2026 to see Server A on Python 3.10.
+- **Add Memory**, **Sources and sessions**, **Evidence**: add a note, then follow its record.
+- **Forget** (on a record or session): it shows the effect first. Afterwards the content no longer appears anywhere
+  in the app, and sending it again is refused.
+
+### 4. Connect your coding agent (optional)
+
+For questions that need reasoning, ask an agent connected to E-BRAIN. Open **Agent setup**:
+
+1. Download the command-line tool. You need Python 3.12; installing fetches its libraries from the Python package index.
+2. Run the install commands, then `login` once for each agent, then the line that registers Claude Code or Codex.
+3. Ask, for example: *"Using E-BRAIN, what Python version does Server A run in production, and what depends on it?"*
+
+The agent reads records through the same keyword search; its explanation is its own reasoning and can be wrong.
+A cloud agent receives whatever it reads from your memory.
+
+## Known limits
+
+| Area | Limit |
+|---|---|
+| Security | Unbanning a banned account makes sessions issued before the ban work again |
+| Retention | Deleting the sign-in account does not delete its stored data; it stays until the pilot deletion |
+| Memory rules | Values are compared as text (`PostgreSQL` and `PostgreSQL 17` differ). A change sent without a hint or date becomes a dispute. Reworded E-BRAIN content that an agent does not mark as an echo counts as new support. Dependencies exist only when an agent declares them |
+| Search | Keyword only: a question sharing no word with a memory finds nothing |
+| Mesh | A view holds at most 1,000 records (about 250 to 300 memories with their evidence). An open page shows what it loaded until it reruns (**Refresh**) |
+| Mesh speed | On the one test laptop, about 60 frames per second at 1,000 synthetic records, with occasional brief stutters (single frames up to about 0.3 s in some runs). Accepted for this release |
+| Coming soon | The 2D knowledge map and the features on the **Coming soon** page are not built |
+
+Full detail of the security, retention and memory limits: `docs/known-limitations.md`.
+
+## What was checked
+
+| Check | Result |
+|---|---|
+| Automated tests on a developer machine with PostgreSQL, real-browser tests included | 490 passed |
+| Deployed service, automated acceptance run with invented data (4 Dec, 17:12) | 84 of 84 passed; sign-in checks passed |
+| Real Claude Code and Codex, each reading a fact the other had saved (4 Dec, 17:14) | Both passed |
+| Signed-in Memory Mesh and search in a browser, by the project owner | Passed |
+| Isolation between two accounts, ban and deletion (4 Dec, earlier version) | Passed, with the two limits above |
+| Command-line download: same file saved in a browser test; clean install on Windows | Passed |
+
+## Not verified
+
+- Signing in with a tool installed from the download; installation on macOS or Linux.
+- Browsers other than Chromium-based ones, phones and touch screens, screen readers.
+- Startup time after the server sleeps, server memory use, and rolling a release back.
+- Codex's interactive panel (Codex was run from its command line).
