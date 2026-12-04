@@ -3,10 +3,11 @@
 import base64
 import json
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from urllib.parse import urlparse
 
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "host.docker.internal"}
+MIN_FINGERPRINT_KEY = 32  # characters; Render generates a 256-bit value
 
 
 class ConfigurationError(Exception):
@@ -33,6 +34,8 @@ class Settings:
     local: bool
     auth: AuthSettings | None
     database: DatabaseSettings | None
+    # Keys the Forget fingerprints (BR-020). Without it nothing is submitted or forgotten. Never shown.
+    fingerprint_key: bytes | None = field(default=None, repr=False)
 
 
 def _is_privileged_key(key: str) -> bool:
@@ -92,4 +95,11 @@ def load(env: Mapping[str, str]) -> Settings:
             raise ConfigurationError("DATABASE_URL must require TLS (sslmode=require)")
         database = DatabaseSettings(url, password)
 
-    return Settings(app_url=app_url, port=port, local=local, auth=auth, database=database)
+    secret = get("EBRAIN_FINGERPRINT_KEY")
+    if secret and len(secret) < MIN_FINGERPRINT_KEY:
+        raise ConfigurationError("EBRAIN_FINGERPRINT_KEY is too short")
+    fingerprint_key = secret.encode() if secret else None
+
+    return Settings(
+        app_url=app_url, port=port, local=local, auth=auth, database=database, fingerprint_key=fingerprint_key
+    )
