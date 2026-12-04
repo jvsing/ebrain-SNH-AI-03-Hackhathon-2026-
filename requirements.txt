@@ -4,6 +4,7 @@ cryptography==51.0.0
 fastapi==0.165.0
 httpx==0.29.0
 mcp==2.3.0  # command-line tool and stdio bridge
+opentelemetry-api==1.45.3  # used by fastapi and mcp; 1.46.0 made every API request fail (4 Dec)
 psycopg[binary]==3.3.9
 pydantic==2.14.4
 PyJWT[crypto]==2.15.1
