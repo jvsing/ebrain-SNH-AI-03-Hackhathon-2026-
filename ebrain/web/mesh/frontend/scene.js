@@ -1188,8 +1188,9 @@ const EBrainScene = (() => {
       write("E / BRAIN", 18, top, font, colour, 0.9);
       write("SPATIAL MEMORY SYSTEM", 18, top + 14, font, colour, 0.7);
       const tops = clusters.filter((c) => !c.parentId).length;
-      write(`${count(nodes.length)} RECORDS / ${tops} CLUSTERS · ${Math.round(camera.zoom * 100)}%`, 18,
-        height - 16, font, colour, 0.85);
+      const words = `${count(nodes.length)} ${nodes.length === 1 ? "RECORD" : "RECORDS"} / ${tops} `
+        + `${tops === 1 ? "CLUSTER" : "CLUSTERS"} · ${Math.round(camera.zoom * 100)}%`;
+      write(words, 18, height - 16, font, colour, 0.85);
       if (width > 620) {
         ctx.textAlign = "right";
         write("DRAG TO ROTATE · SCROLL TO ZOOM", width - 18, height - 16, font, colour, 0.6);

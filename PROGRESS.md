@@ -296,6 +296,14 @@ Differences from the specification, to be confirmed at G0: cluster radii (collec
 
   VA-1…VA-14 passed on the final renderer's prototype run. **VA-15 "no frame over 50 ms" is not met consistently** (owner accepted). 5,000 records is beyond what a real view can hold (1,000).
 
+### Checkpoint 4 Dec, 16:05 IST: stage 1 released (gate G1)
+
+- **PR #17 merged** (`af1ff55`), deployed to Render 15:59 IST. Before the merge: local **407 passed**, 0 skipped (PostgreSQL 17, browser tests included), static checks, GitHub `checks`, `image`, `secrets`, GitGuardian pass.
+- **Live, after deploy:** hosted preflight pass (baseline `0002`); `live_acceptance.py --agent claude-code` **84/84** (median 0.26 s, max 1.03 s). The owner's workspace was identical before and after by id (8 sessions, 9 memories, 33 graph nodes, 39 edges); only the revision moved, 100 → 155.
+- Rollback target for this release: the `eafb7fe` deploy, then revert `af1ff55` on `main` (§7.5 of the spec). Not rehearsed.
+- **Owner browser check of stage 1: pending.**
+- Stage 2 (T-07, T-08) built on `task/mesh-v2-find`: server side by Stream B (469 passed, 3 skipped on its branch), browser side after it. 13 mesh browser tests pass, 2 of them through the real API (search, quotes, history, context choice, Forget, hostile quote, answer link). Not merged.
+
 ## 11. Owner actions
 
 1. Approve the execution handoff: send the startup prompt in `docs/memory-mesh-v2.md` §11 to a new agent session.
