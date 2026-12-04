@@ -4,17 +4,22 @@ Commands only. This page asks nothing of the user's computer, so it shows no con
 claims no agent round trip: none is recorded in this build.
 """
 
+import logging
+
 import streamlit as st
 
 from ebrain.runtime import runtime
+from ebrain.web import cli_package
 from ebrain.web.ui.common import Context, block, header, notice
 
+log = logging.getLogger(__name__)
+
 INSTALL_WINDOWS = """py -3.12 -m venv "$env:LOCALAPPDATA\\ebrain-cli"
-& "$env:LOCALAPPDATA\\ebrain-cli\\Scripts\\python.exe" -m pip install .
+& "$env:LOCALAPPDATA\\ebrain-cli\\Scripts\\python.exe" -m pip install "$HOME\\Downloads\\{package}"
 & "$env:LOCALAPPDATA\\ebrain-cli\\Scripts\\ebrain.exe" setup --server {server}"""
 
 INSTALL_UNIX = """python3.12 -m venv ~/.local/share/ebrain-cli
-~/.local/share/ebrain-cli/bin/python -m pip install .
+~/.local/share/ebrain-cli/bin/python -m pip install ~/Downloads/{package}
 ~/.local/share/ebrain-cli/bin/ebrain setup --server {server}"""
 
 LOGIN = """ebrain login --server {server} --agent claude-code
@@ -29,6 +34,24 @@ startup_timeout_sec = 30
 tool_timeout_sec = 150"""
 
 
+def _download() -> None:
+    try:
+        package = cli_package.build()
+    except OSError as error:  # a file is missing from this build: offer nothing rather than a partial tool
+        log.error("the command-line package could not be assembled: %s", type(error).__name__)
+        notice("warning", "The download is not available on this server. Installing needs a copy of the repository.")
+        return
+    st.download_button(
+        "Download the command-line tool",
+        data=package,
+        file_name=cli_package.FILE_NAME,
+        mime="application/octet-stream",
+        on_click="ignore",  # no rerun: the file is saved and this session stays as it is
+        key="agents_download",
+    )
+    st.caption("Only the command-line tool and MCP bridge: no server, database or memory data.")
+
+
 def render(ctx: Context) -> None:
     server = runtime().settings.app_url
     header("Agent setup")
@@ -39,15 +62,21 @@ def render(ctx: Context) -> None:
         "verified for this build.",
     )
 
-    st.subheader("1. Install")
+    st.subheader("1. Download and install")
     st.markdown(
-        "You need Python 3.12 and a copy of the E-BRAIN repository. Run these in the repository folder. "
-        "The last line prints the exact commands for your installation."
+        "You need Python 3.12. Download the command-line package, then run the commands for your system. "
+        "The last line prints the exact commands that connect your agents."
     )
+    _download()
     st.caption("Windows (PowerShell)")
-    block(INSTALL_WINDOWS.format(server=server))
+    block(INSTALL_WINDOWS.format(server=server, package=cli_package.FILE_NAME))
     st.caption("macOS and Linux")
-    block(INSTALL_UNIX.format(server=server))
+    block(INSTALL_UNIX.format(server=server, package=cli_package.FILE_NAME))
+    st.markdown(
+        "The commands expect the file in your Downloads folder under that exact name: if your browser added "
+        "a number to it, rename it back. Installing fetches its libraries from the Python package index. "
+        "With a copy of the repository, `pip install .` in its folder installs the same tool."
+    )
 
     st.subheader("2. Sign in, once for each agent")
     st.markdown(
