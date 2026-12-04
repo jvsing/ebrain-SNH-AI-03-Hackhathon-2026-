@@ -46,6 +46,7 @@
   padding: 7px 15px;
   font: inherit;
 }
+.find-hint { padding: 5px 14px 0; font-size: 11px; color: #9b9ea3; text-shadow: 0 0 4px #07080b; pointer-events: none; }
 .find-results {
   box-sizing: border-box;
   margin-top: 6px;

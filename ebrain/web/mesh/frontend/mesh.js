@@ -27,7 +27,12 @@ const SEARCH_WAIT = 60000;
 const NO_MATCH_TEXT = "Nothing stored matched this question.";
 const UNKNOWN_TEXT = "No accepted memory answers this. These related records are not current truth.";
 const DISPUTED_TEXT = "Sources disagree. E-BRAIN does not pick a winner.";
-const FOOTER_TEXT = "E-BRAIN shows stored records and quotes. It does not write explanations. Keyword search.";
+// The search is said plainly to be what it is (owner, 4 Dec).
+const SEARCH_HINT = ["Keyword search: it finds and shows your records. It does not reason.",
+  "For questions that need reasoning, ask your coding agent."];
+const FOOTER_TEXT = "This is keyword search, to find and show your stored records and quotes on the map. "
+  + "It does not reason or write explanations. For a question that needs reasoning, ask your coding agent "
+  + "(Claude Code or Codex) connected to E-BRAIN: see Agent setup.";
 const SEARCH_FAILED_TEXT = "Search is unavailable. Try again.";
 const MEMORY_KEY = "__ebrainMeshMemory"; // kept across page switches: ids, positions and camera, never text
 const UNAVAILABLE_TEXT = "The Mesh view cannot start in this browser. No substitute picture is shown. "
@@ -138,7 +143,9 @@ function createMesh(host, data) {
   findInput.autocomplete = "off";
   const findResults = el("div", "find-results");
   findResults.hidden = true;
-  findBox.append(findInput, findResults);
+  const findHint = el("div", "find-hint");
+  SEARCH_HINT.forEach((line) => findHint.appendChild(el("div", null, line)));
+  findBox.append(findInput, findHint, findResults);
   const path = el("nav", "path-line");
   path.setAttribute("aria-label", "Where you are");
   const panel = el("aside", "panel");
@@ -939,7 +946,7 @@ function createMesh(host, data) {
   function startScene() {
     try {
       scene = EBrainScene.create(canvas, { width: Math.max(320, stage.clientWidth || 640), height,
-        previous: kept?.positions ?? null, captionTop: 66 });
+        previous: kept?.positions ?? null, captionTop: 100 });
       scene.on("click", clicked);
       scene.on("background", () => {
         closeResults();

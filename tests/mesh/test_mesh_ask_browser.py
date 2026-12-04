@@ -104,6 +104,7 @@ def test_a_search_answers_with_quotes_the_record_has_history_and_forget_leaves_n
 ) -> None:
     mesh = Mesh(browser, site, width=1400)
     page = mesh.page
+    assert "It does not reason." in page.locator(".find-hint").inner_text()
     ask(mesh, SWITCH)
     shown = panel(mesh)
     for text in (
@@ -111,7 +112,9 @@ def test_a_search_answers_with_quotes_the_record_has_history_and_forget_leaves_n
         SENTINEL,
         "Replaced: app · database: SQLite (Historical)",
         "confidence",
-        "E-BRAIN shows stored records and quotes. It does not write explanations. Keyword search.",
+        "This is keyword search",
+        "It does not reason or write explanations",
+        "ask your coding agent",
     ):
         assert text in shown, text
     assert mesh.data("search") == "answered" and page.locator("button.focus").is_visible()

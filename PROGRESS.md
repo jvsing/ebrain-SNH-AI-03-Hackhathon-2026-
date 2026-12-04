@@ -304,6 +304,8 @@ Differences from the specification, to be confirmed at G0: cluster radii (collec
 - **Owner browser check of stage 1: pending.**
 - Stage 2 (T-07, T-08) built on `task/mesh-v2-find`: server side by Stream B (469 passed, 3 skipped on its branch), browser side after it. 13 mesh browser tests pass, 2 of them through the real API (search, quotes, history, context choice, Forget, hostile quote, answer link). Not merged.
 
+- **Owner request, 4 Dec about 16:15:** say plainly that the Mesh search is keyword search for showing records, not reasoning, and send reasoning questions to a coding agent. Added to stage 2: a two-line notice under the search box and a longer footer under every answer (replaces the footer wording of spec §4.4).
+
 ## 11. Owner actions
 
 1. Approve the execution handoff: send the startup prompt in `docs/memory-mesh-v2.md` §11 to a new agent session.
