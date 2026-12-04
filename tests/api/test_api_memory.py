@@ -151,6 +151,7 @@ def test_an_accepted_memory_that_does_not_apply_yet_says_so(service):
     assert user.get("/v1/memories")["items"] == [] and user.get("/v1/context")["items"] == []
     shown = user.get(f"/v1/memories/{memory}")["memory"]
     assert shown["status"] == "ACCEPTED" and shown["explanation"].startswith("Not the value in effect")
+    assert shown["in_effect"] is False
 
 
 def test_submissions_are_idempotent_and_a_preview_stores_nothing(service):

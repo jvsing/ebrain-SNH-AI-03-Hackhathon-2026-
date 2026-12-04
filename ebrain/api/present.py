@@ -108,7 +108,7 @@ class Records:
         """A memory presented as of now, saying so when it is accepted but not what applies at this moment."""
         shown = summary(memory)
         if memory.status is ClaimStatus.ACCEPTED and memory.claim.id not in self.in_effect:
-            return shown.model_copy(update={"explanation": NOT_IN_EFFECT + shown.explanation})
+            return shown.model_copy(update={"in_effect": False, "explanation": NOT_IN_EFFECT + shown.explanation})
         return shown
 
     def support(self, record: SupportRecord) -> Support | None:

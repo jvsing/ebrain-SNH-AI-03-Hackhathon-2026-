@@ -4,6 +4,8 @@ start    -> new state and verifier (kept on the server) plus a binding secret in
 callback -> needs that cookie, consumes the flow once, exchanges the code
 handoff  -> the session reaches the Streamlit script through a second one-time cookie, never through a URL
 
+A record link opened while signed out is kept with the flow, on the server, and restored after sign-in.
+
 State is in memory: the service runs as exactly one process (D-64). A restart only forces a new sign-in.
 """
 
@@ -14,8 +16,10 @@ import secrets
 import threading
 import time
 from dataclasses import dataclass
+from uuid import UUID
 
 from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import QueryParams
 from starlette.requests import Request
 from starlette.responses import RedirectResponse, Response
 from starlette.routing import Route
@@ -29,6 +33,7 @@ HANDOFF_TTL = 60
 MAX_PENDING = 500
 START_PATH = "/ebrain-auth/start"
 CALLBACK_PATH = "/ebrain-auth/callback"
+TARGET_KINDS = ("snapshot", "memory")  # the record links the web can open
 
 
 @dataclass(frozen=True)
@@ -36,6 +41,7 @@ class _Flow:
     verifier: str
     binding: str
     at: float
+    target: str
 
 
 @dataclass(frozen=True)
@@ -46,6 +52,20 @@ class _Handoff:
 
 def _digest(value: str) -> str:
     return hashlib.sha256(value.encode()).hexdigest()
+
+
+def _record_link(params: QueryParams) -> str:
+    """The query to return to after sign-in, or nothing. Only exactly one known kind with a canonical record ID
+    is accepted, and the query is rebuilt from those two, so a caller cannot choose where sign-in ends."""
+    items = params.multi_items()
+    if len(items) != 1 or items[0][0] not in TARGET_KINDS:
+        return ""
+    kind, raw = items[0]
+    try:
+        record = str(UUID(raw))
+    except ValueError:
+        return ""
+    return f"?{kind}={record}" if record == raw else ""
 
 
 class BrowserSignIn:
@@ -86,7 +106,7 @@ class BrowserSignIn:
         verifier, challenge = pkce_pair()
         with self._lock:
             self._prune()
-            self._flows[state] = _Flow(verifier, _digest(binding), time.time())
+            self._flows[state] = _Flow(verifier, _digest(binding), time.time(), _record_link(request.query_params))
         url = self.auth.authorize_url(f"{self.app_url}{CALLBACK_PATH}?flow={state}", challenge)
         response = RedirectResponse(url, status_code=303)
         response.headers["Cache-Control"] = "no-store"
@@ -123,7 +143,7 @@ class BrowserSignIn:
                 handoff = secrets.token_urlsafe(32)
                 with self._lock:
                     self._handoffs[_digest(handoff)] = _Handoff(token, time.time())
-                response = self._finish()
+                response = self._finish(flow.target)
                 self._set(response, HANDOFF_COOKIE, handoff, HANDOFF_TTL)
         response.delete_cookie(FLOW_COOKIE + state, path="/", secure=True, httponly=True, samesite="lax")
         return response
