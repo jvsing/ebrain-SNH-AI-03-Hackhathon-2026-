@@ -389,3 +389,78 @@ def test_demo_data_is_loaded_only_after_agreeing(api, open_page):
     at.checkbox(key="demo_agree").check().run()
     at.button(key="demo_load").click().run()
     assert len(api.calls("POST", "/v1/demo/load")) == 1 and "synthetic" in all_text(at)
+
+
+def _script_home(api, *, memories=None, sessions=None, conflicts=None):
+    api.on("GET", "/v1/memories", memory_list(*(memories or [])))
+    api.on("GET", "/v1/sessions", {"items": sessions or []})
+    api.on("GET", "/v1/conflicts", conflicts or {"items": []})
+
+
+def test_home_first_run_puts_the_demo_before_everything_else(api, open_page):
+    _script_home(api)
+    at = open_page("home")
+    shown = all_text(at)
+    assert "See it working with synthetic data" in shown and "How it works" in shown
+    assert "Account and service status" in shown
+    assert "Recent memories" not in shown and "Recent sessions" not in shown
+    assert "Ask Memory: find what is stored" not in shown
+    assert at.button(key="demo_load").disabled
+
+
+def test_home_working_mode_is_a_compact_snapshot(api, open_page):
+    _script_home(api, memories=[memory()], sessions=[session_summary()])
+    at = open_page("home")
+    shown = all_text(at)
+    assert "At a glance" in shown and "Continue" in shown
+    assert "Open record, evidence and history →" in shown
+    assert "Open source →" in shown
+    assert "SYNTHETIC_REASON" not in shown  # engine metadata belongs on the record page
+    assert "Ask Memory: find what is stored" not in shown  # the sidebar owns navigation
+    assert "Conflicts or held claims listed" not in shown
+    assert at.text_input(key="home_ask").value == ""
+
+
+def test_home_ask_launcher_hands_the_question_to_the_ask_page(api, open_page):
+    _script_home(api, memories=[memory()], sessions=[session_summary()])
+    at = open_page("home")
+    at.text_input(key="home_ask").input("SYNTHETIC question")
+    at.button(key="home_ask_go").click().run()
+    assert at.text_input(key="ask_question").value == "SYNTHETIC question"
+    assert not api.calls("POST", "/v1/ask")
+
+
+def test_home_counts_are_honest_about_the_cap_and_failed_reads(api, open_page):
+    _script_home(api, memories=[memory() for _ in range(100)], sessions=[session_summary()])
+    at = open_page("home")
+    assert any(m.value == "100+" for m in at.metric)
+
+
+def test_home_failed_read_keeps_the_start_here_card(api, open_page):
+    _script_home(api, sessions=[session_summary()])
+    api.on("GET", "/v1/memories", problem(500, "INTERNAL_ERROR"))
+    at = open_page("home")
+    shown = all_text(at)
+    assert "Something went wrong" in shown
+    assert "See it working with synthetic data" in shown
+
+
+def test_home_conflicts_line_only_when_conflicts_are_listed(api, open_page):
+    side = {"memory": memory("DISPUTED"), "evidence": [evidence()]}
+    _script_home(api, memories=[memory()], sessions=[session_summary()], conflicts=conflicts(side))
+    at = open_page("home")
+    assert "Conflicts or held claims listed: 1" in all_text(at)
+
+
+def test_opening_home_writes_nothing(api, open_page):
+    _script_home(api, memories=[memory()], sessions=[session_summary()])
+    open_page("home")
+    assert not [r for r in api.requests if r.method != "GET"]
+
+
+def test_home_preview_keeps_stored_text_literal(api, open_page):
+    hostile = {**memory(value=HOSTILE), "subject": HOSTILE, "explanation": HOSTILE}
+    _script_home(api, memories=[hostile], sessions=[session_summary()])
+    at = open_page("home")
+    assert any(HOSTILE in text for text in literal_texts(at))
+    assert not any("<script>" in text or "javascript:" in text for text in rich_texts(at))

@@ -62,9 +62,13 @@ def block(text: str) -> None:
     st.code(text, language=None, wrap_lines=True)
 
 
-def header(title: str, read_only: bool = False) -> None:
+def header(title: str, read_only: bool = False, subtitle: str | None = None) -> None:
     st.title(title)
-    st.caption("Personal workspace · private to you" + (" · Read-only" if read_only else ""))
+    st.caption(
+        subtitle
+        if subtitle is not None
+        else "Personal workspace · private to you" + (" · Read-only" if read_only else "")
+    )
 
 
 READ_MESSAGES: dict[Kind, tuple[NoticeLevel, str]] = {
