@@ -44,6 +44,9 @@ class ClusterBasis(StrEnum):
     SUBJECT = "SUBJECT"
     RELATIONS = "RELATIONS"  # connected component of stored relations (stretch P1)
     UNCLASSIFIED = "UNCLASSIFIED"
+    SOURCE = "SOURCE"  # one contributing source of sessions
+    SHARED = "SHARED"  # supported by more than one source
+    COLLECTION = "COLLECTION"  # a project or a note inside a source cluster
 
 
 class GraphNode(GraphModel):
@@ -58,6 +61,10 @@ class GraphNode(GraphModel):
     memory_id: UUID | None = None
     session_id: UUID | None = None
     open_path: str | None = Field(default=None, description="Web path of the evidence or detail view.")
+    subject: str | None = None
+    project: str | None = None
+    sources: list[str] = Field(default_factory=list, description="Ids of the top clusters that contributed.")
+    synthetic: bool = Field(default=False, description="True when only demonstration records stand behind it.")
 
 
 class GraphEdge(GraphModel):
@@ -73,7 +80,9 @@ class GraphCluster(GraphModel):
     id: str
     label: str
     basis: ClusterBasis
-    size: int = Field(ge=1)
+    size: int = Field(ge=0, description="Nodes of this payload inside the cluster.")
+    parent_id: str | None = None
+    total: int | None = Field(default=None, description="Memories that belong here, including omitted ones.")
 
 
 class GraphPayload(GraphModel):
@@ -83,6 +92,7 @@ class GraphPayload(GraphModel):
     edges: list[GraphEdge]
     clusters: list[GraphCluster]
     truncated: bool = False
+    omitted_memories: int = Field(default=0, ge=0)
     synthetic: bool = Field(default=False, description="True only for the labelled demonstration dataset.")
 
     @model_validator(mode="after")
@@ -91,6 +101,10 @@ class GraphPayload(GraphModel):
         if len(nodes) != len(self.nodes):
             raise ValueError("duplicate node id")
         clusters = {c.id for c in self.clusters}
+        top = {c.id for c in self.clusters if c.parent_id is None}
+        for cluster in self.clusters:
+            if cluster.parent_id is not None and cluster.parent_id not in top:
+                raise ValueError(f"cluster {cluster.id} names a parent that is not a top cluster")
         for edge in self.edges:
             if edge.source not in nodes or edge.target not in nodes:
                 raise ValueError(f"edge {edge.id} points outside the payload")
@@ -101,4 +115,6 @@ class GraphPayload(GraphModel):
         for node in self.nodes:
             if node.cluster_id is not None and node.cluster_id not in clusters:
                 raise ValueError(f"node {node.id} names a missing cluster")
+            if not top.issuperset(node.sources):
+                raise ValueError(f"node {node.id} names a source that is not a top cluster")
         return self

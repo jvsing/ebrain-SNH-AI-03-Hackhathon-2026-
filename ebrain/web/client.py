@@ -4,10 +4,11 @@ Every call returns an Outcome. A response is shown only if it validates against 
 else is a named failure, never partial data. Nothing here retries: a write is sent at most once per call.
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
+from typing import Literal
 from uuid import UUID
 
 import httpx
@@ -19,6 +20,7 @@ from ebrain.contracts.submission import Submission
 from ebrain.contracts.vocabulary import ClaimStatus
 
 TIMEOUT = 20.0
+Params = dict[str, str | int | bool | list[str]]
 
 
 class Kind(StrEnum):
@@ -108,7 +110,7 @@ class ApiClient:
         path: str,
         model: type[M],
         *,
-        params: Mapping[str, str | int | bool] | None = None,
+        params: Mapping[str, str | int | bool | list[str]] | None = None,
         body: BaseModel | None = None,
         write: bool = False,
         also_ok: tuple[int, ...] = (),
@@ -214,10 +216,21 @@ class ApiClient:
         return self._call("POST", "/v1/forget/confirm", v.ForgetReceipt, body=request, write=True)
 
     # mesh and demonstration data
-    def graph(self, project: str | None = None, include_evidence: bool = False) -> Outcome[GraphPayload]:
-        params: dict[str, str | int | bool] = {"include_evidence": include_evidence}
+    def graph(
+        self,
+        project: str | None = None,
+        include_evidence: bool = False,
+        grouping: Literal["project", "source"] = "project",
+        limit: int | None = None,
+        pins: Sequence[UUID] = (),
+    ) -> Outcome[GraphPayload]:
+        params: Params = {"include_evidence": include_evidence, "grouping": grouping}
         if project:
             params["project"] = project
+        if limit is not None:
+            params["limit"] = limit
+        if pins:
+            params["pin"] = [str(pin) for pin in pins]  # sent as repeated parameters
         return self._call("GET", "/v1/graph", GraphPayload, params=params)
 
     def load_demo(self) -> Outcome[v.DemoLoadResult]:

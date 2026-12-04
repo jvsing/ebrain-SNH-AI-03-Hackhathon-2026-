@@ -173,6 +173,27 @@ def test_forgetting_a_premise_hides_its_relations_and_leaves_the_dependent_under
     assert not any(e["kind"] == "DEPENDS_ON" for e in graph["edges"])
 
 
+def test_a_pin_discloses_nothing_of_another_user_and_nothing_forgotten(service):
+    alice, bob = service.user(), service.user()
+    _, saved = private_notes(alice)
+    memory = saved["decisions"][0]["memory_id"]
+    kept = alice.say("SYNTHETIC: the queue is orders.", claim("queue", "name", "orders"))["decisions"][0]["memory_id"]
+
+    for grouping in ("source", "project"):  # S6
+        response = bob.call("GET", "/v1/graph", params={"grouping": grouping, "include_evidence": True, "pin": memory})
+        assert response.status_code == 200 and memory not in response.text and SENTINEL not in response.text
+        graph = response.json()
+        assert (graph["nodes"], graph["edges"], graph["clusters"], graph["revision"]) == ([], [], [], 0)
+        assert graph["omitted_memories"] == 0 and not graph["truncated"]
+
+    alice.forget("MEMORY", memory)  # S7
+    for grouping in ("source", "project"):
+        graph = alice.get("/v1/graph", grouping=grouping, include_evidence=True, pin=memory)
+        text = json.dumps(graph)
+        assert memory not in text and SENTINEL not in text and kept in text
+        assert not graph["truncated"] and graph["omitted_memories"] == 0
+
+
 def comparable(state):
     """Order is not part of a state's meaning."""
     return {
