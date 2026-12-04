@@ -75,14 +75,16 @@ def words(value: str) -> str:
 
 
 def is_current_truth(memory: MemorySummary) -> bool:
-    return memory.status is ClaimStatus.ACCEPTED and not memory.stale
+    return memory.status is ClaimStatus.ACCEPTED and not memory.stale and memory.in_effect
 
 
-def status_label(status: ClaimStatus, stale: bool = False, historical: bool = False) -> str:
-    """Glyph and words (NFR-011). Only an accepted, fresh, present-day memory is called current."""
+def status_label(status: ClaimStatus, stale: bool = False, historical: bool = False, in_effect: bool = True) -> str:
+    """Glyph and words (NFR-011). Only an accepted, fresh memory in effect today is called current."""
     if status is ClaimStatus.ACCEPTED:
         if stale:
             return "◌ Stale · Needs review (not current truth)"
+        if not in_effect:
+            return "◌ Accepted · not in effect now (not current truth)"
         return "● Accepted at the selected times" if historical else "● Accepted · current"
     label = STATUS_LABELS[status]
     return f"{label} · stale" if stale else label

@@ -176,6 +176,14 @@ def test_a_record_link_survives_the_notice_acknowledgment(api, auth):
     assert api.calls("GET", f"/v1/memories/{MEMORY_ID}")
 
 
+def test_a_memory_not_in_effect_is_never_labelled_current(api, auth):
+    api.on("GET", "/v1/me", me())
+    detail = {"memory": memory() | {"in_effect": False}, "versions": [], "evidence": [], "relations": []}
+    api.on("GET", f"/v1/memories/{MEMORY_ID}", detail)
+    shown = all_text(start(query={"memory": str(MEMORY_ID)}))
+    assert "Accepted · not in effect now" in shown and "Accepted · current" not in shown
+
+
 def test_a_new_sign_in_starts_with_nothing_from_before(api, auth):
     api.on("GET", "/v1/me", me())
     auth.handoffs.append("synthetic-new-token")

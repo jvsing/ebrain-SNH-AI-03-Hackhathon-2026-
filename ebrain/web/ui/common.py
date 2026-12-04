@@ -117,7 +117,7 @@ def load[T](call: Callable[[], Outcome[T]], key: str, label: str = "Loading…")
 
 def memory_card(ctx: Context, memory: v.MemorySummary, key: str, historical: bool = False, link: bool = True) -> None:
     with st.container(border=True):
-        label = logic.status_label(memory.status, memory.stale, historical)
+        label = logic.status_label(memory.status, memory.stale, historical, memory.in_effect)
         st.markdown(f"**{label}** · {logic.CONFIDENCE_LABELS[memory.confidence]}")
         plain(f"{memory.subject} · {memory.predicate}")
         block(memory.value)

@@ -2095,6 +2095,12 @@ components:
             format: date-time
           - type: 'null'
           title: Valid To
+        in_effect:
+          type: boolean
+          title: In Effect
+          description: 'False when a record shown as of now is not what applies now: it starts later, ended, or
+            a temporary override applies. Such a record is not current truth, whatever its status.'
+          default: true
       additionalProperties: false
       type: object
       required:

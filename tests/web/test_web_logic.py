@@ -26,6 +26,8 @@ def test_only_a_fresh_accepted_memory_is_called_current(status):
             assert label.endswith("· current") is expected
     assert logic.is_current_truth(v.MemorySummary(**memory(status.value))) is (status is ClaimStatus.ACCEPTED)
     assert not logic.is_current_truth(v.MemorySummary(**memory(stale=True)))
+    assert not logic.is_current_truth(v.MemorySummary(**memory(), in_effect=False))
+    assert not logic.status_label(status, in_effect=False).endswith("· current")
 
 
 def test_clocks_are_ist_and_a_missing_date_means_current():

@@ -141,6 +141,11 @@ class MemorySummary(View):
     explanation: str
     valid_from: datetime | None
     valid_to: datetime | None
+    in_effect: bool = Field(
+        default=True,
+        description="False when a record shown as of now is not what applies now: it starts later, ended, or a "
+        "temporary override applies. Such a record is not current truth, whatever its status.",
+    )
 
 
 class MemoryList(View):
