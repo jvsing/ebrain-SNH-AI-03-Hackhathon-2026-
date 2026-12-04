@@ -215,6 +215,7 @@ const EBrainScene = (() => {
     let focusAmount = 0;
     let lens = null; // {id, inset, chosen, satellites, links, hidden}
     let lensAmount = 0;
+    let notes = {}; // evidence record id -> stored excerpt, shown in the evidence view
     let highlightAmount = 0;
 
     let frame = 0;
@@ -388,6 +389,11 @@ const EBrainScene = (() => {
         hidden: groups.bottom.length - evidence.length };
       if (fresh) lensAmount = reduced ? 1 : 0;
       hovered = null;
+      invalidate();
+    }
+
+    function setNotes(next) {
+      notes = next ?? {};
       invalidate();
     }
 
@@ -1120,6 +1126,7 @@ const EBrainScene = (() => {
           ctx.globalAlpha = 0.8;
           image(art.soft, x, y, radius * 4);
         }
+        if (n !== centre.node && highlight?.accent && highlight.nodes.has(n.id)) ring(x, y, radius + 5, ACCENT, open, []);
         if (n === centre.node) {
           ctx.globalAlpha = 0.75 * open;
           image(art.tinted, x, y, radius * 4);
@@ -1149,6 +1156,9 @@ const EBrainScene = (() => {
         const title = clip(n.kind === "MEMORY" ? memoryTitle(n) : n.label, max);
         write(title, x, y, `${big ? 13.5 : 11}px ${SANS}`, art.label[SHADES], open);
         write(clip(caption(n), max + 8), x, y + 13, `10px ${SANS}`, art.label[3], open);
+        if (Object.prototype.hasOwnProperty.call(notes, n.id)) {
+          write(`"${clip(notes[n.id], max + 14)}"`, x, y + 26, `10px ${SANS}`, art.label[10], open);
+        }
       };
       for (const s of lens.satellites) {
         body(s.node, s.x, s.y, s.node.kind === "MEMORY" ? 6.5 : 5);
@@ -1429,7 +1439,7 @@ const EBrainScene = (() => {
     resize(options.width ?? canvas.clientWidth ?? 640, options.height ?? canvas.clientHeight ?? 640);
 
     return {
-      setGraph, setHighlight, setFocus, setLens, setInset, light, flyTo, zoomTo: (z) => zoomTo(z), reset, fit, setAutoRotate,
+      setGraph, setHighlight, setFocus, setLens, setInset, setNotes, light, flyTo, zoomTo: (z) => zoomTo(z), reset, fit, setAutoRotate,
       resize, worldPosition, screenPosition, alphaOf, snapshot, restore, where,
       zoomTargetValue: () => zoomTarget,
       autoRotateOn: () => autoRotate,
