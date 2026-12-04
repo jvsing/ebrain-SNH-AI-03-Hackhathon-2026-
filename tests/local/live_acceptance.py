@@ -371,6 +371,28 @@ def run_checks(api):
         check("agent context carries no source text", f"SYNTHETIC {run.tag}" not in str(context))
         state.update(snapshot=answer["snapshot_id"])
 
+    with section("context choices"):
+        question = {"question": f"{run.server} python version", "project": run.project}
+        vague = api.ok("POST", "/v1/ask", body=question)
+        offered = vague["needs_context"]
+        check("asks which scope", {"environment=production", "environment=staging"} <= set(offered), offered)
+        for environment, version in (("production", "3.12"), ("staging", "3.11")):
+            chosen = api.ok("POST", "/v1/ask", body=question | {"scope": {"environment": environment}})
+            accepted = [m["value"] for m in chosen["answers"] if m["status"] == "ACCEPTED"]
+            scopes = {m["scope"].get("environment") for m in chosen["answers"]}
+            check(
+                f"choosing {environment} answers from it only",
+                accepted == [version] and scopes == {environment},
+                chosen["answers"],
+            )
+            check(
+                f"choosing {environment} settles the question", chosen["needs_context"] == [], chosen["needs_context"]
+            )
+        nowhere = api.ok("POST", "/v1/ask", body=question | {"scope": {"environment": f"none-{run.tag}"}})
+        check(
+            "a scope with nothing stored is unknown", nowhere["unknown"] and not nowhere["answers"], nowhere["answers"]
+        )
+
     with section("memory mesh data"):
         graph = GraphPayload.model_validate(api.get("/v1/graph", project=run.project, include_evidence=True, limit=500))
         edges = {e.kind.value for e in graph.edges}
