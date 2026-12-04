@@ -310,6 +310,18 @@ def test_agent_setup_gives_the_real_commands_and_claims_no_connection(api, open_
     assert "--agent claude-code" in shown and "[mcp_servers.ebrain]" in shown
     assert "has not been recorded as verified" in shown
     assert "Connected" not in shown and not at.button and not api.requests
+    [download] = at.get("download_button")
+    assert download.proto.label == "Download the command-line tool"
+    assert "ebrain-0.1.0-py3-none-any.whl" in shown and "no server, database or memory data" in shown
+
+
+def test_agent_setup_offers_nothing_when_the_package_cannot_be_assembled(api, open_page, monkeypatch):
+    def missing():
+        raise FileNotFoundError("synthetic")
+
+    monkeypatch.setattr("ebrain.web.cli_package.build", missing)
+    at = open_page("agents")
+    assert not at.get("download_button") and "download is not available" in all_text(at)
 
 
 def graph(nodes=True):
