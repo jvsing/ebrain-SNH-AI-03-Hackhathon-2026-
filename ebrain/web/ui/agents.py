@@ -52,7 +52,7 @@ def _download() -> None:
 
 def render(ctx: Context) -> None:
     server = runtime().settings.app_url
-    header("Agent setup")
+    header("Agent setup", subtitle="One command connects Claude Code or Codex to your memory")
     st.markdown(
         "**Give Claude Code or Codex your E-BRAIN memory.** Paste one command, type **yes**, and sign in with "
         "GitHub in your browser."

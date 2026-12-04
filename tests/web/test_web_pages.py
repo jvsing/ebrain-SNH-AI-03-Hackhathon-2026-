@@ -485,6 +485,43 @@ def test_home_preview_keeps_stored_text_literal(api, open_page):
     assert not any("<script>" in text or "javascript:" in text for text in rich_texts(at))
 
 
+@pytest.mark.parametrize(
+    ("page", "subtitle"),
+    [
+        ("home", "Your personal memory workspace."),
+        ("ask", "Keyword search over your stored memory"),
+        ("add", "One source and the claims it supports"),
+        ("sources", "Original submissions and their evidence"),
+        ("conflicts", "Disagreements are kept, not resolved"),
+        ("history", "What was valid in the world"),
+        ("evidence", "Trace a claim to its sources"),
+        ("agents", "One command connects Claude Code or Codex"),
+        ("coming-soon", "Planned capabilities"),
+    ],
+)
+def test_pages_have_a_consistent_subtitle(api, open_page, page, subtitle):
+    assert subtitle in all_text(open_page(page))
+
+
+def test_sources_list_rows_are_compact_and_detail_retains_metadata(api, open_page):
+    api.on("GET", "/v1/sessions", {"items": [session_summary()]})
+    api.on("GET", f"/v1/sessions/{SESSION_ID}", session_detail())
+    at = open_page("sources")
+    shown = all_text(at)
+    assert "SYNTHETIC session" in shown and "1 evidence item" in shown
+    assert "Submitted via:" not in shown  # reserved for the detail view
+    button(at, "Open").click().run()
+    assert "Submitted via:" in all_text(at)
+
+
+def test_ask_keeps_optional_narrowing_disclosed_but_reachable(api, open_page):
+    at = open_page("ask")
+    assert "Narrow this search (optional)" in all_text(at)
+    at.text_input(key="ask_project").input("synthetic-project")
+    at.button(key="ask_submit").click().run()
+    assert "Enter a question." in all_text(at) and not api.requests
+
+
 def test_navigation_groups_cover_every_route_once():
     from ebrain.web.ui import shell
 

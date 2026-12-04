@@ -1,6 +1,6 @@
 # Website Frontend Renewal — progress and context
 
-State: **iteration 1 implemented on the branch, not merged, not deployed** (4 Dec 2026, IST).
+State: **iterations 1 and 2 implemented on the branch, not merged, not deployed** (4 Dec 2026, IST).
 Branch: **`website-frontend-renewal`** (renamed from `homepage-renewal-itr-1`; it contains the earlier Home
 iteration commits and this one). Local preview: **http://127.0.0.1:8000** (loopback only).
 
@@ -77,3 +77,26 @@ Stored text still reaches the page only through `plain()` / `block()`; only pack
    theme-preference mechanism.
 3. Only after the owner's approval: merge/deploy. `[skip render]` is on the implementation commit, so this branch
    never triggers a deploy by itself.
+
+## Iteration 2 — remaining pages, 3D Mesh untouched
+
+Owner instruction: proceed with the other pages but **do not touch the 3D Memory Mesh / Knowledge Map**, which was
+built with difficulty. No file under `ebrain/web/mesh/`, no `ebrain/web/ui/mesh_page.py`, no graph contract or
+Mesh API code was changed in this iteration or the previous one. The Home inverse Knowledge Map panel is unchanged.
+
+| Page | Change (visual only) |
+|---|---|
+| Ask Memory | Page subtitle; optional narrowing (project, scope, clocks) folded into one disclosed group so the question and answer lead; primary Ask action. |
+| Add Memory | Page subtitle; required fields marked with `*`; one primary Save action, secondary Preview, tertiary Reset. Form keys and validation logic untouched. |
+| Sources and sessions | Page subtitle; compact one-line list rows with correct singular/plural evidence count; full metadata remains on the detail view. Filter and Refresh share one row. |
+| Conflicts | Page subtitle; two sides shown side by side (stacked when more than two) for comparison; filter and Refresh share one row. Read-only behaviour unchanged. |
+| History, Evidence, Agent setup, Coming soon | Page subtitles added through the shared `header()` helper; structure, controls and text retained. |
+
+New tests: subtitles on nine pages; compact Sources rows with detail metadata preserved; disclosed but reachable Ask
+narrowing; navigation groups. Full suite after iteration 2: **458 passed, 75 skipped** (the same database-dependent
+skips, not claimed as passed). ruff, format and mypy still pass. No contract, engine, auth, DB, CLI, dependency,
+deployment or Mesh file changed.
+
+Still not done from the design contract: runtime theme preference, bundled fonts, navigation icons, sidebar width /
+gutter / breakpoint geometry, per-page responsive checks, before/after screenshots, and browser verification of the
+light theme. These remain documented limitations, not silent substitutions.

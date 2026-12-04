@@ -26,13 +26,13 @@ def _use_scope(entry: str) -> None:
 
 
 def render(ctx: Context) -> None:
-    header("Ask Memory")
+    header("Ask Memory", subtitle="Keyword search over your stored memory · it does not generate or guess.")
     question = st.text_input("Question", key="ask_question", max_chars=500)
-    project = st.text_input("Project label (optional)", key="ask_project", max_chars=200)
-    scope_text = st.text_area("Scope, one key=value per line (optional)", key="ask_scope", height=80)
-    with st.expander("Ask about another time (optional)"):
+    with st.expander("Narrow this search (optional)"):
+        project = st.text_input("Project label (optional)", key="ask_project", max_chars=200)
+        scope_text = st.text_area("Scope, one key=value per line (optional)", key="ask_scope", height=80)
         clock_inputs("ask")
-    if st.button("Ask", key="ask_submit"):
+    if st.button("Ask", key="ask_submit", type="primary"):
         st.session_state.pop("ask_result", None)
         if not question.strip():
             notice("error", "Enter a question.")
