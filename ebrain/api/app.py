@@ -14,6 +14,7 @@ from fastapi import Depends, FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import ValidationError
 from starlette.exceptions import HTTPException
 from starlette.responses import Response
 
@@ -108,6 +109,17 @@ def create_api(runtime: Runtime) -> FastAPI:
     @api.get("/v1/notice", operation_id="getNotice")
     def get_notice() -> views.NoticeView:
         return notice.current()
+
+    @api.get("/v1/client-config", operation_id="getClientConfig")
+    def get_client_config() -> views.ClientConfig:
+        """Public values only; the model itself refuses a privileged key."""
+        if runtime.auth is not None:
+            public = runtime.auth.settings
+            try:
+                return views.ClientConfig(supabase_url=public.supabase_url, publishable_key=public.publishable_key)
+            except ValidationError:
+                pass  # never answered, and never described: the error would carry the value
+        raise ApiError(503, "NOT_CONFIGURED", "Sign-in is not configured.")
 
     @api.get("/v1/me", operation_id="getMe")
     def get_me(caller: Caller) -> views.Me:

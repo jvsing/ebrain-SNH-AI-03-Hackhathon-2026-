@@ -274,10 +274,12 @@ def test_coming_soon_is_text_only_and_covers_every_deferred_feature(api, open_pa
     assert not re.search(months, shown)
 
 
-def test_agent_setup_claims_no_connection_and_offers_no_action(api, open_page):
+def test_agent_setup_gives_the_real_commands_and_claims_no_connection(api, open_page):
     at = open_page("agents")
     shown = all_text(at)
-    assert "Not available yet" in shown and "Connected" not in shown and not at.button and not api.requests
+    assert "--agent claude-code" in shown and "[mcp_servers.ebrain]" in shown
+    assert "has not been recorded as verified" in shown
+    assert "Connected" not in shown and not at.button and not api.requests
 
 
 def graph(nodes=True):

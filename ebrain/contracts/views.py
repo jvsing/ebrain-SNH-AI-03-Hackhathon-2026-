@@ -1,10 +1,13 @@
 """API response and request models of the deadline MVP. All data is scoped to the caller's own workspace."""
 
+import base64
+import json
 from datetime import datetime
 from typing import Annotated, Literal
+from urllib.parse import urlsplit
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 from .vocabulary import (
     AgentKind,
@@ -49,6 +52,44 @@ class Readiness(View):
 class NoticeView(View):
     version: str
     text: str
+
+
+def is_publishable_key(key: str) -> bool:
+    """True only for a key that is meant to be public: a publishable key or the legacy anon key."""
+    if key.startswith("sb_publishable_"):
+        return True
+    parts = key.split(".")
+    if len(parts) != 3:
+        return False
+    try:
+        payload = json.loads(base64.urlsafe_b64decode(parts[1] + "=" * (-len(parts[1]) % 4)))
+    except ValueError:
+        return False
+    return isinstance(payload, dict) and payload.get("role") == "anon"
+
+
+class ClientConfig(View):
+    """What the command-line tool needs to start its own sign-in (D-62). Public values only."""
+
+    supabase_url: str = Field(description="Address of the authentication project.")
+    publishable_key: str = Field(description="The publishable or legacy anon key. A privileged key is never returned.")
+
+    @field_validator("supabase_url")
+    @classmethod
+    def _plain_address(cls, value: str) -> str:
+        parts = urlsplit(value)
+        if parts.scheme not in ("https", "http") or not parts.hostname or "@" in parts.netloc:
+            raise ValueError("not a plain web address")
+        if parts.query or parts.fragment:
+            raise ValueError("not a plain web address")
+        return value
+
+    @field_validator("publishable_key")
+    @classmethod
+    def _public_key(cls, value: str) -> str:
+        if not is_publishable_key(value):
+            raise ValueError("not a publishable key")
+        return value
 
 
 class AcknowledgeNotice(View):

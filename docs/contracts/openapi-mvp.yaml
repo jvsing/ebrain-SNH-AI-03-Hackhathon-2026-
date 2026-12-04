@@ -63,6 +63,38 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Problem'
+  /api/v1/client-config:
+    get:
+      tags:
+      - system
+      summary: Get Client Config
+      description: Public values the command-line tool needs to start its own sign-in (D-62). Never a secret.
+      operationId: getClientConfig
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientConfig'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
   /api/v1/me:
     get:
       tags:
@@ -1342,6 +1374,23 @@ components:
       - HISTORICAL
       - RETRACTED
       title: ClaimStatus
+    ClientConfig:
+      properties:
+        supabase_url:
+          type: string
+          title: Supabase Url
+          description: Address of the authentication project.
+        publishable_key:
+          type: string
+          title: Publishable Key
+          description: The publishable or legacy anon key. A privileged key is never returned.
+      additionalProperties: false
+      type: object
+      required:
+      - supabase_url
+      - publishable_key
+      title: ClientConfig
+      description: What the command-line tool needs to start its own sign-in (D-62). Public values only.
     ClusterBasis:
       type: string
       enum:

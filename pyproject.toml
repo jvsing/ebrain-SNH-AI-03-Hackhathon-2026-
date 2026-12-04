@@ -1,7 +1,26 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "ebrain"
 version = "0.1.0"
 requires-python = ">=3.12"
+# What `pip install .` brings for the command-line tool and MCP bridge. The server installs requirements.txt;
+# a pin appearing in both must be the same (tests/cli/test_packaging.py).
+dependencies = [
+    "cryptography==51.0.0",
+    "httpx==0.29.0",
+    "mcp==2.3.0",
+    "pydantic==2.14.4",
+    "PyJWT[crypto]==2.15.1",
+]
+
+[project.scripts]
+ebrain = "ebrain.cli.main:main"
+
+[tool.setuptools.packages.find]
+include = ["ebrain*"]
 
 [tool.ruff]
 line-length = 120
