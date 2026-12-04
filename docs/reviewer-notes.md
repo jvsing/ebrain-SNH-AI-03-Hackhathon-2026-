@@ -71,7 +71,7 @@ A cloud agent receives whatever it reads from your memory.
 | Mesh speed | On the one test laptop, about 60 frames per second at 1,000 synthetic records, with occasional brief stutters (single frames up to about 0.3 s in some runs). Accepted for this release |
 | Coming soon | The 2D knowledge map and the features on the **Coming soon** page are not built |
 
-Full detail of the security, retention and memory limits: `docs/known-limitations.md`.
+The project owner has the full record of the security, retention and memory limits.
 
 ## What was checked
 
