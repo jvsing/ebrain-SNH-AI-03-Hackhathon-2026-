@@ -20,8 +20,8 @@ def setup():
     return fake, signin, lambda: TestClient(app, base_url=APP, follow_redirects=False)
 
 
-def begin(client):
-    response = client.get("/ebrain-auth/start")
+def begin(client, query=""):
+    response = client.get(f"/ebrain-auth/start{query}")
     authorize = parse_qs(urlparse(response.headers["location"]).query)
     callback = urlparse(authorize["redirect_to"][0])
     return response, authorize, f"{callback.path}?{callback.query}&code=synthetic-code"
@@ -89,6 +89,49 @@ def test_an_ineligible_account_gets_no_session(setup):
     _, _, callback = begin(client)
     assert client.get(callback).headers["location"] == f"{APP}/?signin=not-eligible"
     assert client.cookies.get(HANDOFF_COOKIE) is None
+
+
+RECORD = "00000000-0000-0000-0000-0000000000ab"
+
+
+@pytest.mark.parametrize("kind", ["memory", "snapshot"])
+def test_a_record_link_is_returned_to_after_sign_in_and_stays_on_the_server(setup, kind):
+    _, _, browser = setup
+    client = browser()
+    start, _, callback = begin(client, f"?{kind}={RECORD}")
+    assert RECORD not in start.headers["location"] + start.headers["set-cookie"]
+    assert client.get(callback).headers["location"] == f"{APP}/?{kind}={RECORD}"
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "?memory=https://evil.example",
+        "?memory=//evil.example",
+        "?next=//evil.example",
+        f"?next={RECORD}",
+        f"?memory={RECORD}&next=//evil.example",
+        f"?memory={RECORD}&snapshot={RECORD}",
+        f"?memory={RECORD}&memory={RECORD}",
+        f"?memory={RECORD.upper()}",
+        f"?memory=%7B{RECORD}%7D",
+        f"?memory=urn:uuid:{RECORD}",
+        f"?memory={RECORD}%0d%0aSet-Cookie:x",
+        "?memory=",
+    ],
+)
+def test_anything_but_one_canonical_record_link_is_dropped(setup, query):
+    _, _, browser = setup
+    client = browser()
+    _, _, callback = begin(client, query)
+    assert client.get(callback).headers["location"] == f"{APP}/"
+
+
+def test_a_return_address_cannot_be_added_at_the_callback(setup):
+    _, _, browser = setup
+    client = browser()
+    _, _, callback = begin(client)
+    assert client.get(f"{callback}&memory={RECORD}").headers["location"] == f"{APP}/"
 
 
 def test_unconfigured_sign_in_says_so():

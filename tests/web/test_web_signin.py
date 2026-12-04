@@ -152,8 +152,28 @@ def test_a_record_link_opens_the_evidence_page_for_a_live_session(api, auth):
 
 def test_a_signed_out_record_link_shows_how_to_return_and_asks_for_nothing(api, auth):
     at = start(signed_in=False, query={"memory": str(MEMORY_ID)})
-    assert f"?memory={MEMORY_ID}" in all_text(at)
+    shown = all_text(at)
+    assert f"?memory={MEMORY_ID}" in shown and f'href="/ebrain-auth/start?memory={MEMORY_ID}"' in shown
     assert [r.url.path for r in api.requests] == ["/api/ready"]
+
+
+def test_a_record_link_survives_the_notice_acknowledgment(api, auth):
+    api.on("GET", "/v1/me", me(acknowledged=False))
+    api.on("GET", "/v1/notice", {"version": "synthetic-1", "text": "SYNTHETIC notice text"})
+    detail = {"memory": memory(), "versions": [], "evidence": [], "relations": []}
+    api.on("GET", f"/v1/memories/{MEMORY_ID}", detail)
+
+    def acknowledge(request):
+        api.on("GET", "/v1/me", me())
+        return httpx.Response(200, json=me())
+
+    api.on("POST", "/v1/me/notice", acknowledge)
+    at = start(query={"memory": str(MEMORY_ID)})
+    assert not api.calls("GET", f"/v1/memories/{MEMORY_ID}")
+    at.checkbox[0].check().run()
+    at.button(key="notice_ack").click().run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert api.calls("GET", f"/v1/memories/{MEMORY_ID}")
 
 
 def test_a_new_sign_in_starts_with_nothing_from_before(api, auth):

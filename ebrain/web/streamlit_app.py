@@ -64,18 +64,20 @@ def signed_out() -> None:
     if outcome in MESSAGES:
         notice("error", MESSAGES[outcome])
     target = logic.target_from(st.query_params.to_dict())
+    start = START_PATH
     if target:
+        start = f"{START_PATH}?{target.kind}={target.id}"
         notice(
             "info",
-            "This link opens a stored record, and only for its owner. Signing in does not return here: copy the "
-            "line below first, sign in, then paste it on the **Evidence** page.",
+            "This link opens a stored record, and only for its owner. Signing in below returns to it. If it does "
+            "not, paste the line below on the **Evidence** page.",
         )
         st.code(f"?{target.kind}={target.id}", language=None)
     if rt.auth is None:
         notice("warning", "Sign-in is not configured on this deployment yet.")
     else:
         st.markdown(
-            f'<a id="signin" href="{html.escape(START_PATH)}" target="_self">Sign in with GitHub</a>',
+            f'<a id="signin" href="{html.escape(start)}" target="_self">Sign in with GitHub</a>',
             unsafe_allow_html=True,
         )
     with st.expander("System status"):
