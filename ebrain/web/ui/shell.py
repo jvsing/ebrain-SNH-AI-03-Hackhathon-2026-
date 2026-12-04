@@ -17,6 +17,7 @@ from ebrain.web.ui import (
     evidence,
     history,
     home,
+    loading,
     mesh_page,
     notice_page,
     sources,
@@ -66,4 +67,8 @@ def run(api: ApiClient, me: v.Me, landing: str = "home") -> None:
     if current.url_path == ctx.pages["home"].url_path and logic.has_target(st.query_params.to_dict()):
         params = st.query_params.to_dict()
         ctx.go("evidence", **{k: params[k] for k in logic.TARGET_KINDS if k in params})
-    current.run()
+    if current.url_path == "mesh":
+        current.run()  # the 3D Mesh is deliberately left visually untouched
+        return
+    with loading.bar("Loading your workspace", total=6):
+        current.run()

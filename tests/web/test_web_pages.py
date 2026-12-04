@@ -522,6 +522,45 @@ def test_ask_keeps_optional_narrowing_disclosed_but_reachable(api, open_page):
     assert "Enter a question." in all_text(at) and not api.requests
 
 
+def test_loading_bar_is_monochrome_and_accessible():
+    from ebrain.web.ui.loading import _markup
+
+    dark, light = _markup(70, "Working", True), _markup(70, "Working", False)
+    assert 'aria-valuenow="70"' in dark and "70%" in dark and 'role="progressbar"' in dark
+    assert "background:#FFFFFF" in dark and "color:#000000" in dark
+    assert "background:#000000" in light and "color:#FFFFFF" in light
+
+
+def test_progress_advances_on_real_steps_and_clears():
+    from ebrain.web.ui.loading import Progress
+
+    class Holder:
+        def __init__(self):
+            self.values = []
+            self.cleared = False
+
+        def html(self, value):
+            self.values.append(value)
+
+        def empty(self):
+            self.cleared = True
+
+    holder = Holder()
+    progress = Progress(holder, total=4, label="Working")
+    progress.step("One")
+    progress.step("Two")
+    assert 'aria-valuenow="50"' in holder.values[-1]
+    progress.finish()
+    assert holder.cleared
+
+
+def test_mesh_page_has_no_loading_bar(api, open_page, monkeypatch):
+    api.on("GET", "/v1/graph", graph())
+    mesh_returning(monkeypatch, None)
+    at = open_page("mesh")
+    assert not any("progressbar" in item.value for item in at.html)
+
+
 def test_navigation_groups_cover_every_route_once():
     from ebrain.web.ui import shell
 

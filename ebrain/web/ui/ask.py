@@ -7,6 +7,7 @@ from pydantic import ValidationError
 
 from ebrain.contracts import views as v
 from ebrain.web import logic
+from ebrain.web.ui import loading
 from ebrain.web.ui.common import Context, block, clock_inputs, failure, header, memory_card, notice, plain
 
 
@@ -49,6 +50,7 @@ def render(ctx: Context) -> None:
             except ValueError:
                 notice("error", "Check the scope: write each entry once, as key=value, one per line.")
             else:
+                loading.tick("Searching stored memory")
                 with st.spinner("Searching stored memory…"):
                     outcome = ctx.api.ask(request)
                 if outcome.ok and outcome.value is not None:

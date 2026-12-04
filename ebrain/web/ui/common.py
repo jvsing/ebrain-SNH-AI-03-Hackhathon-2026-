@@ -15,6 +15,7 @@ from streamlit.navigation.page import StreamlitPage
 from ebrain.contracts import views as v
 from ebrain.web import logic
 from ebrain.web.client import ApiClient, Kind, Outcome
+from ebrain.web.ui import loading
 
 ENDED = "Your session is no longer active. Sign in again."
 NOT_ELIGIBLE = "This account cannot use the pilot. It needs exactly one verified GitHub identity."
@@ -111,6 +112,7 @@ def failure[T](outcome: Outcome[T], key: str, retry: bool = True) -> None:
 
 def load[T](call: Callable[[], Outcome[T]], key: str, label: str = "Loading…") -> T | None:
     """One read with its loading, error and retry states. None means the failure is already on screen."""
+    loading.tick(label.rstrip("…"))
     with st.spinner(label):
         outcome = call()
     if outcome.ok:

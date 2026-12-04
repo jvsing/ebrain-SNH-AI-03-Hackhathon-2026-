@@ -11,7 +11,7 @@ import streamlit as st
 from ebrain.contracts import views as v
 from ebrain.web import logic
 from ebrain.web.client import ApiClient
-from ebrain.web.ui import forget
+from ebrain.web.ui import forget, loading
 from ebrain.web.ui.common import Context, decisions, failure, header, load, notice, open_session, plain
 
 COUNT_CAP = 100
@@ -198,6 +198,7 @@ def _demo(ctx: Context) -> None:
         )
         agreed = st.checkbox("I understand this data is synthetic", key="demo_agree")
         if st.button("Load demonstration data", disabled=not agreed, key="demo_load") and agreed:
+            loading.tick("Submitting the demonstration data")
             with st.spinner("Submitting the demonstration data…"):
                 outcome = ctx.api.load_demo()
                 if outcome.ok:

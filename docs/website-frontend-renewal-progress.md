@@ -100,3 +100,47 @@ deployment or Mesh file changed.
 Still not done from the design contract: runtime theme preference, bundled fonts, navigation icons, sidebar width /
 gutter / breakpoint geometry, per-page responsive checks, before/after screenshots, and browser verification of the
 light theme. These remain documented limitations, not silent substitutions.
+
+## Iteration 3 plan — monochrome loading bar (owner request)
+
+**Problem.** A click reruns the Streamlit script; while an API read or write is in flight the page looks frozen.
+The owner supplied a reference: a horizontal track that fills left to right with a percentage inside the fill.
+
+**Design decision.** Use a **determinate bar driven by real completed steps**, not a timed animation that implies
+fake progress. Each completed API operation advances one step. The bar is rendered as our own `st.html` markup
+(no framework internals) using the theme tokens: dark = `#101010` track / `#FFFFFF` fill / `#000000` text inside;
+light = `#F7F7F7` track / `#000000` fill / `#FFFFFF` text inside. It carries `role="progressbar"` and
+`aria-valuenow`, with a 160 ms width transition (design §7). `st.spinner` messages remain inside the operations.
+
+**Implementation steps.**
+1. `ebrain/web/ui/loading.py`: `bar()` context manager (creates an `st.empty()` holder, sets a
+   `ContextVar`, clears the holder on exit), `tick(message)` for any code inside that run, and a `Progress` object
+   with `step()` / `finish()` that re-renders the HTML bar.
+2. `ebrain/web/ui/common.py`: `load()` calls `loading.tick(label)` immediately before the API call, so every
+   read on every page advances the bar without editing each call site.
+3. `ebrain/web/streamlit_app.py`: one short bar around the live-session check.
+4. `ebrain/web/ui/shell.py`: one bar around the selected page's run. **The Memory Mesh page is excluded** —
+   no bar is created when `current.url_path == "mesh"`, so that section is visually untouched as instructed.
+5. Slow writes already carrying a spinner call `loading.tick(...)` at their real stages: Ask, Add Memory
+   (preview/save), Forget (preview/confirm), synthetic demo load, notice acknowledgment.
+6. Tests: bar markup and theme inversion, step advance, `load()` ticking, Mesh exclusion, and no backend requests
+   added by the bar itself.
+
+**Constraint.** The percentage counts *steps completed in this run*, not bytes or server progress. A single
+blocking call cannot report a true percentage; the bar therefore stops at the last real step and only reaches 100%
+when the run actually finishes. No simulated timing percentage is shown.
+
+### Iteration 3 implemented
+
+- `ebrain/web/ui/loading.py`: `bar()` context manager, `tick()` driven by a `ContextVar`, `Progress.step()` /
+  `finish()`, and theme-correct `st.html` markup. The bar clears on every exit, including `st.stop()` and
+  `st.switch_page()`. `aria-valuenow`, `role="progressbar"` and a 160 ms width transition are included.
+- `common.py::load()` ticks once per read, so all non-Mesh pages advance the bar without per-page edits.
+- `streamlit_app.py`: a two-step bar around the live-session check.
+- `shell.py`: a six-step bar around the selected page's run; **the Mesh page is excluded**, so the 3D section is
+  visually untouched as instructed.
+- Real-stage ticks added to Ask, Add Memory preview/save, Forget preview/confirm, synthetic demo load and notice
+  acknowledgment. The existing spinners and messages remain.
+- New tests: monochrome/inverse markup and accessibility, real step advance and clearing, and Mesh exclusion.
+- Full suite after this change: **461 passed, 75 skipped** (the same DB-dependent skips, not claimed as passed).
+  ruff, format and mypy pass. No backend, contract, dependency or Mesh file changed.

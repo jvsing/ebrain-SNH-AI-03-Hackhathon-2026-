@@ -9,6 +9,7 @@ from ebrain.contracts import views as v
 from ebrain.contracts.submission import MAX_CONTENT
 from ebrain.contracts.vocabulary import ChangeHint, Modality, Polarity, SourceKind, TemporalKind
 from ebrain.web import logic
+from ebrain.web.ui import loading
 from ebrain.web.ui.common import Context, decisions, failure, header, notice, plain
 
 MAX_FORM_CLAIMS = 5
@@ -195,6 +196,7 @@ def _preview(ctx: Context, draft: logic.Draft, nonce: str, current: str) -> None
     submission, _ = logic.build_submission(draft, nonce, f"web-preview-{secrets.token_hex(12)}", True)
     if submission is None:
         return
+    loading.tick("Previewing the submission")
     with st.spinner("Previewing…"):
         outcome = ctx.api.submit(submission)
     if not outcome.ok or outcome.value is None:
@@ -210,6 +212,7 @@ def _save(ctx: Context, draft: logic.Draft, nonce: str, current: str) -> None:
     if submission is None:
         return
     st.session_state.pop("add_receipt", None)
+    loading.tick("Saving the submission")
     with st.spinner("Saving…"):
         outcome = ctx.api.submit(submission)
         result = outcome.value if outcome.ok else None
