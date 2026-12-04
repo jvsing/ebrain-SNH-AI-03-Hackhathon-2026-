@@ -320,6 +320,24 @@ Option (e) for the item below, found 4 Dec: a download button on the signed-in A
 
 **Built, being released:** `ebrain/web/cli_package.py` assembles a 33 KB wheel of 20 listed source files in memory; the signed-in Agent setup page offers it and gives install commands for it. Checked locally: a test holds the list to exactly what the tool imports and refuses server code; the download saves the same bytes in a real browser without reloading; a **clean install** into a new virtual environment (libraries from the package index) runs `--version`, `setup`, `whoami` (not signed in, separate data folder) and starts the MCP bridge with its four tools; no API, database, engine or web module is present. Not verified: sign-in from an installation made this way, macOS or Linux, and use by a second person. Streamlit serves the file from an unlisted media address that does not itself ask for a sign-in.
 
+### Checkpoint 4 Dec, 17:15 IST: download released; final acceptance (T-10)
+
+- **PR #19 merged** (`ec39b3c`), deployed 17:11 IST. Before: local **490 passed**, 0 skipped on `01d20cc` (an earlier run had one browser test fail on a timing race in the test; fixed, three repeat runs passed); GitHub checks pass.
+- Live after deploy: preflight pass; `live_acceptance.py` **84/84** (median 0.34 s, 95th 0.85 s, max 1.65 s); `live_signin_checks.py` 0 failed; workspace identical by id.
+- **Real agents, read-only, on the T4 synthetic records:** this Claude Code session (editor panel, installed bridge) read the fact Codex had saved (`on call rotation: nightjar`, Accepted); a new `codex exec` session (read-only sandbox) read the fact Claude Code had saved (`deployment strategy: blue-green`, Accepted). **Pass.**
+- Data of the live runs: absent from graph, Ask, memories and sessions after their Forget.
+- Reviewer notes: `docs/reviewer-notes.md`.
+- Rollback target for this release: the `c832eba` deploy, then revert `ec39b3c` on `main`. Not rehearsed.
+- Open: the owner downloads the package from the live Agent setup page (pending); final smoke 5 Dec 05:00–06:00; startup time after sleep (to be read at the smoke if it occurs); Render memory figure (not read). **No deploys after 5 Dec 06:00.**
+- Optional tasks T-11 (agent instruction text), T-12 (real memories: needs the owner's separate approval) and T-13 (larger synthetic set): not started.
+
+### Checkpoint 4 Dec, 18:00 IST: one-command connect (SCR-026), owner approved the plan about 17:42
+
+- Owner: onboarding must be frictionless; the Agent setup page drove users away. Approved: one pasted command, a minimal page, two public addresses plus the package without sign-in, third-party downloads at install, **feature freeze for this item 21:00** (deploy cutoff 06:00 and deadline unchanged).
+- Built on `task/one-command-connect`: `ebrain connect` (`ebrain/cli/connect.py`), public `/connect.ps1`, `/connect.sh`, `/download/<wheel>` (`ebrain/web/installer.py`), new Agent setup page.
+- Checked before release: command line, web and server tests 182 passed; real `claude` and `codex` register, replace and list in throwaway settings (real settings unchanged); the real script on a Linux container **without Python** (17 s) and on Windows **without Python or uv** in a throwaway user folder (60 s, user PATH unchanged), both with a stand-in agent, up to the sign-in request against a static test server.
+- Not verified: the browser sign-in after a one-command install; macOS; a second person.
+
 ### OPEN — owner wants this solved today, 4 Dec: reviewers cannot set up a coding agent
 
 The new Mesh notice sends reasoning questions to "your coding agent", but installing the E-BRAIN CLI needs a copy of the **private** repository (§8 item 6). A reviewer without access reads the notice and cannot act on it. Options to decide with the owner (none tried; each publishes code or changes access, so it needs the owner's choice): (a) add reviewers as repository collaborators; (b) publish a CLI-only package as a public download (needs packaging that leaves out server code, and a check that nothing secret is in it); (c) a small public repository holding only the CLI; (d) make this repository public (needs a history review first). **To do after the stage 2 release; if not solved, the reviewer notes must say it plainly.**

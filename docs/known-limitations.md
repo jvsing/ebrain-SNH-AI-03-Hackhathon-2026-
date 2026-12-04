@@ -57,6 +57,18 @@ M1 to M3 were reproduced on 4 Dec by running the engine on synthetic data in mem
 
 Retrieval is by keyword: a question that shares no word with a memory finds nothing.
 
+## Memory Mesh V2 (deployed 4 Dec)
+
+| ID | Limit |
+|---|---|
+| V1 | Search in the Mesh is keyword search; it shows stored records and quotes and does not reason |
+| V2 | A view holds at most 1,000 records (about 250 to 300 memories with their evidence); an open page shows what it loaded until it reruns |
+| V3 | Occasional brief stutters: on one laptop with integrated graphics the typical frame rate was about 60 fps at 1,000 synthetic records, but single frames of up to about 0.3 s appeared in some runs. A browser trace put them in frame presentation; the cause was not isolated. **Accepted by the owner for this release** |
+| V4 | Not tested: other browser engines, phones and touch, screen readers |
+| V5 | The installer scripts and the command-line package are public addresses that need no sign-in; they hold client code only |
+| V6 | Connecting an agent runs a script from this site on the user's computer, which fetches `uv`, Python and libraries from third parties |
+| V7 | Connecting still needs a terminal paste. A button without a terminal needs a hosted agent server with its own sign-in, which is not built |
+
 ## Owner observation
 
 Neither GitHub account used in testing received a confirmation e-mail from Supabase at sign-in (4 Dec,
