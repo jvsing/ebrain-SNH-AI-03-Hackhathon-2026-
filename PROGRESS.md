@@ -233,10 +233,31 @@ Parts 1–5 carried `[skip render]`. GitHub reported a false conflict on #4 (two
 
 ## 10. Exact next task
 
-**T6. Do not start without the owner's approval.** Freeze; full live acceptance run on the deployed version; rollback rehearsal, startup time after sleep, Mesh speed and server memory (B6–B8); reviewer notes including `docs/known-limitations.md`; final smoke on 5 Dec 05:00–07:30.
+**Memory Mesh V2: waiting for the owner's execution handoff approval** (§10a). After approval, follow `docs/memory-mesh-v2.md` from T-00; its T-10 replaces T6 below, and its gates replace the 20:00 freeze for the Mesh (D-68: 22:00).
+
+Earlier plan, kept for reference: **T6. Do not start without the owner's approval.** Freeze; full live acceptance run on the deployed version; rollback rehearsal, startup time after sleep, Mesh speed and server memory (B6–B8); reviewer notes including `docs/known-limitations.md`; final smoke on 5 Dec 05:00–07:30.
+
+## 10a. Memory Mesh V2 planning (4 Dec, about 13:30 IST)
+
+- The owner asked for Mesh V2 before T6. **Proposal written, waiting for approval:** `docs/memory-mesh-v2-proposal.md` (decisions D1–D5 in its §13). No product code changed. Not committed.
+- Privacy and local-first research (research only): `docs/research/local-first-memory-architecture.md`. Not committed.
+- Measured on the owner's laptop (integrated GPU, headless, synthetic): current Mesh 60 / 45 / 8 fps at 100 / 1,000 / 5,000 nodes.
+- The B9 checkpoint PR (#16) is merged (`107d05e`); the entries above that call it open are out of date.
+- The untracked reference video in the repository root must not be committed.
+
+### Checkpoint 4 Dec, 14:15 IST: specification ready
+
+- The owner approved the proposal with changes: D-68…D-74 in `docs/scr/SCR-025-memory-mesh-v2.md`. **Mesh-only freeze: 22:00.** Release deadline and 06:00 deploy cutoff unchanged.
+- `docs/memory-mesh-v2.md` is **EXECUTION READY**: one independent cold-start review, 11 findings, all fixed; the layout hash and screen geometry re-checked by script; no second review. **No product code changed; nothing committed or deployed.** Live is still `eafb7fe`.
+- Order: visual prototype (owner gate G0) → source clusters and four levels, Focus (G1) → Ask-powered Find and evidence detail (G2) → acceptance and reviewer notes. Both stages need a start by about 15:15; no build start after 16:45.
+- Real project memories prepared, **not saved**: `docs/memory-mesh-v2-real-memories.md` (41 rows, 14 also via Codex; checked on the engine in memory only).
+- Memory limits M1–M4 recorded in `docs/known-limitations.md`; privacy decisions in the research note §0.
+- Uncommitted documents are committed by the build's first task. The reference video stays uncommitted.
 
 ## 11. Owner actions
 
-1. Approve merging the B9 checkpoint PR (documentation; merge with `[skip render]`).
-2. Approve T6.
+1. Approve the execution handoff: send the startup prompt in `docs/memory-mesh-v2.md` §11 to a new agent session.
+2. Gate G0: approve or reject the visual prototype.
+3. Optional: approve the real-memory list.
+4. Browser check after each release (10 minutes).
 3. Reset the Supabase database password if not already done (E-BRAIN does not use it).

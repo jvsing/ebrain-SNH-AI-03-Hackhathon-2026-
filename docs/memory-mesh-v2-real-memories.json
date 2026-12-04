@@ -1,0 +1,744 @@
+[
+ {
+  "agent": "CLAUDE_CODE",
+  "expected_actions": [
+   "ACCEPT",
+   "ACCEPT",
+   "ACCEPT",
+   "ACCEPT",
+   "ACCEPT",
+   "ACCEPT",
+   "ACCEPT",
+   "ACCEPT",
+   "ACCEPT",
+   "ACCEPT",
+   "ACCEPT",
+   "ACCEPT",
+   "ACCEPT",
+   "ACCEPT",
+   "ACCEPT"
+  ],
+  "submit": {
+   "session": {
+    "external_session_id": "mesh-v2-real-claude-1",
+    "project": "ebrain",
+    "title": "Deadline MVP decisions"
+   },
+   "evidence": [
+    {
+     "ref": "e",
+     "source_kind": "DOCUMENT",
+     "source_label": "docs/scr/SCR-024-deadline-mvp.md",
+     "content": "GitHub-only sign-in for this delivery.\nAn account is admitted only with exactly one verified GitHub identity\nOne private Personal workspace per user.\nAgent-driven extraction\nNo server-side or platform-funded inference, BYOK or background jobs.\nThe CLI authenticates with its own Supabase session through PKCE in the user's browser\nAgent integration is a local stdio MCP bridge for Claude Code and Codex.\nRemote MCP and web connectors are deferred.\nHosting is a single Render free service serving the Streamlit frontend and the API from one domain\nwith Supabase free for database and auth.\nThe SCR-023 trigger design (D-57) is not built for this delivery\nHigh = two or more independent roots including a trusted source\nMedium = one trusted root, or two untrusted\nLow = one untrusted root\nEchoes never add (BR-013).",
+     "origin_ref": "docs/scr/SCR-024-deadline-mvp.md"
+    }
+   ],
+   "candidates": [
+    {
+     "subject": "sign-in",
+     "predicate": "provider",
+     "value": "GitHub only",
+     "evidence_ref": "e",
+     "excerpt": "GitHub-only sign-in for this delivery.",
+     "modality": "DECISION"
+    },
+    {
+     "subject": "sign-in",
+     "predicate": "admission rule",
+     "value": "exactly one verified GitHub identity",
+     "evidence_ref": "e",
+     "excerpt": "An account is admitted only with exactly one verified GitHub identity",
+     "modality": "DECISION"
+    },
+    {
+     "subject": "workspace",
+     "predicate": "model",
+     "value": "one private Personal workspace per user",
+     "evidence_ref": "e",
+     "excerpt": "One private Personal workspace per user.",
+     "modality": "DECISION"
+    },
+    {
+     "subject": "extraction",
+     "predicate": "performed by",
+     "value": "the connected agent",
+     "evidence_ref": "e",
+     "excerpt": "Agent-driven extraction",
+     "modality": "DECISION"
+    },
+    {
+     "subject": "inference",
+     "predicate": "server side",
+     "value": "none",
+     "evidence_ref": "e",
+     "excerpt": "No server-side or platform-funded inference, BYOK or background jobs.",
+     "modality": "DECISION"
+    },
+    {
+     "subject": "CLI sign-in",
+     "predicate": "method",
+     "value": "own Supabase session through PKCE",
+     "evidence_ref": "e",
+     "excerpt": "The CLI authenticates with its own Supabase session through PKCE in the user's browser",
+     "modality": "DECISION"
+    },
+    {
+     "subject": "agent integration",
+     "predicate": "transport",
+     "value": "local stdio MCP bridge",
+     "evidence_ref": "e",
+     "excerpt": "Agent integration is a local stdio MCP bridge for Claude Code and Codex.",
+     "modality": "DECISION"
+    },
+    {
+     "subject": "remote MCP",
+     "predicate": "status",
+     "value": "deferred",
+     "evidence_ref": "e",
+     "excerpt": "Remote MCP and web connectors are deferred.",
+     "modality": "DECISION"
+    },
+    {
+     "subject": "hosting",
+     "predicate": "web and API",
+     "value": "a single Render free service",
+     "evidence_ref": "e",
+     "excerpt": "Hosting is a single Render free service serving the Streamlit frontend and the API from one domain",
+     "modality": "DECISION"
+    },
+    {
+     "subject": "hosting",
+     "predicate": "database and auth",
+     "value": "Supabase free",
+     "evidence_ref": "e",
+     "excerpt": "with Supabase free for database and auth.",
+     "modality": "DECISION"
+    },
+    {
+     "subject": "SCR-023 triggers",
+     "predicate": "status",
+     "value": "not built for this delivery",
+     "evidence_ref": "e",
+     "excerpt": "The SCR-023 trigger design (D-57) is not built for this delivery",
+     "modality": "DECISION"
+    },
+    {
+     "subject": "confidence High",
+     "predicate": "rule",
+     "value": "two or more independent roots including a trusted source",
+     "evidence_ref": "e",
+     "excerpt": "High = two or more independent roots including a trusted source"
+    },
+    {
+     "subject": "confidence Medium",
+     "predicate": "rule",
+     "value": "one trusted root, or two untrusted",
+     "evidence_ref": "e",
+     "excerpt": "Medium = one trusted root, or two untrusted"
+    },
+    {
+     "subject": "confidence Low",
+     "predicate": "rule",
+     "value": "one untrusted root",
+     "evidence_ref": "e",
+     "excerpt": "Low = one untrusted root"
+    },
+    {
+     "subject": "echo",
+     "predicate": "effect on confidence",
+     "value": "never adds",
+     "evidence_ref": "e",
+     "excerpt": "Echoes never add (BR-013)."
+    }
+   ]
+  }
+ },
+ {
+  "agent": "CLAUDE_CODE",
+  "expected_actions": [
+   "ACCEPT",
+   "ACCEPT",
+   "ACCEPT",
+   "ACCEPT",
+   "ACCEPT"
+  ],
+  "submit": {
+   "session": {
+    "external_session_id": "mesh-v2-real-claude-2",
+    "project": "ebrain",
+    "title": "Render blueprint"
+   },
+   "evidence": [
+    {
+     "ref": "e",
+     "source_kind": "DOCUMENT",
+     "source_label": "render.yaml",
+     "content": "plan: free\nregion: singapore\nbranch: main\nhealthCheckPath: /api/health\nautoDeployTrigger: checksPass",
+     "origin_ref": "render.yaml"
+    }
+   ],
+   "candidates": [
+    {
+     "subject": "Render service",
+     "predicate": "plan",
+     "value": "free",
+     "evidence_ref": "e",
+     "excerpt": "plan: free"
+    },
+    {
+     "subject": "Render service",
+     "predicate": "region",
+     "value": "singapore",
+     "evidence_ref": "e",
+     "excerpt": "region: singapore"
+    },
+    {
+     "subject": "Render service",
+     "predicate": "deployed branch",
+     "value": "main",
+     "evidence_ref": "e",
+     "excerpt": "branch: main"
+    },
+    {
+     "subject": "Render service",
+     "predicate": "health check path",
+     "value": "/api/health",
+     "evidence_ref": "e",
+     "excerpt": "healthCheckPath: /api/health"
+    },
+    {
+     "subject": "Render service",
+     "predicate": "auto deploy trigger",
+     "value": "after GitHub checks pass",
+     "evidence_ref": "e",
+     "excerpt": "autoDeployTrigger: checksPass"
+    }
+   ]
+  }
+ },
+ {
+  "agent": "CLAUDE_CODE",
+  "expected_actions": [
+   "ACCEPT",
+   "ACCEPT",
+   "ACCEPT"
+  ],
+  "submit": {
+   "session": {
+    "external_session_id": "mesh-v2-real-claude-3",
+    "project": "ebrain",
+    "title": "Container definition"
+   },
+   "evidence": [
+    {
+     "ref": "e",
+     "source_kind": "DOCUMENT",
+     "source_label": "Dockerfile",
+     "content": "FROM python:3.12-slim\n# One process serves web, sign-in routes and API (SCR-024 D-64).\n# --no-access-log: sign-in callback addresses carry one-time codes.",
+     "origin_ref": "Dockerfile"
+    }
+   ],
+   "candidates": [
+    {
+     "subject": "container",
+     "predicate": "base image",
+     "value": "python:3.12-slim",
+     "evidence_ref": "e",
+     "excerpt": "FROM python:3.12-slim"
+    },
+    {
+     "subject": "container",
+     "predicate": "processes",
+     "value": "one process for web, sign-in and API",
+     "evidence_ref": "e",
+     "excerpt": "# One process serves web, sign-in routes and API (SCR-024 D-64)."
+    },
+    {
+     "subject": "container",
+     "predicate": "access log",
+     "value": "disabled",
+     "evidence_ref": "e",
+     "excerpt": "# --no-access-log: sign-in callback addresses carry one-time codes."
+    }
+   ]
+  }
+ },
+ {
+  "agent": "CLAUDE_CODE",
+  "expected_actions": [
+   "ACCEPT",
+   "ACCEPT",
+   "ACCEPT",
+   "ACCEPT"
+  ],
+  "submit": {
+   "session": {
+    "external_session_id": "mesh-v2-real-claude-4",
+    "project": "ebrain",
+    "title": "Deployment notes"
+   },
+   "evidence": [
+    {
+     "ref": "e",
+     "source_kind": "DOCUMENT",
+     "source_label": "deploy/README.md",
+     "content": "The free service sleeps after 15 idle minutes\nMigrations are expand-only.\nLocal secrets are kept **outside the repository and outside OneDrive**\nRender → the service → Events → an earlier successful deploy → Rollback.",
+     "origin_ref": "deploy/README.md"
+    }
+   ],
+   "candidates": [
+    {
+     "subject": "free service",
+     "predicate": "idle behaviour",
+     "value": "sleeps after 15 idle minutes",
+     "evidence_ref": "e",
+     "excerpt": "The free service sleeps after 15 idle minutes"
+    },
+    {
+     "subject": "database migrations",
+     "predicate": "policy",
+     "value": "expand-only",
+     "evidence_ref": "e",
+     "excerpt": "Migrations are expand-only."
+    },
+    {
+     "subject": "local secrets",
+     "predicate": "location",
+     "value": "outside the repository and OneDrive",
+     "evidence_ref": "e",
+     "excerpt": "Local secrets are kept **outside the repository and outside OneDrive**"
+    },
+    {
+     "subject": "rollback",
+     "predicate": "method",
+     "value": "Render rollback to an earlier deploy",
+     "evidence_ref": "e",
+     "excerpt": "Render → the service → Events → an earlier successful deploy → Rollback."
+    }
+   ]
+  }
+ },
+ {
+  "agent": "CLAUDE_CODE",
+  "expected_actions": [
+   "ACCEPT",
+   "ACCEPT",
+   "ACCEPT"
+  ],
+  "submit": {
+   "session": {
+    "external_session_id": "mesh-v2-real-claude-5",
+    "project": "ebrain",
+    "title": "Pilot notice"
+   },
+   "evidence": [
+    {
+     "ref": "e",
+     "source_kind": "DOCUMENT",
+     "source_label": "ebrain/api/notice.py",
+     "content": "This pilot ends 26 Dec 2026, 08:00 IST.\nIts data is deleted on 9 Jan 2027, 08:00 IST.\nForget cannot be undone.",
+     "origin_ref": "ebrain/api/notice.py"
+    }
+   ],
+   "candidates": [
+    {
+     "subject": "pilot",
+     "predicate": "end",
+     "value": "26 Dec 2026, 08:00 IST",
+     "evidence_ref": "e",
+     "excerpt": "This pilot ends 26 Dec 2026, 08:00 IST."
+    },
+    {
+     "subject": "pilot data",
+     "predicate": "deletion",
+     "value": "9 Jan 2027, 08:00 IST",
+     "evidence_ref": "e",
+     "excerpt": "Its data is deleted on 9 Jan 2027, 08:00 IST."
+    },
+    {
+     "subject": "Forget",
+     "predicate": "reversibility",
+     "value": "cannot be undone",
+     "evidence_ref": "e",
+     "excerpt": "Forget cannot be undone."
+    }
+   ]
+  }
+ },
+ {
+  "agent": "CLAUDE_CODE",
+  "expected_actions": [
+   "ACCEPT",
+   "ACCEPT",
+   "ACCEPT",
+   "ACCEPT"
+  ],
+  "submit": {
+   "session": {
+    "external_session_id": "mesh-v2-real-claude-6",
+    "project": "ebrain",
+    "title": "Known limitations"
+   },
+   "evidence": [
+    {
+     "ref": "e",
+     "source_kind": "DOCUMENT",
+     "source_label": "docs/known-limitations.md",
+     "content": "Unbanning an account restores its earlier sessions\nDeleting an account does not delete its E-BRAIN data\nRetrieval is by keyword: a question that shares no word with a memory finds nothing.\nThe engine compares values as text.",
+     "origin_ref": "docs/known-limitations.md"
+    }
+   ],
+   "candidates": [
+    {
+     "subject": "account unban",
+     "predicate": "effect on old sessions",
+     "value": "sessions issued before the ban work again",
+     "evidence_ref": "e",
+     "excerpt": "Unbanning an account restores its earlier sessions"
+    },
+    {
+     "subject": "account deletion",
+     "predicate": "effect on E-BRAIN data",
+     "value": "data stays stored",
+     "evidence_ref": "e",
+     "excerpt": "Deleting an account does not delete its E-BRAIN data"
+    },
+    {
+     "subject": "retrieval",
+     "predicate": "method",
+     "value": "keyword",
+     "evidence_ref": "e",
+     "excerpt": "Retrieval is by keyword: a question that shares no word with a memory finds nothing."
+    },
+    {
+     "subject": "memory engine",
+     "predicate": "value comparison",
+     "value": "as text",
+     "evidence_ref": "e",
+     "excerpt": "The engine compares values as text."
+    }
+   ]
+  }
+ },
+ {
+  "agent": "CLAUDE_CODE",
+  "expected_actions": [
+   "ACCEPT",
+   "ACCEPT",
+   "ACCEPT",
+   "ACCEPT",
+   "ACCEPT",
+   "ACCEPT",
+   "ACCEPT"
+  ],
+  "submit": {
+   "session": {
+    "external_session_id": "mesh-v2-real-claude-7",
+    "project": "ebrain",
+    "title": "Memory Mesh V2 decisions"
+   },
+   "evidence": [
+    {
+     "ref": "e",
+     "source_kind": "DOCUMENT",
+     "source_label": "docs/scr/SCR-025-memory-mesh-v2.md",
+     "content": "The feature freeze moves to **4 Dec 22:00 IST for Memory Mesh V2 only**.\nsource grouping, four semantic zoom levels, universal Find, Focus mode\nShared means several contributing sources inside one authorized workspace, never access across users\nThe Canvas renderer is **provisionally** approved.\nThe local-first research is accepted as future direction\nLosing earlier Forget protection in a migration is **not** accepted\nHosted export and account-level data deletion are priority roadmap items.",
+     "origin_ref": "docs/scr/SCR-025-memory-mesh-v2.md"
+    }
+   ],
+   "candidates": [
+    {
+     "subject": "Mesh V2",
+     "predicate": "feature freeze",
+     "value": "4 Dec 22:00 IST",
+     "evidence_ref": "e",
+     "excerpt": "The feature freeze moves to **4 Dec 22:00 IST for Memory Mesh V2 only**.",
+     "modality": "DECISION"
+    },
+    {
+     "subject": "Mesh V2",
+     "predicate": "scope",
+     "value": "source grouping, four semantic zoom levels, universal Find, Focus mode",
+     "evidence_ref": "e",
+     "excerpt": "source grouping, four semantic zoom levels, universal Find, Focus mode",
+     "modality": "DECISION"
+    },
+    {
+     "subject": "Shared centre",
+     "predicate": "meaning",
+     "value": "several contributing sources in one authorized workspace",
+     "evidence_ref": "e",
+     "excerpt": "Shared means several contributing sources inside one authorized workspace, never access across users",
+     "modality": "DECISION"
+    },
+    {
+     "subject": "Mesh renderer",
+     "predicate": "choice",
+     "value": "Canvas, subject to prototype approval",
+     "evidence_ref": "e",
+     "excerpt": "The Canvas renderer is **provisionally** approved.",
+     "modality": "DECISION"
+    },
+    {
+     "subject": "local-first storage",
+     "predicate": "status",
+     "value": "future direction, not implemented",
+     "evidence_ref": "e",
+     "excerpt": "The local-first research is accepted as future direction",
+     "modality": "DECISION"
+    },
+    {
+     "subject": "Forget protection in migration",
+     "predicate": "loss",
+     "value": "not accepted",
+     "evidence_ref": "e",
+     "excerpt": "Losing earlier Forget protection in a migration is **not** accepted",
+     "modality": "DECISION"
+    },
+    {
+     "subject": "hosted export",
+     "predicate": "priority",
+     "value": "priority roadmap",
+     "evidence_ref": "e",
+     "excerpt": "Hosted export and account-level data deletion are priority roadmap items.",
+     "modality": "DECISION"
+    }
+   ]
+  }
+ },
+ {
+  "agent": "CODEX",
+  "expected_actions": [
+   "CORROBORATE",
+   "CORROBORATE",
+   "CORROBORATE",
+   "CORROBORATE",
+   "CORROBORATE",
+   "CORROBORATE",
+   "CORROBORATE",
+   "CORROBORATE"
+  ],
+  "submit": {
+   "session": {
+    "external_session_id": "mesh-v2-real-codex-1",
+    "project": "ebrain",
+    "title": "Deadline MVP decisions"
+   },
+   "evidence": [
+    {
+     "ref": "e",
+     "source_kind": "DOCUMENT",
+     "source_label": "docs/scr/SCR-024-deadline-mvp.md",
+     "content": "GitHub-only sign-in for this delivery.\nOne private Personal workspace per user.\nAgent-driven extraction\nAgent integration is a local stdio MCP bridge for Claude Code and Codex.\nHosting is a single Render free service serving the Streamlit frontend and the API from one domain\nwith Supabase free for database and auth.\nHigh = two or more independent roots including a trusted source\nEchoes never add (BR-013).",
+     "origin_ref": "docs/scr/SCR-024-deadline-mvp.md"
+    }
+   ],
+   "candidates": [
+    {
+     "subject": "sign-in",
+     "predicate": "provider",
+     "value": "GitHub only",
+     "evidence_ref": "e",
+     "excerpt": "GitHub-only sign-in for this delivery.",
+     "modality": "DECISION"
+    },
+    {
+     "subject": "workspace",
+     "predicate": "model",
+     "value": "one private Personal workspace per user",
+     "evidence_ref": "e",
+     "excerpt": "One private Personal workspace per user.",
+     "modality": "DECISION"
+    },
+    {
+     "subject": "extraction",
+     "predicate": "performed by",
+     "value": "the connected agent",
+     "evidence_ref": "e",
+     "excerpt": "Agent-driven extraction",
+     "modality": "DECISION"
+    },
+    {
+     "subject": "agent integration",
+     "predicate": "transport",
+     "value": "local stdio MCP bridge",
+     "evidence_ref": "e",
+     "excerpt": "Agent integration is a local stdio MCP bridge for Claude Code and Codex.",
+     "modality": "DECISION"
+    },
+    {
+     "subject": "hosting",
+     "predicate": "web and API",
+     "value": "a single Render free service",
+     "evidence_ref": "e",
+     "excerpt": "Hosting is a single Render free service serving the Streamlit frontend and the API from one domain",
+     "modality": "DECISION"
+    },
+    {
+     "subject": "hosting",
+     "predicate": "database and auth",
+     "value": "Supabase free",
+     "evidence_ref": "e",
+     "excerpt": "with Supabase free for database and auth.",
+     "modality": "DECISION"
+    },
+    {
+     "subject": "confidence High",
+     "predicate": "rule",
+     "value": "two or more independent roots including a trusted source",
+     "evidence_ref": "e",
+     "excerpt": "High = two or more independent roots including a trusted source"
+    },
+    {
+     "subject": "echo",
+     "predicate": "effect on confidence",
+     "value": "never adds",
+     "evidence_ref": "e",
+     "excerpt": "Echoes never add (BR-013)."
+    }
+   ]
+  }
+ },
+ {
+  "agent": "CODEX",
+  "expected_actions": [
+   "CORROBORATE"
+  ],
+  "submit": {
+   "session": {
+    "external_session_id": "mesh-v2-real-codex-2",
+    "project": "ebrain",
+    "title": "Deployment notes"
+   },
+   "evidence": [
+    {
+     "ref": "e",
+     "source_kind": "DOCUMENT",
+     "source_label": "deploy/README.md",
+     "content": "The free service sleeps after 15 idle minutes",
+     "origin_ref": "deploy/README.md"
+    }
+   ],
+   "candidates": [
+    {
+     "subject": "free service",
+     "predicate": "idle behaviour",
+     "value": "sleeps after 15 idle minutes",
+     "evidence_ref": "e",
+     "excerpt": "The free service sleeps after 15 idle minutes"
+    }
+   ]
+  }
+ },
+ {
+  "agent": "CODEX",
+  "expected_actions": [
+   "CORROBORATE",
+   "CORROBORATE"
+  ],
+  "submit": {
+   "session": {
+    "external_session_id": "mesh-v2-real-codex-3",
+    "project": "ebrain",
+    "title": "Pilot notice"
+   },
+   "evidence": [
+    {
+     "ref": "e",
+     "source_kind": "DOCUMENT",
+     "source_label": "ebrain/api/notice.py",
+     "content": "This pilot ends 26 Dec 2026, 08:00 IST.\nIts data is deleted on 9 Jan 2027, 08:00 IST.",
+     "origin_ref": "ebrain/api/notice.py"
+    }
+   ],
+   "candidates": [
+    {
+     "subject": "pilot",
+     "predicate": "end",
+     "value": "26 Dec 2026, 08:00 IST",
+     "evidence_ref": "e",
+     "excerpt": "This pilot ends 26 Dec 2026, 08:00 IST."
+    },
+    {
+     "subject": "pilot data",
+     "predicate": "deletion",
+     "value": "9 Jan 2027, 08:00 IST",
+     "evidence_ref": "e",
+     "excerpt": "Its data is deleted on 9 Jan 2027, 08:00 IST."
+    }
+   ]
+  }
+ },
+ {
+  "agent": "CODEX",
+  "expected_actions": [
+   "CORROBORATE"
+  ],
+  "submit": {
+   "session": {
+    "external_session_id": "mesh-v2-real-codex-4",
+    "project": "ebrain",
+    "title": "Known limitations"
+   },
+   "evidence": [
+    {
+     "ref": "e",
+     "source_kind": "DOCUMENT",
+     "source_label": "docs/known-limitations.md",
+     "content": "Retrieval is by keyword: a question that shares no word with a memory finds nothing.",
+     "origin_ref": "docs/known-limitations.md"
+    }
+   ],
+   "candidates": [
+    {
+     "subject": "retrieval",
+     "predicate": "method",
+     "value": "keyword",
+     "evidence_ref": "e",
+     "excerpt": "Retrieval is by keyword: a question that shares no word with a memory finds nothing."
+    }
+   ]
+  }
+ },
+ {
+  "agent": "CODEX",
+  "expected_actions": [
+   "CORROBORATE",
+   "CORROBORATE"
+  ],
+  "submit": {
+   "session": {
+    "external_session_id": "mesh-v2-real-codex-5",
+    "project": "ebrain",
+    "title": "Memory Mesh V2 decisions"
+   },
+   "evidence": [
+    {
+     "ref": "e",
+     "source_kind": "DOCUMENT",
+     "source_label": "docs/scr/SCR-025-memory-mesh-v2.md",
+     "content": "source grouping, four semantic zoom levels, universal Find, Focus mode\nShared means several contributing sources inside one authorized workspace, never access across users",
+     "origin_ref": "docs/scr/SCR-025-memory-mesh-v2.md"
+    }
+   ],
+   "candidates": [
+    {
+     "subject": "Mesh V2",
+     "predicate": "scope",
+     "value": "source grouping, four semantic zoom levels, universal Find, Focus mode",
+     "evidence_ref": "e",
+     "excerpt": "source grouping, four semantic zoom levels, universal Find, Focus mode",
+     "modality": "DECISION"
+    },
+    {
+     "subject": "Shared centre",
+     "predicate": "meaning",
+     "value": "several contributing sources in one authorized workspace",
+     "evidence_ref": "e",
+     "excerpt": "Shared means several contributing sources inside one authorized workspace, never access across users",
+     "modality": "DECISION"
+    }
+   ]
+  }
+ }
+]
