@@ -1,5 +1,8 @@
-"""3D Memory Mesh (S06, SCR-024): `render_mesh(payload)` draws the graph payload inside a Streamlit page."""
+"""3D Memory Mesh (S06, SCR-024): `render_mesh(payload)` draws the graph payload inside a Streamlit page.
 
-from .component import render_mesh
+`take_event()` hands the page what the browser asked for since the last run.
+"""
 
-__all__ = ["render_mesh"]
+from .component import MeshEvent, render_mesh, take_event
+
+__all__ = ["MeshEvent", "render_mesh", "take_event"]
