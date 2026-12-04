@@ -36,6 +36,13 @@ PAGES: tuple[tuple[str, str, Callable[[Context], None]], ...] = (
     ("coming-soon", "Coming soon", coming_soon.render),
 )
 
+# Grouped by purpose (design system §6). Routes, titles and permissions are unchanged.
+GROUPS: tuple[tuple[str, tuple[int, ...]], ...] = (
+    ("Workspace", (0, 1, 2, 3)),
+    ("Investigation", (4, 5, 6, 7)),
+    ("System", (8, 9)),
+)
+
 
 def closed(render: Callable[[], None]) -> None:
     """One screen with no menu, for anyone who may not use the pages yet. It answers on every page address, and
@@ -52,7 +59,9 @@ def run(api: ApiClient, me: v.Me, landing: str = "home") -> None:
     ctx = Context(api, me)
     for key, title, render in PAGES:
         ctx.pages[key] = st.Page(partial(render, ctx), title=title, url_path=key, default=key == landing)
-    current = st.navigation(list(ctx.pages.values()), expanded=True)
+    keys = [key for key, _, _ in PAGES]
+    groups = {heading: [ctx.pages[keys[index]] for index in indexes] for heading, indexes in GROUPS}
+    current = st.navigation(groups, expanded=True)
     # Evidence links point at the root address (for example /?memory=<id>).
     if current.url_path == ctx.pages["home"].url_path and logic.has_target(st.query_params.to_dict()):
         params = st.query_params.to_dict()

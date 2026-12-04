@@ -88,10 +88,13 @@ if me is None:
     shell.closed(signed_out)
 else:
     api = ApiClient(API, st.session_state["token"])
+    shell.run(api, me)
+    # Account controls are rendered after navigation so they sit at the bottom of the sidebar.
     with st.sidebar:
         plain(f"Signed in as {me.github_login}")
-        st.button("Check session again", help="Asks the authentication server whether this session is still active.")
-        if st.button("Sign out"):
+        check, out = st.columns(2)
+        check.button("Check session again", help="Asks the authentication server whether this session is still active.")
+        if out.button("Sign out"):
             old = st.session_state["token"]
             reset_user_state()  # the token and everything shown with it go first
             try:
@@ -108,4 +111,3 @@ else:
                 )
             st.query_params.clear()
             st.rerun()
-    shell.run(api, me)

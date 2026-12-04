@@ -397,14 +397,34 @@ def _script_home(api, *, memories=None, sessions=None, conflicts=None):
     api.on("GET", "/v1/conflicts", conflicts or {"items": []})
 
 
-def test_home_first_run_puts_the_demo_before_everything_else(api, open_page):
+def test_home_approved_section_is_first_and_exact(api, open_page):
+    _script_home(api)
+    at = open_page("home")
+    assert [title.value for title in at.title] == ["Home"]
+    assert "Your personal memory workspace." in [caption.value for caption in at.caption]
+    html = "\n".join(item.value for item in at.html)
+    for text in ("KNOWLEDGE MAP", "Explore your memory.", "Discover connections and trace evidence."):
+        assert text in html
+    assert 'aria-hidden="true"' in html  # the artwork is decorative, not stored records
+    assert "<script>" in html  # the Ctrl+K hint is wired, not decorative
+    assert "Open Memory Mesh →" in [link.label for link in at.page_link]
+
+
+def test_panel_is_inverse_in_both_themes():
+    from ebrain.web.ui import home as home_ui
+
+    light, dark = home_ui._panel_html(False), home_ui._panel_html(True)
+    assert "background:#000000" in light and "color:#FFFFFF" in light
+    assert "background:#FFFFFF" in dark and "color:#111111" in dark
+
+
+def test_home_first_run_keeps_setup_below_the_approved_section(api, open_page):
     _script_home(api)
     at = open_page("home")
     shown = all_text(at)
-    assert "See it working with synthetic data" in shown and "How it works" in shown
-    assert "Account and service status" in shown
+    assert "See it working with synthetic data" in shown and "Workspace tools" in shown
     assert "Recent memories" not in shown and "Recent sessions" not in shown
-    assert "Ask Memory: find what is stored" not in shown
+    assert "Ask Memory: find what is stored" not in shown  # the sidebar owns navigation
     assert at.button(key="demo_load").disabled
 
 
@@ -412,28 +432,27 @@ def test_home_working_mode_is_a_compact_snapshot(api, open_page):
     _script_home(api, memories=[memory()], sessions=[session_summary()])
     at = open_page("home")
     shown = all_text(at)
-    assert "At a glance" in shown and "Continue" in shown
-    assert "Open record, evidence and history →" in shown
-    assert "Open source →" in shown
+    assert "Recent memories" in shown and "Recent sessions" in shown
+    assert "Open record →" in shown and "Open source →" in shown
     assert "SYNTHETIC_REASON" not in shown  # engine metadata belongs on the record page
-    assert "Ask Memory: find what is stored" not in shown  # the sidebar owns navigation
+    assert "Ask Memory: find what is stored" not in shown
     assert "Conflicts or held claims listed" not in shown
-    assert at.text_input(key="home_ask").value == ""
+    assert at.text_input(key="home_search").value == ""
 
 
-def test_home_ask_launcher_hands_the_question_to_the_ask_page(api, open_page):
+def test_home_search_hands_the_question_to_the_ask_page(api, open_page):
     _script_home(api, memories=[memory()], sessions=[session_summary()])
     at = open_page("home")
-    at.text_input(key="home_ask").input("SYNTHETIC question")
-    at.button(key="home_ask_go").click().run()
+    at.text_input(key="home_search").input("SYNTHETIC question")
+    at.form_submit_button(key="home_search_submit").click().run()
     assert at.text_input(key="ask_question").value == "SYNTHETIC question"
     assert not api.calls("POST", "/v1/ask")
 
 
-def test_home_counts_are_honest_about_the_cap_and_failed_reads(api, open_page):
+def test_home_lists_at_most_five_records_without_fabricating_rows(api, open_page):
     _script_home(api, memories=[memory() for _ in range(100)], sessions=[session_summary()])
     at = open_page("home")
-    assert any(m.value == "100+" for m in at.metric)
+    assert len([b for b in at.button if b.label == "Open record →"]) == 5
 
 
 def test_home_failed_read_keeps_the_start_here_card(api, open_page):
@@ -464,3 +483,22 @@ def test_home_preview_keeps_stored_text_literal(api, open_page):
     at = open_page("home")
     assert any(HOSTILE in text for text in literal_texts(at))
     assert not any("<script>" in text or "javascript:" in text for text in rich_texts(at))
+
+
+def test_navigation_groups_cover_every_route_once():
+    from ebrain.web.ui import shell
+
+    indexes = [index for _, group in shell.GROUPS for index in group]
+    assert sorted(indexes) == list(range(len(shell.PAGES)))
+    assert [key for key, _, _ in shell.PAGES] == [
+        "home",
+        "ask",
+        "add",
+        "sources",
+        "conflicts",
+        "history",
+        "evidence",
+        "mesh",
+        "agents",
+        "coming-soon",
+    ]
