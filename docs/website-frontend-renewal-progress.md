@@ -126,6 +126,11 @@ light = `#F7F7F7` track / `#000000` fill / `#FFFFFF` text inside. It carries `ro
 6. Tests: bar markup and theme inversion, step advance, `load()` ticking, Mesh exclusion, and no backend requests
    added by the bar itself.
 
+**Owner refinement (same iteration).** The inline bar was too large and did not hide the page. It is now a
+**centred 240 × 8 px bar inside a full-screen canvas** that covers the app while the run is in progress. The page is
+revealed only when `finish()` clears the holder at 100%. No JavaScript is used: the overlay is our own `st.html`
+markup and `st.empty()` replaces/removes it, so it never touches Streamlit internals.
+
 **Constraint.** The percentage counts *steps completed in this run*, not bytes or server progress. A single
 blocking call cannot report a true percentage; the bar therefore stops at the last real step and only reaches 100%
 when the run actually finishes. No simulated timing percentage is shown.
@@ -133,8 +138,10 @@ when the run actually finishes. No simulated timing percentage is shown.
 ### Iteration 3 implemented
 
 - `ebrain/web/ui/loading.py`: `bar()` context manager, `tick()` driven by a `ContextVar`, `Progress.step()` /
-  `finish()`, and theme-correct `st.html` markup. The bar clears on every exit, including `st.stop()` and
-  `st.switch_page()`. `aria-valuenow`, `role="progressbar"` and a 160 ms width transition are included.
+  `finish()`, and theme-correct `st.html` markup. The final markup is a **240 × 22 px bar centred on a fixed,
+  full-screen canvas** in the theme's pure black/white: the page stays hidden until `finish()` renders 100% and
+  clears the holder. The bar clears on every exit, including `st.stop()` and `st.switch_page()`.
+  `aria-valuenow`, `role="progressbar"` and a 160 ms width transition are included. No JavaScript is used.
 - `common.py::load()` ticks once per read, so all non-Mesh pages advance the bar without per-page edits.
 - `streamlit_app.py`: a two-step bar around the live-session check.
 - `shell.py`: a six-step bar around the selected page's run; **the Mesh page is excluded**, so the 3D section is

@@ -18,21 +18,26 @@ _current: ContextVar["Progress | None"] = ContextVar("ebrain_loading_progress", 
 
 
 def _markup(percent: int, message: str, dark: bool) -> str:
+    """A small centred bar on a full-screen canvas. Replacing the holder is the only thing that reveals the page."""
+    canvas = "#000000" if dark else "#FFFFFF"
     track = "#101010" if dark else "#F7F7F7"
+    border = "#292929" if dark else "#E5E5E5"
     fill = "#FFFFFF" if dark else "#000000"
     inside = "#000000" if dark else "#FFFFFF"
     muted = "#A3A3A3" if dark else "#666666"
-    border = "#292929" if dark else "#E5E5E5"
     safe = escape(message)
     return (
+        f'<div style="position:fixed;inset:0;z-index:2147483647;background:{canvas};'
+        f'display:flex;align-items:center;justify-content:center">'
+        f'<div style="width:240px;text-align:center">'
         f'<div role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{percent}" '
-        f'aria-label="{safe}" style="display:flex;align-items:center;gap:12px;width:100%;margin:4px 0 8px 0">'
-        f'<div style="flex:1;height:28px;background:{track};border:1px solid {border};border-radius:6px;'
-        f'overflow:hidden">'
-        f'<div style="height:100%;min-width:48px;width:{percent}%;background:{fill};color:{inside};'
-        f"font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;"
+        f'aria-label="{safe}" style="height:22px;background:{track};border:1px solid {border};'
+        f'border-radius:6px;overflow:hidden">'
+        f'<div style="height:100%;min-width:40px;width:{percent}%;background:{fill};color:{inside};'
+        f"font-size:10px;font-weight:600;display:flex;align-items:center;justify-content:center;"
         f'transition:width 160ms ease">{percent}%</div></div>'
-        f'<span style="color:{muted};font-size:12px;white-space:nowrap">{safe}</span></div>'
+        f'<div style="margin-top:12px;color:{muted};font-size:11px">{safe}</div>'
+        f"</div></div>"
     )
 
 

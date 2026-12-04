@@ -522,13 +522,14 @@ def test_ask_keeps_optional_narrowing_disclosed_but_reachable(api, open_page):
     assert "Enter a question." in all_text(at) and not api.requests
 
 
-def test_loading_bar_is_monochrome_and_accessible():
+def test_loading_bar_is_a_small_centred_monochrome_overlay():
     from ebrain.web.ui.loading import _markup
 
     dark, light = _markup(70, "Working", True), _markup(70, "Working", False)
     assert 'aria-valuenow="70"' in dark and "70%" in dark and 'role="progressbar"' in dark
-    assert "background:#FFFFFF" in dark and "color:#000000" in dark
-    assert "background:#000000" in light and "color:#FFFFFF" in light
+    assert "position:fixed" in dark and "inset:0" in dark and "width:240px" in dark  # centred on a full canvas
+    assert "background:#000000" in dark and "background:#FFFFFF" in dark  # canvas then fill
+    assert "background:#FFFFFF" in light and "background:#000000" in light
 
 
 def test_progress_advances_on_real_steps_and_clears():
@@ -551,6 +552,7 @@ def test_progress_advances_on_real_steps_and_clears():
     progress.step("Two")
     assert 'aria-valuenow="50"' in holder.values[-1]
     progress.finish()
+    assert 'aria-valuenow="100"' in holder.values[-1]  # 100% is rendered before the page is revealed
     assert holder.cleared
 
 
