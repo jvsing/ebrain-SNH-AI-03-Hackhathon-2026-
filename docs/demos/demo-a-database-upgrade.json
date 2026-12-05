@@ -1,0 +1,68 @@
+{
+  "demo": "A",
+  "title": "A database upgrade seen by two agents",
+  "project": "synthetic-demo-kestrel",
+  "steps": [
+    {
+      "id": "A1",
+      "phase": "setup",
+      "agent": "claude-code",
+      "session": {"external_session_id": "synthetic-demo-kestrel-a1", "title": "SYNTHETIC inventory"},
+      "evidence": [
+        {
+          "ref": "e",
+          "source_kind": "DOCUMENT",
+          "source_label": "SYNTHETIC platform inventory",
+          "content": "SYNTHETIC platform inventory, 10 January 2026: the Kestrel ledger production database is VaultaDB 4.2. The Kestrel settlement export is built on the vdb4 wire driver and depends on that database version."
+        }
+      ],
+      "candidates": [
+        {
+          "evidence_ref": "e",
+          "subject": "Kestrel ledger",
+          "predicate": "database version",
+          "value": "VaultaDB 4.2",
+          "scope": {"environment": "production"},
+          "valid_from": "2026-01-10T00:00:00Z",
+          "excerpt": "the Kestrel ledger production database is VaultaDB 4.2"
+        },
+        {
+          "evidence_ref": "e",
+          "subject": "Kestrel settlement export",
+          "predicate": "wire driver",
+          "value": "vdb4",
+          "excerpt": "The Kestrel settlement export is built on the vdb4 wire driver",
+          "depends_on": [{"subject": "Kestrel ledger", "predicate": "database version", "scope": {"environment": "production"}}]
+        }
+      ],
+      "expect": ["ACCEPT", "ACCEPT"]
+    },
+    {
+      "id": "A2",
+      "phase": "live",
+      "agent": "codex",
+      "session": {"external_session_id": "synthetic-demo-kestrel-a2", "title": "SYNTHETIC upgrade"},
+      "evidence": [
+        {
+          "ref": "e",
+          "source_kind": "LOG",
+          "source_label": "SYNTHETIC deployment log",
+          "content": "SYNTHETIC deployment log, 20 November 2026: Kestrel ledger production was upgraded to VaultaDB 7.1, replacing the earlier version."
+        }
+      ],
+      "candidates": [
+        {
+          "evidence_ref": "e",
+          "subject": "Kestrel ledger",
+          "predicate": "database version",
+          "value": "VaultaDB 7.1",
+          "scope": {"environment": "production"},
+          "valid_from": "2026-11-20T00:00:00Z",
+          "change_hint": "SUPERSEDES",
+          "excerpt": "Kestrel ledger production was upgraded to VaultaDB 7.1"
+        }
+      ],
+      "expect": ["REPLACE", "QUARANTINE"]
+    }
+  ]
+}
