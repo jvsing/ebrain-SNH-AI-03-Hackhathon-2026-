@@ -29,6 +29,7 @@ The live service runs the **older** `2c6abae`. Nothing in PR #24 has ever run li
 |---|---|---|
 | Baseline, 5 Dec | 580 pytest passed with PostgreSQL 17 and Chromium, zero failed or skipped. Local API acceptance 84/84. Ruff, format, mypy and contract passed. | Production was not contacted. |
 | R1, 5 Dec | R01 and B02 verified locally. S01–S04 verified with stand-in auth. Cookie tests cover binding, return targets, expiry, refresh, CSRF and logout. Chromium verified notice and reload. The image booted in both modes at 512 MB and 0.1 CPU. | R02–R04 need the full route parity pass, S01 and S04 need real provider verification, and the PR's frontend CI is pending. |
+| R2, 5 Dec | R05–R07, R15–R16 implemented. Five Chromium tests, four Vitest tests and 14 affected Streamlit tests passed locally. R1 frontend, image and secrets jobs passed. The full suite now collects 618 tests locally after correcting the duplicate test module name that failed R1 CI. | R14 will be exercised with actual records in R3. Full accessibility, performance and platform checks are pending. |
 
 ---
 

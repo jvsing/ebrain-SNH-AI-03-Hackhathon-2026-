@@ -1,9 +1,14 @@
 import { useSession } from "./SessionProvider";
+import Shell, { DesktopNotice } from "./Shell";
 import { RequestError, RequestPending } from "../components/RequestState";
 import SignIn from "../features/auth/SignIn";
 import PilotNotice from "../features/notice/PilotNotice";
 
 export default function App() {
+  return <><DesktopNotice /><Gates /></>;
+}
+
+function Gates() {
   const { view, check, signOut } = useSession();
 
   if (view.kind === "loading") return <main className="gate"><h1>E-BRAIN</h1><RequestPending label="Checking session" /></main>;
@@ -16,11 +21,5 @@ export default function App() {
   );
   if (view.kind === "signed-out") return <SignIn reason={view.reason} message={view.message} />;
   if (!view.session.me.notice_acknowledged) return <PilotNotice onAcknowledged={check} onSignOut={() => signOut(false)} />;
-  return (
-    <main className="gate" key={view.session.me.user_id}>
-      <h1>E-BRAIN</h1>
-      <p>Signed in as {view.session.me.github_login}</p>
-      <button onClick={() => void signOut(false)}>Sign out</button>
-    </main>
-  );
+  return <Shell key={view.session.me.user_id} me={view.session.me} />;
 }

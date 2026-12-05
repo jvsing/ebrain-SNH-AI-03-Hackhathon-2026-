@@ -117,14 +117,6 @@ FEATURES: tuple[Feature, ...] = (
         "It needs repository attachment and background processing, which are not built.",
     ),
     Feature(
-        SOURCES,
-        "Automatic session capture",
-        "With your opt-in, records agent sessions for a chosen project without manual submission.",
-        "After a coding session, the decisions made are proposed as memories for that project.",
-        "Off until you turn it on, limited in scope, with secrets filtered and duplicates ignored.",
-        "It was planned as a stretch item and has not been completed.",
-    ),
-    Feature(
         AGENTS,
         "Claude Web",
         "Use your E-BRAIN memory from Claude in the browser.",

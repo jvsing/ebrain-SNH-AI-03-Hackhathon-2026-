@@ -1,0 +1,106 @@
+[
+  {
+    "group": "Sign-in and intelligence",
+    "name": "Google sign-in",
+    "does": "Sign in with a Google account as an alternative to GitHub.",
+    "example": "A designer without a GitHub account signs in with their work Google account.",
+    "expect": "The same session checks and sign-out behaviour as GitHub sign-in.",
+    "why": "Only the GitHub identity rule is in scope for security verification in this release."
+  },
+  {
+    "group": "Sign-in and intelligence",
+    "name": "Bring your own key (BYOK)",
+    "does": "Use your own AI provider key for processing that E-BRAIN would otherwise leave to your agent.",
+    "example": "You add a provider key so a pasted meeting note can be processed without opening an agent.",
+    "expect": "A write-only key field, a clear statement of what the key is used for, and deletion at any time.",
+    "why": "Handling other people's keys safely needs secret storage and checks that are not built."
+  },
+  {
+    "group": "Sign-in and intelligence",
+    "name": "Background AI processing",
+    "does": "Queued work that processes submitted material while you are away.",
+    "example": "You upload a long incident log in the evening and review the proposed claims the next morning.",
+    "expect": "Visible job states, including waiting and failed, never invented progress.",
+    "why": "This release processes each submission immediately and runs no AI on the server and no background jobs."
+  },
+  {
+    "group": "Bringing knowledge in and out",
+    "name": "Repository attachment",
+    "does": "Attach a code repository and preview what would be imported before anything is stored.",
+    "example": "You attach a service's repository and exclude a folder that holds local test data.",
+    "expect": "A preview listing what is imported, skipped as secret, excluded or too large.",
+    "why": "The scanning, batching and secret screening it needs are not built."
+  },
+  {
+    "group": "Bringing knowledge in and out",
+    "name": "Advanced import and export",
+    "does": "Import chat summaries and transcripts with review, and export your workspace in a portable form.",
+    "example": "You paste a summary of a long chat, correct the proposed claims, then approve them.",
+    "expect": "Nothing imported would count as verified just because it was imported.",
+    "why": "Only the structured Add Memory form and agent submission are in scope; no claimed automatic extraction."
+  },
+  {
+    "group": "Bringing knowledge in and out",
+    "name": "Automatic synchronization",
+    "does": "Keeps attached sources up to date without re-submitting them by hand.",
+    "example": "A changed configuration file is noticed and proposed as an update with its commit as the source.",
+    "expect": "Clear last-synced information and a way to stop it.",
+    "why": "It needs repository attachment and background processing, which are not built."
+  },
+  {
+    "group": "Agents and web assistants",
+    "name": "Claude Web",
+    "does": "Use your E-BRAIN memory from Claude in the browser.",
+    "example": "In a web chat you ask for the current deployment rule and get it with its status.",
+    "expect": "Limits that depend on your plan would be stated plainly.",
+    "why": "Remote connectors are deferred; this release plans a local bridge for coding agents only."
+  },
+  {
+    "group": "Agents and web assistants",
+    "name": "ChatGPT Web",
+    "does": "Use your E-BRAIN memory from ChatGPT in the browser.",
+    "example": "You bring accepted project context into a planning conversation instead of retyping it.",
+    "expect": "Limits that depend on your plan would be stated plainly.",
+    "why": "Remote connectors are deferred; this release plans a local bridge for coding agents only."
+  },
+  {
+    "group": "Agents and web assistants",
+    "name": "Connection list and last activity",
+    "does": "Shows each connected device or agent, when it was last active, and lets you revoke it.",
+    "example": "You notice an old laptop in the list and revoke its connection.",
+    "expect": "Connected and currently active shown as two different facts.",
+    "why": "It was planned as a stretch item and has not been completed."
+  },
+  {
+    "group": "Exploring knowledge",
+    "name": "Advanced knowledge organization",
+    "does": "Groups stored knowledge into clusters from its own subjects and relations, with an Unclassified group.",
+    "example": "Billing facts gather together without anyone creating a billing folder.",
+    "expect": "No fixed categories and no invented groups.",
+    "why": "It was planned as a stretch item and has not been completed."
+  },
+  {
+    "group": "Exploring knowledge",
+    "name": "Structured 2D Knowledge Map",
+    "does": "A flat, orderly view of knowledge and how it connects, beside the 3D Memory Mesh.",
+    "example": "You trace which decisions depend on a database version, level by level.",
+    "expect": "The same stored records as the Mesh, laid out for reading.",
+    "why": "This release concentrates on a minimal 3D Mesh; the 2D map is not designed into it."
+  },
+  {
+    "group": "Exploring knowledge",
+    "name": "Semantic vector search",
+    "does": "Finds memories by meaning, not only by matching words.",
+    "example": "Asking about 'time off' also finds the record that says 'leave policy'.",
+    "expect": "A label showing which retrieval mode produced an answer, with the same permission checks.",
+    "why": "Retrieval in this release is keyword only; embeddings and their key handling are not built."
+  },
+  {
+    "group": "Safety and operations",
+    "name": "Advanced backup and restore",
+    "does": "Backups with restore that re-applies earlier forgets, so removed content does not return.",
+    "example": "After a database failure, your workspace is restored and forgotten notes stay forgotten.",
+    "expect": "Honest statements about what a restore can and cannot bring back.",
+    "why": "A safe restore needs a separate forget ledger and rehearsals that have not been done."
+  }
+]

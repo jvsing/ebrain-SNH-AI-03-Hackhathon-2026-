@@ -7,7 +7,7 @@ export function RequestPending({ label = "Loading" }: { label?: string }) {
     const timer = window.setTimeout(() => setSlow(true), 4000);
     return () => window.clearTimeout(timer);
   }, []);
-  return <p role="status">{slow ? "Still working. The free server may be waking up." : `${label}…`}</p>;
+  return <p role="status" className="loading-state">{slow ? "Still working. The free server may be waking up." : `${label}…`}</p>;
 }
 
 export function RequestError({ error, retry, message = "This could not be loaded." }: {

@@ -71,6 +71,8 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: pip install --require-hashes -r requirements-dev.lock
       - run: python -m playwright install --with-deps chromium
+      - run: python scripts/export_coming_soon.py --check
+      - run: python scripts/export_compatibility.py --check
       - run: |
           npm ci
           npm run api:check

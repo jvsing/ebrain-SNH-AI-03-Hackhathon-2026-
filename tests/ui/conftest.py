@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 import uvicorn
-from playwright.sync_api import Error, sync_playwright
+from playwright.sync_api import Error, expect, sync_playwright
 
 from scripts.dev_server import create_dev_app, disposable_settings
 
@@ -83,3 +83,13 @@ def ui_page(ui_site, ui_browser):
         yield context.new_page()
     finally:
         context.close()
+
+
+@pytest.fixture
+def signed_in(ui_site, ui_page):
+    ui_page.goto(ui_site)
+    ui_page.get_by_role("link", name="Sign in with GitHub").click()
+    ui_page.get_by_role("checkbox").check()
+    ui_page.get_by_role("button", name="Acknowledge and continue").click()
+    expect(ui_page.get_by_role("heading", name="Home", exact=True)).to_be_visible()
+    return ui_page
