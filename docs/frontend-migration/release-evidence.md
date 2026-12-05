@@ -74,7 +74,9 @@ The locked production build produced 109.21 kB gzip of entry JavaScript. The sep
 
 ## Approval gates
 
-**State on 6 Dec: G0 approved, G1 complete, G2 approved and in progress.** Merge and deploy are not approved.
+**State on 6 Dec: G0 approved, G1 and G2 complete, G3 (merge and deploy) approved.** G4 to G8 are not approved.
+
+**G2 (owner-reported, image built at `1de4ec8`, real GitHub sign-in on the owner's computer, Forget key empty): all seven checks passed:** real GitHub authentication; sign-in kept after refresh; existing records and evidence; Memory Mesh; Agent Setup; Forget refused; sign-out. The owner removed the temporary redirect; the local container was removed.
 
 | G1 item | State |
 |---|---|
