@@ -74,15 +74,15 @@ The locked production build produced 109.21 kB gzip of entry JavaScript. The sep
 
 ## Approval gates
 
-**State on 6 Dec 00:45 IST: the owner approved G0, then G1 only.** Merge and deploy are not approved.
+**State on 6 Dec: G0 approved, G1 complete, G2 approved and in progress.** Merge and deploy are not approved.
 
 | G1 item | State |
 |---|---|
 | Claude Code sign-out and GitHub sign-in | done by the owner; `whoami` shows both agents signed in; a Claude Code `get_context` call answered |
 | Capture | `capture off` run; status off, 0 waiting; no capture hook in Claude Code settings |
 | Record IDs before release | saved outside the repository: 18 sessions; graph: 19 memory, 15 evidence, 13 session and 11 subject nodes, 63 edges |
-| Database password reset | **waiting for the owner** |
-| Backup | **waiting for the owner** (or an explicit skip) |
+| Database password reset | done (owner-reported) |
+| Backup | done (owner-reported): 222,967 bytes; `pg_restore --list` showed 18 table data entries. Restore not rehearsed |
 
 Observed: `capture-status.json`, `history.json` and the `capture-queue` folder in the owner's E-BRAIN folder, all
 older than this release, still answer "Access is denied". They do not affect sign-in, the agent tools or the
