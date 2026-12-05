@@ -4,6 +4,8 @@ from uuid import uuid4
 import pytest
 from playwright.sync_api import expect
 
+from ebrain.web.logic import IST
+
 from .support import seed
 
 
@@ -73,7 +75,8 @@ def test_ui_shows_quarantine_temporary_override_and_dependency_review(ui_site, s
     expect(signed_in.get_by_text("Layer: Override", exact=False)).to_be_visible()
     expect(signed_in.get_by_text("7 days", exact=True)).to_be_visible()
     expect(signed_in.get_by_text("25 days", exact=True)).to_have_count(0)
-    after_override = (today + timedelta(days=3)).date().isoformat()
+    # The page reads a date as 00:00 IST, so the date is counted there: a UTC date can still fall inside the override.
+    after_override = (today.astimezone(IST) + timedelta(days=3)).date().isoformat()
     signed_in.get_by_label("Valid at: date (empty = current)").fill(after_override)
     expect(signed_in.get_by_text("25 days", exact=True)).to_be_visible()
     expect(signed_in.get_by_text("7 days", exact=True)).to_have_count(0)
