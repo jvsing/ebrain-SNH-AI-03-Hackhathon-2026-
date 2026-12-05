@@ -113,6 +113,8 @@ memory on Render.
 
 ## 9. Frontend migration (planned 5 Dec 2026)
 
+**Latest:** the owner narrowed the goal to a React release only. The [release checklist and revised six-step plan](docs/frontend-migration/release-checklist.md) await approval; nothing below is approved for building until then.
+
 - 17 owner decisions, 18 pull requests: one per decision into `frontend/integration`, then PR-18 where the owner
   tests everything together, defects are fixed, and the release into `main` is requested.
 - Estimate about **19 engineer-days** (not measured). Stop line: if the cutover criteria are not met by
