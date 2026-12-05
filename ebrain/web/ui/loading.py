@@ -17,6 +17,12 @@ import streamlit as st
 _current: ContextVar["Progress | None"] = ContextVar("ebrain_loading_progress", default=None)
 
 
+def dark_theme() -> bool:
+    """The theme the browser is actually showing. It may follow the person's system, not the configured base."""
+    shown = st.context.theme.type
+    return shown == "dark" if shown else st.get_option("theme.base") == "dark"
+
+
 def _markup(percent: int, message: str, dark: bool) -> str:
     """A small centred bar on a full-screen canvas. Replacing the holder is the only thing that reveals the page."""
     canvas = "#000000" if dark else "#FFFFFF"
@@ -60,7 +66,7 @@ class Progress:
 
     def _render(self, message: str) -> None:
         percent = int(100 * self.steps / self.total)
-        self.holder.html(_markup(percent, message, st.get_option("theme.base") == "dark"))
+        self.holder.html(_markup(percent, message, dark_theme()))
 
 
 @contextmanager

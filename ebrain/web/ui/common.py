@@ -77,7 +77,7 @@ def header(title: str, read_only: bool = False, subtitle: str | None = None) -> 
 def step(number: int, title: str) -> Iterator[None]:
     """One numbered step of a guided page. `title` is package text."""
     with st.container(border=True):
-        st.subheader(f"{number}. {title}")
+        st.markdown(f"#### {number}. {title}")
         yield
 
 

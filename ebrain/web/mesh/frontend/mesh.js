@@ -138,8 +138,8 @@ function createMesh(host, data) {
   const findInput = el("input", "find-input");
   findInput.type = "search";
   findInput.maxLength = 500;
-  findInput.placeholder = "Find or ask your memory";
-  findInput.setAttribute("aria-label", "Find or ask your memory");
+  findInput.placeholder = "Find in your memory";
+  findInput.setAttribute("aria-label", "Find in your memory");
   findInput.autocomplete = "off";
   const findResults = el("div", "find-results");
   findResults.hidden = true;

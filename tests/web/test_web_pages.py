@@ -421,8 +421,20 @@ def test_home_approved_section_is_first_and_exact(api, open_page):
     for text in ("KNOWLEDGE MAP", "Explore your memory.", "Discover connections and trace evidence."):
         assert text in html
     assert 'aria-hidden="true"' in html  # the artwork is decorative, not stored records
+    assert "data:image/svg+xml;base64," in html and "<svg" not in html  # st.html would strip inline SVG
     assert "<script>" not in html and not at.text_input  # no search box: asking happens through an agent
     assert "Open Memory Mesh →" in [link.label for link in at.page_link]
+
+
+@pytest.mark.parametrize(
+    ("shown", "base", "dark"), [("light", "dark", False), ("dark", "light", True), (None, "dark", True)]
+)
+def test_colours_follow_the_theme_the_browser_shows(monkeypatch, shown, base, dark):
+    from ebrain.web.ui import loading
+
+    monkeypatch.setattr(loading.st, "context", types.SimpleNamespace(theme=types.SimpleNamespace(type=shown)))
+    monkeypatch.setattr(loading.st, "get_option", lambda name: base)
+    assert loading.dark_theme() is dark
 
 
 def test_home_locks_add_and_ask_and_says_how_to_do_both_through_an_agent(api, open_page):

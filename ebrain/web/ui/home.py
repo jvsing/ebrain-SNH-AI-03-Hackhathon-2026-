@@ -5,6 +5,8 @@ Only package text reaches markdown/st.html; stored text goes through `plain()`/`
 write occurs to draw the panel.
 """
 
+import base64
+
 import streamlit as st
 
 from ebrain.contracts import views as v
@@ -89,12 +91,17 @@ def _network_svg(node: str, edge: str) -> str:
     lines = "".join(f'<line x1="{centre[0]}" y1="{centre[1]}" x2="{x}" y2="{y}" />' for x, y in points)
     links = '<line x1="18" y1="22" x2="60" y2="12" /><line x1="122" y1="18" x2="146" y2="54" />'
     dots = "".join(f'<circle cx="{x}" cy="{y}" r="5" />' for x, y in points)
-    return (
-        f'<svg width="160" height="110" viewBox="0 0 160 110" aria-hidden="true" focusable="false" '
-        f'style="flex:0 0 160px">'
+    svg = (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="160" height="110" viewBox="0 0 160 110">'
         f'<g stroke="{edge}" stroke-width="1">{lines}{links}</g>'
         f'<g fill="{node}"><circle cx="{centre[0]}" cy="{centre[1]}" r="7" />{dots}</g>'
         f"</svg>"
+    )
+    # As an image: st.html strips inline SVG, which left the panel without its artwork.
+    data = base64.b64encode(svg.encode()).decode()
+    return (
+        f'<img src="data:image/svg+xml;base64,{data}" width="160" height="110" alt="" aria-hidden="true" '
+        f'style="flex:0 0 160px">'
     )
 
 
@@ -119,7 +126,7 @@ def _panel_html(dark: bool) -> str:
 
 
 def _knowledge_panel(ctx: Context) -> None:
-    st.html(_panel_html(st.get_option("theme.base") == "dark"))
+    st.html(_panel_html(loading.dark_theme()))
     # Streamlit cannot nest a page_link inside raw HTML. Keeping the real link next to the panel preserves
     # in-session navigation (a plain <a> would reload the page and end the session).
     st.page_link(ctx.pages["mesh"], label=PANEL_ACTION)
@@ -132,16 +139,17 @@ def _start_here(ctx: Context) -> None:
 
 
 def _recent_memories(ctx: Context, items: list[v.MemorySummary]) -> None:
-    title, action = st.columns([5, 1])
+    title, action = st.columns([5, 1], vertical_alignment="bottom")
     title.subheader("Recent memories")
     action.page_link(ctx.pages["history"], label="View all →")
     for number, item in enumerate(items[:LIST_LIMIT]):
         label = logic.status_label(item.status, item.stale, False, item.in_effect)
         with st.container(border=True):
-            st.markdown(f"**{label}** · {logic.CONFIDENCE_LABELS[item.confidence]}")
-            plain(f"{item.subject} · {item.predicate}")
-            plain(item.value)  # inline value, not a full-height code block
-            if st.button("Open record →", key=f"home_record_{number}_{item.memory_id}"):
+            text, action = st.columns([4, 1], vertical_alignment="center")
+            with text:
+                st.markdown(f"**{label}** · {logic.CONFIDENCE_LABELS[item.confidence]}")
+                plain(f"{item.subject} · {item.predicate}: {item.value}")  # inline, not a code block
+            if action.button("Open record →", key=f"home_record_{number}_{item.memory_id}"):
                 ctx.go("evidence", memory=str(item.memory_id))
 
 
@@ -149,11 +157,13 @@ def _recent_sessions(ctx: Context, items: list[v.SessionSummary]) -> None:
     st.subheader("Recent sessions")
     for number, item in enumerate(items[:LIST_LIMIT]):
         with st.container(border=True):
-            plain(
-                f"{item.title or '(no title)'} · {logic.words(item.agent_kind.value)} · project {item.project} · "
-                f"{logic.fmt_time(item.submitted_at)}"
-            )
-            if st.button("Open source →", key=f"home_source_{number}_{item.session_id}"):
+            text, action = st.columns([4, 1], vertical_alignment="center")
+            with text:
+                plain(
+                    f"{item.title or '(no title)'} · {logic.words(item.agent_kind.value)} · project {item.project} "
+                    f"· {logic.fmt_time(item.submitted_at)}"
+                )
+            if action.button("Open source →", key=f"home_source_{number}_{item.session_id}"):
                 open_session(ctx, item.session_id)
 
 
