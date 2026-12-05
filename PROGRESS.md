@@ -113,7 +113,7 @@ memory on Render.
 
 ## 9. Frontend migration (planned 5 Dec 2026)
 
-**Latest:** the owner narrowed the goal to a React release only. The [release checklist and revised six-step plan](docs/frontend-migration/release-checklist.md) await approval; nothing below is approved for building until then.
+**Latest:** the owner narrowed the goal to a React release only. The [release checklist and revised six-step plan](docs/frontend-migration/release-checklist.md) are **approved with C1 to C5**. The coding agent starts from the [execution prompt](docs/frontend-migration/execution-prompt.md); where the notes below differ, that prompt wins.
 
 - 17 owner decisions, 18 pull requests: one per decision into `frontend/integration`, then PR-18 where the owner
   tests everything together, defects are fixed, and the release into `main` is requested.

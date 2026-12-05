@@ -1,6 +1,6 @@
 # React release: master checklist and revised plan
 
-Prepared **5 Dec 2026, 20:40 IST**. Planning only. **Status: waiting for the owner's approval.** Once approved,
+Prepared **5 Dec 2026, 20:40 IST**. Planning only. **Status: approved by the owner on 5 Dec, including C1 to C5.** Once approved,
 this replaces the 18-PR playbook in [plan.md](plan.md) section 16; the rest of that plan (authentication rules,
 page specifications, Mesh specification) stays valid except where section C says otherwise.
 

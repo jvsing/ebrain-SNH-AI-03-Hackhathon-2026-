@@ -190,4 +190,4 @@ database, setting `EBRAIN_SESSION_KEY`, each deploy, the switch to the new site,
 | 5 Dec 2026 | Owner answered the 17 questions; documents written |
 | 5 Dec 2026 | One independent review without project history: 20 findings, all addressed in plan.md. Added E-16, E-17, A-06; staging moved to owner task S0 after PR-03; PR-16 moved before the page PRs. Not re-reviewed |
 | 5 Dec 2026 | The session-table and trigger SQL of plan.md section 6.1 ran as specified on a disposable PostgreSQL 17; A-02 on hosted Supabase stays open |
-
+| 5 Dec 2026, evening | **OWNER approved C1 to C5** of release-checklist.md: sessions in server memory with no database change (replaces D-12 and the storage part of D-11; D-13 postponed); staging is local plus `/new` on production (replaces E-14); Mesh restyle postponed (D-15); performance project postponed (D-17 work); organizations suspended (D-14, PR-16). One pull request, six stages. Deadline: morning of 6 Dec. Execution brief: execution-prompt.md |
