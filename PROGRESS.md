@@ -15,7 +15,7 @@ State on **5 Dec 2026 (IST)**. **Merged baseline: `main` `18053eb`** (PR #24, me
 |---|---|
 | Live service | https://ebrain-uplb.onrender.com runs `main` **`2c6abae`** (PR #22), deployed 4 Dec. Database baseline `0002` |
 | `main` | `18053eb` (PR #24: website, repository and documentation cycle). CI passed. **Not deployed** |
-| Frontend migration (Streamlit to React) | **Planning only**, branch `docs/frontend-migration-plan`. Inspection done; waiting for the owner's product decisions. No code. Target file: `docs/frontend-migration/plan.md` (not yet written) |
+| Frontend migration (Streamlit to React) | **Planned, execution ready; no code.** Local branch `docs/frontend-migration-plan` (not pushed): [plan](docs/frontend-migration/plan.md), [decisions](docs/frontend-migration/decisions.md), [organization model](docs/frontend-migration/organization-model.md) |
 | `website-frontend-renewal` | Merged into `release/handoff`; no separate merge needed |
 | Automatic session capture | **Off** on the owner's computer: Claude Code's settings hold no E-BRAIN hook (checked 5 Dec) |
 | Owner's local Claude Code connection | **Broken on 5 Dec:** its stored session file is "Access is denied". Fix: [onboarding](docs/onboarding.md). Codex reads fine |
@@ -110,3 +110,18 @@ memory on Render.
   dataset). **Nothing is forgotten without the owner's approval.**
 - Hosting: [deploy/README.md](deploy/README.md). Handoff to another engineer needs repository access
   (`jvsing/ebrain`), and, only if they operate it, Render and Supabase access.
+
+## 9. Frontend migration (planned 5 Dec 2026)
+
+- 17 owner decisions, 18 pull requests: one per decision into `frontend/integration`, then PR-18 where the owner
+  tests everything together, defects are fixed, and the release into `main` is requested.
+- Estimate about **19 engineer-days** (not measured). Stop line: if the cutover criteria are not met by
+  **18 Dec 2026**, the live site stays on Streamlit (the pilot ends 26 Dec).
+- Owner tasks inside the plan: staging after PR-03 (second free Supabase project, second GitHub OAuth app, a
+  separate Windows account for agent tests); production steps P1 to P8, each needing approval.
+- PR #24 has never been deployed. The first deploy also puts its website changes live unless it is deployed on its
+  own first (plan P1).
+- Independent review: 20 findings, all addressed, not re-reviewed.
+- Carried-over actions are in plan section 17. The Claude Code sign-in repair is still open; automatic capture was
+  checked off on 5 Dec; no test data was deleted.
+
