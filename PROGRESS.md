@@ -1,6 +1,12 @@
 # E-BRAIN: progress and handoff
 
-State on **5 Dec 2026 (IST)**. The full log of the delivery is in
+The React release is in [draft PR #25](https://github.com/jvsing/ebrain/pull/25). See the
+[release evidence](docs/frontend-migration/release-evidence.md) for verification and approval gates, and the
+[release checklist](docs/frontend-migration/release-checklist.md) for the stage checkpoints. Production still serves Streamlit (`2c6abae`).
+
+**6 Dec 00:20 IST:** R1 to R5 are complete and verified locally and in GitHub on `600be53` (672 passed, 0 failed, 0 skipped; local acceptance 84/84; all checks green). R6 has not started: it needs the owner's approvals. Next step: the [owner manual](docs/frontend-migration/owner-release-manual.md), starting at G0. Deadline 6 Dec 06:00 IST: if the gates are not done safely by then, production stays as it is.
+
+State on **5 Dec 2026 (IST)**. **Merged baseline: `main` `18053eb`** (PR #24, merge commit with `[skip render]`). The full log of the delivery is in
 [docs/archive/progress-history.md](docs/archive/progress-history.md).
 
 ## 1. Read this first
@@ -14,13 +20,13 @@ State on **5 Dec 2026 (IST)**. The full log of the delivery is in
 | What | State |
 |---|---|
 | Live service | https://ebrain-uplb.onrender.com runs `main` **`2c6abae`** (PR #22), deployed 4 Dec. Database baseline `0002` |
-| `main` | `f368dad` (PR #23, records only, not deployed) |
-| `release/handoff` | This cycle: website, repository and documentation changes. **Not merged, not deployed**; needs the owner's explicit approval |
+| `main` | `18053eb` (PR #24: website, repository and documentation cycle). CI passed. **Not deployed** |
+| Frontend migration (Streamlit to React) | [Draft PR #25](https://github.com/jvsing/ebrain/pull/25) on `frontend/react-release`. The owner approves each release gate. |
 | `website-frontend-renewal` | Merged into `release/handoff`; no separate merge needed |
 | Automatic session capture | **Off** on the owner's computer: Claude Code's settings hold no E-BRAIN hook (checked 5 Dec) |
 | Owner's local Claude Code connection | **Broken on 5 Dec:** its stored session file is "Access is denied". Fix: [onboarding](docs/onboarding.md). Codex reads fine |
 
-## 3. What this cycle changed (not yet live)
+## 3. What PR #24 changed (merged, not yet live)
 
 - Website: guided four-step **Agent setup**; **Add Memory** and **Ask Memory** locked on Home with agent prompts and
   hidden from the menu (add stays reachable from a conflict or a stored session); Home search box removed; grouped
@@ -83,10 +89,10 @@ memory on Render.
 
 ## 6. Release and rollback
 
-- Merging `release/handoff` into `main` **without** `[skip render]` deploys. Merge with a merge commit.
+- PR #24 is merged without a deploy. The next merge into `main` **without** `[skip render]` deploys it too.
 - After deploy: `python scripts/preflight.py --url https://ebrain-uplb.onrender.com`; sign in and look at Home,
   Agent setup and Mesh.
-- Rollback target: the **`2c6abae`** deploy (Render → Events → Rollback), then revert the merge on `main`.
+- Rollback target: the **`2c6abae`** deploy (Render → Events → Rollback), then revert `18053eb` on `main`.
   Never rehearsed.
 - The client package changes (the MCP server moved). Installed clients keep working against the server; to update
   one, reinstall it ([testing manual](docs/testing-manual.md) §0).
@@ -110,3 +116,20 @@ memory on Render.
   dataset). **Nothing is forgotten without the owner's approval.**
 - Hosting: [deploy/README.md](deploy/README.md). Handoff to another engineer needs repository access
   (`jvsing/ebrain`), and, only if they operate it, Render and Supabase access.
+
+## 9. Frontend migration (planned 5 Dec 2026)
+
+**Latest:** the owner narrowed the goal to a React release only. The [release checklist and revised six-step plan](docs/frontend-migration/release-checklist.md) are **approved with C1 to C5**. The coding agent starts from the [execution prompt](docs/frontend-migration/execution-prompt.md); where the notes below differ, that prompt wins.
+
+- 17 owner decisions, 18 pull requests: one per decision into `frontend/integration`, then PR-18 where the owner
+  tests everything together, defects are fixed, and the release into `main` is requested.
+- Estimate about **19 engineer-days** (not measured). Stop line: if the cutover criteria are not met by
+  **18 Dec 2026**, the live site stays on Streamlit (the pilot ends 26 Dec).
+- Owner tasks inside the plan: staging after PR-03 (second free Supabase project, second GitHub OAuth app, a
+  separate Windows account for agent tests); production steps P1 to P8, each needing approval.
+- PR #24 has never been deployed. The first deploy also puts its website changes live unless it is deployed on its
+  own first (plan P1).
+- Independent review: 20 findings, all addressed, not re-reviewed.
+- Carried-over actions are in plan section 17. The Claude Code sign-in repair is still open; automatic capture was
+  checked off on 5 Dec; no test data was deleted.
+

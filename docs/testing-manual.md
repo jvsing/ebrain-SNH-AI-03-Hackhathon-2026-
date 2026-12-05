@@ -1,8 +1,8 @@
 # E-BRAIN: test the critical features yourself
 
-For the owner. Written for the release of 4 Dec 2026 (`2c6abae`); the owner reports all eight tests passed.
-Use only invented data. Do the tests in order. Two presentation scripts: [demo-guide.md](demo-guide.md).
-Commands are for Windows PowerShell. Site: https://ebrain-uplb.onrender.com
+For the owner. The owner reports all eight tests passed on Streamlit (`2c6abae`). Repeat them on the React link
+at the approved release gates. Use invented data for this checklist and a separate account or computer for an
+independent installation. Commands are for Windows PowerShell. [Demonstrations](demo-guide.md)
 
 ## 0. Update your local client
 
@@ -18,13 +18,13 @@ $eb = "$env:LOCALAPPDATA\ebrain-cli\Scripts\python.exe"
 Pass: both agents show `jvsing ... (notice acknowledged)` and `Claude Code: capture off`.
 Keep this window: the later commands use `$eb`.
 
-## 1. Sign-in and the Agent setup page
+## 1. Sign-in and Connect
 
-1. Open the site, sign in with GitHub, open **Agent setup**.
+1. Open the React site, sign in with GitHub, acknowledge the notice and open **Connect**.
 2. Switch between **Start fresh from today** and **Restore my previous knowledge**.
 
 Pass: a period list appears only for Restore, and the command then starts with `$env:EBRAIN_HISTORY_DAYS=`.
-Under **What E-BRAIN has received**, each agent says verified or not verified.
+Under **What E-BRAIN has received**, each agent shows waiting, previously received, or received just now.
 
 Do not paste the page's command for this test: on your computer it would move both agents to a second
 installation.
@@ -41,8 +41,8 @@ Pass: Claude answers OrchidDB, gives the reason and a link. The link shows your 
 ## 3. Website evidence and Memory Mesh
 
 1. Open the link from test 2.
-2. Open **Memory Mesh** (Refresh if it was already open), search `OrchidDB`, open the record.
-3. Open **Sources and sessions**, filter `onboarding-demo-orchid`.
+2. Open **Mesh** (Refresh if it was already open), search `OrchidDB`, open the record.
+3. Open **Activity → Sources**, filter `onboarding-demo-orchid`.
 
 Pass: the same decision, its quote and its Codex session appear in all three places.
 
@@ -52,7 +52,7 @@ In either agent:
 `For the onboarding-demo-orchid project, we replaced OrchidDB with FernDB (also invented). Save this change to E-BRAIN.`
 Then in the other agent, new chat: `Using E-BRAIN, which database does onboarding-demo-orchid use now?`
 
-Pass: FernDB is current and OrchidDB is shown as earlier in **History**. If it appears in **Conflicts**
+Pass: FernDB is current and OrchidDB is shown as earlier in **Activity → History**. If it appears in **Conflicts**
 instead, the agent did not mark the change as a replacement: note it.
 
 ## 5. An empty project is explained
@@ -74,7 +74,7 @@ Start-Sleep 20
 ```
 
 Pass: the last line says a session of `synthetic-capture-test` was captured, `no memory`. On the website,
-**Sources and sessions** shows it; an agent asked about it does not report it as accepted knowledge.
+**Activity → Sources** shows it; an agent asked about it does not report it as accepted knowledge.
 
 Optional, not yet tried by anyone: have a short chat in the **VS Code panel** (new chat, one message), close
 it, wait 20 seconds, run `capture status` again. Note what happens.

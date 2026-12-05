@@ -22,7 +22,8 @@ and use the fallback if an agent strays.
 
 1. Claude Code and Codex are connected: ask each to call `get_context` and check that it answers. If one says its
    stored session cannot be read, follow [onboarding](onboarding.md) first. Use normal (not administrator) windows.
-2. Sign in to the website. Do not reload the page afterwards: a reload signs you out. Open **Memory Mesh** once.
+2. Sign in to the React website and open **Mesh** once. A reload keeps the React session. A server sleep or restart
+   requires another sign-in.
 3. Seed one record per demonstration, with the script (it files each under the named agent's own sign-in):
 
    ```powershell
@@ -69,17 +70,17 @@ export was declared to depend on the version.
 
 ### Step 2 · website, Conflicts (0:55–1:15)
 
-Open **Conflicts**. One entry **Needs review**: `Kestrel settlement export · wire driver`.
+Open **Activity → Conflicts**. One entry **Needs review**: `Kestrel settlement export · wire driver`.
 Say: "The old driver is not silently still true, and not silently deleted."
 
 ### Step 3 · website, History (1:15–1:35)
 
-Open **History**. Search words `Kestrel ledger`. **Valid at: date** `2026-06-01`.
+Open **Activity → History**. Search words `Kestrel ledger`. **Valid at: date** `2026-06-01`.
 **Expected:** VaultaDB **4.2**, marked historical. Press **Reset to current**: VaultaDB **7.1**, accepted.
 
 ### Step 4 · website, Memory Mesh (1:35–2:00)
 
-Open **Memory Mesh**, press **Refresh**, type `Kestrel ledger database version` in **Find in your memory**, Enter.
+Open **Mesh**, press **Refresh**, type `Kestrel ledger database version` in **Find in your memory**, Enter.
 **Highlight:** the answer 7.1 (accepted), the line "Replaced: … 4.2 (Historical)", the exact quote with
 "SYNTHETIC deployment log" and Codex. Press **Focus**: only the related records stay bright.
 
@@ -147,7 +148,7 @@ Then call get_context for the project and list the current failover region for e
 
 ### Step 4 · website, Memory Mesh (1:40–2:00)
 
-**Memory Mesh** → **Refresh** → Find `Borealis payments failover region`.
+**Mesh** → **Refresh** → Find `Borealis payments failover region`.
 **Expected:** E-BRAIN asks which context: `environment=production` or `environment=staging`. Choose production.
 **Highlight:** `basalt-east-5` accepted, with quotes from both Codex and Claude Code; the record sits in the
 **Shared** centre because two sources support it, once, not twice. Click the title, then **Evidence view**.
@@ -177,7 +178,7 @@ Both are filed under the same agent's sign-in; say that you used the script.
 | Symptom | Do |
 |---|---|
 | First page takes long | The free server sleeps. Open the site 2 minutes before you start |
-| Signed out | A reload ends the session. Sign in again; evidence links return you to the record |
+| Signed out | A server sleep, restart or deploy ends the session. Sign in again; evidence links return you to the record |
 | Mesh does not show the new record | Press **Refresh** below the Mesh |
 | An agent says nothing is stored | Check the project label in its call; it must match exactly |
 | Find shows nothing | Find is keyword search: use words from the record |

@@ -51,14 +51,18 @@ owner-only files elsewhere (`ebrain/cli/storage.py`).
 ## HTTP API
 
 Contract: [contracts/openapi-mvp.yaml](contracts/openapi-mvp.yaml). Served under `/api`; the schema is not
-exposed by the running service. All `/v1` operations except `notice` and `client-config` need
-`Authorization: Bearer <user session>`, and everything is limited to that user's private workspace.
+exposed by the running service. Private operations use `Authorization: Bearer <user session>` for agents and
+Streamlit, or an HttpOnly browser session cookie for React. If an Authorization header is present, it selects the
+bearer path. Browser writes require same-origin checks and `X-CSRF-Token`. Workspace selection comes from the
+principal verified on the request.
 
 | Operation | Route |
 |---|---|
 | health, readiness | `GET /api/health`, `GET /api/ready` |
 | notice, client configuration | `GET /api/v1/notice`, `GET /api/v1/client-config` |
 | account | `GET /api/v1/me`, `POST /api/v1/me/notice` |
+| browser session | `GET /api/v1/session`, `POST /api/v1/session/logout`, `POST /api/v1/session/logout-all` |
+| Connect | `GET /api/v1/setup`, `GET /api/v1/agents/status` |
 | write | `POST /api/v1/submissions` (`dry_run` previews) |
 | read | `GET /api/v1/memories`, `/memories/{id}`, `/context`, `/conflicts`, `/sessions`, `/sessions/{id}` |
 | retrieval | `POST /api/v1/ask`, `GET /api/v1/evidence/{snapshot_id}` |
@@ -68,3 +72,8 @@ exposed by the running service. All `/v1` operations except `notice` and `client
 
 Other public routes of the same process: `/ebrain-auth/start`, `/ebrain-auth/callback`, `/connect.ps1`,
 `/connect.sh`, `/download/<wheel>` (client code only).
+
+React sign-in uses `/auth/web/start` and `/auth/web/callback`. The session lives in one server process and lasts at
+most seven days with a 24-hour idle limit. Visible Connect background polls do not extend the idle limit.
+`agents/status` reports stored session counts and latest non-forgotten evidence observation times per agent.
+Sign-out confirms provider revocation only when the provider accepts the call and refuses the old token.

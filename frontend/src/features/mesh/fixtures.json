@@ -1,0 +1,1416 @@
+{
+  "graph": {
+    "revision": 12,
+    "generated_at": "2026-12-04T09:00:00Z",
+    "nodes": [
+      {
+        "id": "memory:00000000-0000-0000-0000-000000000101",
+        "kind": "MEMORY",
+        "label": "python version: 3.11",
+        "detail": null,
+        "status": "HISTORICAL",
+        "confidence": "MEDIUM",
+        "stale": false,
+        "cluster_id": "source:claude-code|project:synthetic-shop",
+        "memory_id": "00000000-0000-0000-0000-000000000101",
+        "session_id": null,
+        "open_path": "/?memory=00000000-0000-0000-0000-000000000101",
+        "subject": "server a",
+        "project": "synthetic-shop",
+        "sources": [
+          "source:claude-code"
+        ],
+        "synthetic": true
+      },
+      {
+        "id": "memory:00000000-0000-0000-0000-000000000102",
+        "kind": "MEMORY",
+        "label": "python version: 3.12",
+        "detail": null,
+        "status": "ACCEPTED",
+        "confidence": "MEDIUM",
+        "stale": false,
+        "cluster_id": "source:claude-code|project:synthetic-shop",
+        "memory_id": "00000000-0000-0000-0000-000000000102",
+        "session_id": null,
+        "open_path": "/?memory=00000000-0000-0000-0000-000000000102",
+        "subject": "server a",
+        "project": "synthetic-shop",
+        "sources": [
+          "source:claude-code"
+        ],
+        "synthetic": true
+      },
+      {
+        "id": "memory:00000000-0000-0000-0000-000000000103",
+        "kind": "MEMORY",
+        "label": "database: PostgreSQL",
+        "detail": null,
+        "status": "ACCEPTED",
+        "confidence": "MEDIUM",
+        "stale": false,
+        "cluster_id": "source:shared|project:synthetic-shop",
+        "memory_id": "00000000-0000-0000-0000-000000000103",
+        "session_id": null,
+        "open_path": "/?memory=00000000-0000-0000-0000-000000000103",
+        "subject": "shop",
+        "project": "synthetic-shop",
+        "sources": [
+          "source:claude-code",
+          "source:codex"
+        ],
+        "synthetic": true
+      },
+      {
+        "id": "memory:00000000-0000-0000-0000-000000000104",
+        "kind": "MEMORY",
+        "label": "deploy day: Tuesday",
+        "detail": null,
+        "status": "DISPUTED",
+        "confidence": "MEDIUM",
+        "stale": false,
+        "cluster_id": "source:codex|project:synthetic-shop",
+        "memory_id": "00000000-0000-0000-0000-000000000104",
+        "session_id": null,
+        "open_path": "/?memory=00000000-0000-0000-0000-000000000104",
+        "subject": "shop",
+        "project": "synthetic-shop",
+        "sources": [
+          "source:codex"
+        ],
+        "synthetic": true
+      },
+      {
+        "id": "memory:00000000-0000-0000-0000-000000000105",
+        "kind": "MEMORY",
+        "label": "deploy day: Friday",
+        "detail": null,
+        "status": "DISPUTED",
+        "confidence": "MEDIUM",
+        "stale": false,
+        "cluster_id": "source:codex|project:synthetic-shop",
+        "memory_id": "00000000-0000-0000-0000-000000000105",
+        "session_id": null,
+        "open_path": "/?memory=00000000-0000-0000-0000-000000000105",
+        "subject": "shop",
+        "project": "synthetic-shop",
+        "sources": [
+          "source:codex"
+        ],
+        "synthetic": true
+      },
+      {
+        "id": "memory:00000000-0000-0000-0000-000000000106",
+        "kind": "MEMORY",
+        "label": "log format: JSON",
+        "detail": null,
+        "status": "NEEDS_REVIEW",
+        "confidence": "MEDIUM",
+        "stale": true,
+        "cluster_id": "source:documents|session:00000000-0000-0000-0000-000000000504",
+        "memory_id": "00000000-0000-0000-0000-000000000106",
+        "session_id": null,
+        "open_path": "/?memory=00000000-0000-0000-0000-000000000106",
+        "subject": "shop",
+        "project": "synthetic-shop",
+        "sources": [
+          "source:documents"
+        ],
+        "synthetic": true
+      },
+      {
+        "id": "session:00000000-0000-0000-0000-000000000501",
+        "kind": "SESSION",
+        "label": "SYNTHETIC: runtime upgrade",
+        "detail": null,
+        "status": null,
+        "confidence": null,
+        "stale": false,
+        "cluster_id": "source:claude-code|project:synthetic-shop",
+        "memory_id": null,
+        "session_id": "00000000-0000-0000-0000-000000000501",
+        "open_path": null,
+        "subject": null,
+        "project": null,
+        "sources": [
+          "source:claude-code"
+        ],
+        "synthetic": false
+      },
+      {
+        "id": "session:00000000-0000-0000-0000-000000000502",
+        "kind": "SESSION",
+        "label": "SYNTHETIC: Codex review",
+        "detail": null,
+        "status": null,
+        "confidence": null,
+        "stale": false,
+        "cluster_id": "source:codex|project:synthetic-shop",
+        "memory_id": null,
+        "session_id": "00000000-0000-0000-0000-000000000502",
+        "open_path": null,
+        "subject": null,
+        "project": null,
+        "sources": [
+          "source:codex"
+        ],
+        "synthetic": false
+      },
+      {
+        "id": "session:00000000-0000-0000-0000-000000000503",
+        "kind": "SESSION",
+        "label": "SYNTHETIC: Claude review",
+        "detail": null,
+        "status": null,
+        "confidence": null,
+        "stale": false,
+        "cluster_id": "source:claude-code|project:synthetic-shop",
+        "memory_id": null,
+        "session_id": "00000000-0000-0000-0000-000000000503",
+        "open_path": null,
+        "subject": null,
+        "project": null,
+        "sources": [
+          "source:claude-code"
+        ],
+        "synthetic": false
+      },
+      {
+        "id": "session:00000000-0000-0000-0000-000000000504",
+        "kind": "SESSION",
+        "label": "SYNTHETIC: operations note",
+        "detail": null,
+        "status": null,
+        "confidence": null,
+        "stale": false,
+        "cluster_id": "source:documents|session:00000000-0000-0000-0000-000000000504",
+        "memory_id": null,
+        "session_id": "00000000-0000-0000-0000-000000000504",
+        "open_path": null,
+        "subject": null,
+        "project": null,
+        "sources": [
+          "source:documents"
+        ],
+        "synthetic": false
+      },
+      {
+        "id": "evidence:00000000-0000-0000-0000-000000000201",
+        "kind": "EVIDENCE",
+        "label": "SYNTHETIC setup log",
+        "detail": "DOCUMENT",
+        "status": null,
+        "confidence": null,
+        "stale": false,
+        "cluster_id": "source:claude-code|project:synthetic-shop",
+        "memory_id": null,
+        "session_id": "00000000-0000-0000-0000-000000000501",
+        "open_path": "/?memory=00000000-0000-0000-0000-000000000101",
+        "subject": null,
+        "project": null,
+        "sources": [
+          "source:claude-code"
+        ],
+        "synthetic": false
+      },
+      {
+        "id": "evidence:00000000-0000-0000-0000-000000000202",
+        "kind": "EVIDENCE",
+        "label": "SYNTHETIC deployment log",
+        "detail": "DOCUMENT",
+        "status": null,
+        "confidence": null,
+        "stale": false,
+        "cluster_id": "source:claude-code|project:synthetic-shop",
+        "memory_id": null,
+        "session_id": "00000000-0000-0000-0000-000000000501",
+        "open_path": "/?memory=00000000-0000-0000-0000-000000000102",
+        "subject": null,
+        "project": null,
+        "sources": [
+          "source:claude-code"
+        ],
+        "synthetic": false
+      },
+      {
+        "id": "evidence:00000000-0000-0000-0000-000000000203",
+        "kind": "EVIDENCE",
+        "label": "SYNTHETIC architecture note",
+        "detail": "DOCUMENT",
+        "status": null,
+        "confidence": null,
+        "stale": false,
+        "cluster_id": "source:claude-code|project:synthetic-shop",
+        "memory_id": null,
+        "session_id": "00000000-0000-0000-0000-000000000503",
+        "open_path": "/?memory=00000000-0000-0000-0000-000000000103",
+        "subject": null,
+        "project": null,
+        "sources": [
+          "source:claude-code"
+        ],
+        "synthetic": false
+      },
+      {
+        "id": "evidence:00000000-0000-0000-0000-000000000204",
+        "kind": "EVIDENCE",
+        "label": "SYNTHETIC Codex finding",
+        "detail": "DOCUMENT",
+        "status": null,
+        "confidence": null,
+        "stale": false,
+        "cluster_id": "source:codex|project:synthetic-shop",
+        "memory_id": null,
+        "session_id": "00000000-0000-0000-0000-000000000502",
+        "open_path": "/?memory=00000000-0000-0000-0000-000000000103",
+        "subject": null,
+        "project": null,
+        "sources": [
+          "source:codex"
+        ],
+        "synthetic": false
+      },
+      {
+        "id": "evidence:00000000-0000-0000-0000-000000000205",
+        "kind": "EVIDENCE",
+        "label": "SYNTHETIC calendar entry",
+        "detail": "DOCUMENT",
+        "status": null,
+        "confidence": null,
+        "stale": false,
+        "cluster_id": "source:codex|project:synthetic-shop",
+        "memory_id": null,
+        "session_id": "00000000-0000-0000-0000-000000000502",
+        "open_path": "/?memory=00000000-0000-0000-0000-000000000104",
+        "subject": null,
+        "project": null,
+        "sources": [
+          "source:codex"
+        ],
+        "synthetic": false
+      },
+      {
+        "id": "evidence:00000000-0000-0000-0000-000000000206",
+        "kind": "EVIDENCE",
+        "label": "SYNTHETIC release note",
+        "detail": "DOCUMENT",
+        "status": null,
+        "confidence": null,
+        "stale": false,
+        "cluster_id": "source:codex|project:synthetic-shop",
+        "memory_id": null,
+        "session_id": "00000000-0000-0000-0000-000000000502",
+        "open_path": "/?memory=00000000-0000-0000-0000-000000000105",
+        "subject": null,
+        "project": null,
+        "sources": [
+          "source:codex"
+        ],
+        "synthetic": false
+      },
+      {
+        "id": "evidence:00000000-0000-0000-0000-000000000207",
+        "kind": "EVIDENCE",
+        "label": "SYNTHETIC logging note",
+        "detail": "DOCUMENT",
+        "status": null,
+        "confidence": null,
+        "stale": false,
+        "cluster_id": "source:documents|session:00000000-0000-0000-0000-000000000504",
+        "memory_id": null,
+        "session_id": "00000000-0000-0000-0000-000000000504",
+        "open_path": "/?memory=00000000-0000-0000-0000-000000000106",
+        "subject": null,
+        "project": null,
+        "sources": [
+          "source:documents"
+        ],
+        "synthetic": false
+      }
+    ],
+    "edges": [
+      {
+        "id": "SUPPORTED_BY:201",
+        "source": "memory:00000000-0000-0000-0000-000000000101",
+        "target": "evidence:00000000-0000-0000-0000-000000000201",
+        "kind": "SUPPORTED_BY",
+        "grouping": false,
+        "evidence_ids": [
+          "00000000-0000-0000-0000-000000000201"
+        ]
+      },
+      {
+        "id": "FROM_SESSION:201",
+        "source": "evidence:00000000-0000-0000-0000-000000000201",
+        "target": "session:00000000-0000-0000-0000-000000000501",
+        "kind": "FROM_SESSION",
+        "grouping": true,
+        "evidence_ids": []
+      },
+      {
+        "id": "SUPPORTED_BY:202",
+        "source": "memory:00000000-0000-0000-0000-000000000102",
+        "target": "evidence:00000000-0000-0000-0000-000000000202",
+        "kind": "SUPPORTED_BY",
+        "grouping": false,
+        "evidence_ids": [
+          "00000000-0000-0000-0000-000000000202"
+        ]
+      },
+      {
+        "id": "FROM_SESSION:202",
+        "source": "evidence:00000000-0000-0000-0000-000000000202",
+        "target": "session:00000000-0000-0000-0000-000000000501",
+        "kind": "FROM_SESSION",
+        "grouping": true,
+        "evidence_ids": []
+      },
+      {
+        "id": "SUPPORTED_BY:203",
+        "source": "memory:00000000-0000-0000-0000-000000000103",
+        "target": "evidence:00000000-0000-0000-0000-000000000203",
+        "kind": "SUPPORTED_BY",
+        "grouping": false,
+        "evidence_ids": [
+          "00000000-0000-0000-0000-000000000203"
+        ]
+      },
+      {
+        "id": "FROM_SESSION:203",
+        "source": "evidence:00000000-0000-0000-0000-000000000203",
+        "target": "session:00000000-0000-0000-0000-000000000503",
+        "kind": "FROM_SESSION",
+        "grouping": true,
+        "evidence_ids": []
+      },
+      {
+        "id": "SUPPORTED_BY:204",
+        "source": "memory:00000000-0000-0000-0000-000000000103",
+        "target": "evidence:00000000-0000-0000-0000-000000000204",
+        "kind": "SUPPORTED_BY",
+        "grouping": false,
+        "evidence_ids": [
+          "00000000-0000-0000-0000-000000000204"
+        ]
+      },
+      {
+        "id": "FROM_SESSION:204",
+        "source": "evidence:00000000-0000-0000-0000-000000000204",
+        "target": "session:00000000-0000-0000-0000-000000000502",
+        "kind": "FROM_SESSION",
+        "grouping": true,
+        "evidence_ids": []
+      },
+      {
+        "id": "SUPPORTED_BY:205",
+        "source": "memory:00000000-0000-0000-0000-000000000104",
+        "target": "evidence:00000000-0000-0000-0000-000000000205",
+        "kind": "SUPPORTED_BY",
+        "grouping": false,
+        "evidence_ids": [
+          "00000000-0000-0000-0000-000000000205"
+        ]
+      },
+      {
+        "id": "FROM_SESSION:205",
+        "source": "evidence:00000000-0000-0000-0000-000000000205",
+        "target": "session:00000000-0000-0000-0000-000000000502",
+        "kind": "FROM_SESSION",
+        "grouping": true,
+        "evidence_ids": []
+      },
+      {
+        "id": "SUPPORTED_BY:206",
+        "source": "memory:00000000-0000-0000-0000-000000000105",
+        "target": "evidence:00000000-0000-0000-0000-000000000206",
+        "kind": "SUPPORTED_BY",
+        "grouping": false,
+        "evidence_ids": [
+          "00000000-0000-0000-0000-000000000206"
+        ]
+      },
+      {
+        "id": "FROM_SESSION:206",
+        "source": "evidence:00000000-0000-0000-0000-000000000206",
+        "target": "session:00000000-0000-0000-0000-000000000502",
+        "kind": "FROM_SESSION",
+        "grouping": true,
+        "evidence_ids": []
+      },
+      {
+        "id": "SUPPORTED_BY:207",
+        "source": "memory:00000000-0000-0000-0000-000000000106",
+        "target": "evidence:00000000-0000-0000-0000-000000000207",
+        "kind": "SUPPORTED_BY",
+        "grouping": false,
+        "evidence_ids": [
+          "00000000-0000-0000-0000-000000000207"
+        ]
+      },
+      {
+        "id": "FROM_SESSION:207",
+        "source": "evidence:00000000-0000-0000-0000-000000000207",
+        "target": "session:00000000-0000-0000-0000-000000000504",
+        "kind": "FROM_SESSION",
+        "grouping": true,
+        "evidence_ids": []
+      },
+      {
+        "id": "SUPERSEDES:102>101",
+        "source": "memory:00000000-0000-0000-0000-000000000102",
+        "target": "memory:00000000-0000-0000-0000-000000000101",
+        "kind": "SUPERSEDES",
+        "grouping": false,
+        "evidence_ids": [
+          "00000000-0000-0000-0000-000000000202"
+        ]
+      },
+      {
+        "id": "CONTRADICTS:104>105",
+        "source": "memory:00000000-0000-0000-0000-000000000104",
+        "target": "memory:00000000-0000-0000-0000-000000000105",
+        "kind": "CONTRADICTS",
+        "grouping": false,
+        "evidence_ids": [
+          "00000000-0000-0000-0000-000000000205"
+        ]
+      },
+      {
+        "id": "DEPENDS_ON:102>103",
+        "source": "memory:00000000-0000-0000-0000-000000000102",
+        "target": "memory:00000000-0000-0000-0000-000000000103",
+        "kind": "DEPENDS_ON",
+        "grouping": false,
+        "evidence_ids": [
+          "00000000-0000-0000-0000-000000000202"
+        ]
+      }
+    ],
+    "clusters": [
+      {
+        "id": "source:claude-code",
+        "label": "Claude Code",
+        "basis": "SOURCE",
+        "size": 7,
+        "parent_id": null,
+        "total": 2
+      },
+      {
+        "id": "source:claude-code|project:synthetic-shop",
+        "label": "synthetic-shop",
+        "basis": "COLLECTION",
+        "size": 7,
+        "parent_id": "source:claude-code",
+        "total": 2
+      },
+      {
+        "id": "source:codex",
+        "label": "Codex",
+        "basis": "SOURCE",
+        "size": 6,
+        "parent_id": null,
+        "total": 2
+      },
+      {
+        "id": "source:codex|project:synthetic-shop",
+        "label": "synthetic-shop",
+        "basis": "COLLECTION",
+        "size": 6,
+        "parent_id": "source:codex",
+        "total": 2
+      },
+      {
+        "id": "source:shared",
+        "label": "Shared",
+        "basis": "SHARED",
+        "size": 1,
+        "parent_id": null,
+        "total": 1
+      },
+      {
+        "id": "source:shared|project:synthetic-shop",
+        "label": "synthetic-shop",
+        "basis": "COLLECTION",
+        "size": 1,
+        "parent_id": "source:shared",
+        "total": 1
+      },
+      {
+        "id": "source:documents",
+        "label": "Documents & notes",
+        "basis": "SOURCE",
+        "size": 3,
+        "parent_id": null,
+        "total": 1
+      },
+      {
+        "id": "source:documents|session:00000000-0000-0000-0000-000000000504",
+        "label": "SYNTHETIC: operations note",
+        "basis": "COLLECTION",
+        "size": 3,
+        "parent_id": "source:documents",
+        "total": 1
+      }
+    ],
+    "truncated": false,
+    "omitted_memories": 0,
+    "synthetic": true
+  },
+  "request": {
+    "question": "runtime",
+    "project": null,
+    "scope": {
+      "component": "api"
+    },
+    "valid_at": null,
+    "known_at": null
+  },
+  "result": {
+    "question": "runtime",
+    "answers": [
+      {
+        "memory_id": "00000000-0000-0000-0000-000000000102",
+        "project": "synthetic-shop",
+        "subject": "Server A",
+        "predicate": "runtime",
+        "value": "3.12",
+        "scope": {
+          "environment": "synthetic-production",
+          "component": "api"
+        },
+        "layer": "BASE",
+        "status": "ACCEPTED",
+        "confidence": "MEDIUM",
+        "stale": false,
+        "reason_code": "SYNTHETIC_CASE",
+        "explanation": "SYNTHETIC version",
+        "valid_from": "2026-09-10T11:00:00Z",
+        "valid_to": null,
+        "in_effect": true
+      }
+    ],
+    "needs_context": [
+      "environment=synthetic-production"
+    ],
+    "unknown": false,
+    "snapshot_id": "00000000-0000-0000-0000-000000000300",
+    "evidence_path": "/?snapshot=00000000-0000-0000-0000-000000000300",
+    "valid_at": "2026-09-10T11:00:00Z",
+    "known_at": "2026-09-10T11:00:00Z",
+    "retrieval": "KEYWORD"
+  },
+  "snapshot": {
+    "snapshot_id": "00000000-0000-0000-0000-000000000300",
+    "question": "runtime",
+    "created_at": "2026-09-10T11:00:00Z",
+    "valid_at": "2026-09-10T11:00:00Z",
+    "known_at": "2026-09-10T11:00:00Z",
+    "rule_set_version": "mvp-1",
+    "items": [
+      {
+        "role": "SUPPORTING",
+        "memory": {
+          "memory_id": "00000000-0000-0000-0000-000000000102",
+          "project": "synthetic-shop",
+          "subject": "Server A",
+          "predicate": "runtime",
+          "value": "3.12",
+          "scope": {
+            "environment": "synthetic-production",
+            "component": "api"
+          },
+          "layer": "BASE",
+          "status": "ACCEPTED",
+          "confidence": "MEDIUM",
+          "stale": false,
+          "reason_code": "SYNTHETIC_CASE",
+          "explanation": "SYNTHETIC version",
+          "valid_from": "2026-09-10T11:00:00Z",
+          "valid_to": null,
+          "in_effect": true
+        },
+        "evidence": null,
+        "description": null
+      },
+      {
+        "role": "OPPOSING",
+        "memory": null,
+        "evidence": {
+          "evidence_id": "00000000-0000-0000-0000-000000000202",
+          "session_id": "00000000-0000-0000-0000-000000000400",
+          "agent_kind": "CLAUDE_CODE",
+          "source_kind": "LOG",
+          "source_label": "SYNTHETIC build log",
+          "trust_class": "TRUSTED",
+          "author_label": null,
+          "origin_ref": null,
+          "observed_at": "2026-09-10T11:00:00Z",
+          "excerpt": "SYNTHETIC conflicting log",
+          "role": "OPPOSES",
+          "independent": true,
+          "is_ebrain_echo": false
+        },
+        "description": null
+      },
+      {
+        "role": "SUPPORTING",
+        "memory": null,
+        "evidence": {
+          "evidence_id": "00000000-0000-0000-0000-000000000202",
+          "session_id": "00000000-0000-0000-0000-000000000400",
+          "agent_kind": "CLAUDE_CODE",
+          "source_kind": "LOG",
+          "source_label": "SYNTHETIC build log",
+          "trust_class": "TRUSTED",
+          "author_label": null,
+          "origin_ref": null,
+          "observed_at": "2026-09-10T11:00:00Z",
+          "excerpt": "SYNTHETIC <b>runtime 3.12</b>",
+          "role": "SUPPORTS",
+          "independent": true,
+          "is_ebrain_echo": false
+        },
+        "description": null
+      }
+    ],
+    "unavailable": false
+  },
+  "detail": {
+    "memory": {
+      "memory_id": "00000000-0000-0000-0000-000000000102",
+      "project": "synthetic-shop",
+      "subject": "Server A",
+      "predicate": "runtime",
+      "value": "3.12",
+      "scope": {
+        "environment": "synthetic-production",
+        "component": "api"
+      },
+      "layer": "BASE",
+      "status": "ACCEPTED",
+      "confidence": "MEDIUM",
+      "stale": false,
+      "reason_code": "SYNTHETIC_CASE",
+      "explanation": "SYNTHETIC version",
+      "valid_from": "2026-09-10T11:00:00Z",
+      "valid_to": null,
+      "in_effect": true
+    },
+    "versions": [
+      {
+        "status": "HISTORICAL",
+        "confidence": "MEDIUM",
+        "valid_from": null,
+        "valid_to": "2026-09-10T11:00:00Z",
+        "known_from": "2026-09-10T11:00:00Z",
+        "known_to": null,
+        "reason_code": "SYNTHETIC_CASE",
+        "explanation": "SYNTHETIC earlier version"
+      }
+    ],
+    "evidence": [
+      {
+        "evidence_id": "00000000-0000-0000-0000-000000000202",
+        "session_id": "00000000-0000-0000-0000-000000000400",
+        "agent_kind": "CLAUDE_CODE",
+        "source_kind": "LOG",
+        "source_label": "SYNTHETIC build log",
+        "trust_class": "TRUSTED",
+        "author_label": null,
+        "origin_ref": null,
+        "observed_at": "2026-09-10T11:00:00Z",
+        "excerpt": "SYNTHETIC <b>runtime 3.12</b>",
+        "role": "SUPPORTS",
+        "independent": true,
+        "is_ebrain_echo": false
+      }
+    ],
+    "relations": [
+      {
+        "type": "SUPERSEDES",
+        "direction": "OUT",
+        "memory_id": "00000000-0000-0000-0000-000000000101",
+        "label": "SYNTHETIC earlier value",
+        "status": "HISTORICAL"
+      }
+    ]
+  },
+  "expected": {
+    "graph": {
+      "revision": 12,
+      "nodes": [
+        {
+          "id": "memory:00000000-0000-0000-0000-000000000101",
+          "kind": "MEMORY",
+          "label": "python version: 3.11",
+          "detail": null,
+          "status": "HISTORICAL",
+          "confidence": "MEDIUM",
+          "stale": false,
+          "cluster_id": "source:claude-code|project:synthetic-shop",
+          "memory_id": "00000000-0000-0000-0000-000000000101",
+          "session_id": null,
+          "open_path": "/?memory=00000000-0000-0000-0000-000000000101",
+          "subject": "server a",
+          "project": "synthetic-shop",
+          "sources": [
+            "source:claude-code"
+          ],
+          "synthetic": true,
+          "open_path_rejected": false
+        },
+        {
+          "id": "memory:00000000-0000-0000-0000-000000000102",
+          "kind": "MEMORY",
+          "label": "python version: 3.12",
+          "detail": null,
+          "status": "ACCEPTED",
+          "confidence": "MEDIUM",
+          "stale": false,
+          "cluster_id": "source:claude-code|project:synthetic-shop",
+          "memory_id": "00000000-0000-0000-0000-000000000102",
+          "session_id": null,
+          "open_path": "/?memory=00000000-0000-0000-0000-000000000102",
+          "subject": "server a",
+          "project": "synthetic-shop",
+          "sources": [
+            "source:claude-code"
+          ],
+          "synthetic": true,
+          "open_path_rejected": false
+        },
+        {
+          "id": "memory:00000000-0000-0000-0000-000000000103",
+          "kind": "MEMORY",
+          "label": "database: PostgreSQL",
+          "detail": null,
+          "status": "ACCEPTED",
+          "confidence": "MEDIUM",
+          "stale": false,
+          "cluster_id": "source:shared|project:synthetic-shop",
+          "memory_id": "00000000-0000-0000-0000-000000000103",
+          "session_id": null,
+          "open_path": "/?memory=00000000-0000-0000-0000-000000000103",
+          "subject": "shop",
+          "project": "synthetic-shop",
+          "sources": [
+            "source:claude-code",
+            "source:codex"
+          ],
+          "synthetic": true,
+          "open_path_rejected": false
+        },
+        {
+          "id": "memory:00000000-0000-0000-0000-000000000104",
+          "kind": "MEMORY",
+          "label": "deploy day: Tuesday",
+          "detail": null,
+          "status": "DISPUTED",
+          "confidence": "MEDIUM",
+          "stale": false,
+          "cluster_id": "source:codex|project:synthetic-shop",
+          "memory_id": "00000000-0000-0000-0000-000000000104",
+          "session_id": null,
+          "open_path": "/?memory=00000000-0000-0000-0000-000000000104",
+          "subject": "shop",
+          "project": "synthetic-shop",
+          "sources": [
+            "source:codex"
+          ],
+          "synthetic": true,
+          "open_path_rejected": false
+        },
+        {
+          "id": "memory:00000000-0000-0000-0000-000000000105",
+          "kind": "MEMORY",
+          "label": "deploy day: Friday",
+          "detail": null,
+          "status": "DISPUTED",
+          "confidence": "MEDIUM",
+          "stale": false,
+          "cluster_id": "source:codex|project:synthetic-shop",
+          "memory_id": "00000000-0000-0000-0000-000000000105",
+          "session_id": null,
+          "open_path": "/?memory=00000000-0000-0000-0000-000000000105",
+          "subject": "shop",
+          "project": "synthetic-shop",
+          "sources": [
+            "source:codex"
+          ],
+          "synthetic": true,
+          "open_path_rejected": false
+        },
+        {
+          "id": "memory:00000000-0000-0000-0000-000000000106",
+          "kind": "MEMORY",
+          "label": "log format: JSON",
+          "detail": null,
+          "status": "NEEDS_REVIEW",
+          "confidence": "MEDIUM",
+          "stale": true,
+          "cluster_id": "source:documents|session:00000000-0000-0000-0000-000000000504",
+          "memory_id": "00000000-0000-0000-0000-000000000106",
+          "session_id": null,
+          "open_path": "/?memory=00000000-0000-0000-0000-000000000106",
+          "subject": "shop",
+          "project": "synthetic-shop",
+          "sources": [
+            "source:documents"
+          ],
+          "synthetic": true,
+          "open_path_rejected": false
+        },
+        {
+          "id": "session:00000000-0000-0000-0000-000000000501",
+          "kind": "SESSION",
+          "label": "SYNTHETIC: runtime upgrade",
+          "detail": null,
+          "status": null,
+          "confidence": null,
+          "stale": false,
+          "cluster_id": "source:claude-code|project:synthetic-shop",
+          "memory_id": null,
+          "session_id": "00000000-0000-0000-0000-000000000501",
+          "open_path": null,
+          "subject": null,
+          "project": null,
+          "sources": [
+            "source:claude-code"
+          ],
+          "synthetic": false,
+          "open_path_rejected": false
+        },
+        {
+          "id": "session:00000000-0000-0000-0000-000000000502",
+          "kind": "SESSION",
+          "label": "SYNTHETIC: Codex review",
+          "detail": null,
+          "status": null,
+          "confidence": null,
+          "stale": false,
+          "cluster_id": "source:codex|project:synthetic-shop",
+          "memory_id": null,
+          "session_id": "00000000-0000-0000-0000-000000000502",
+          "open_path": null,
+          "subject": null,
+          "project": null,
+          "sources": [
+            "source:codex"
+          ],
+          "synthetic": false,
+          "open_path_rejected": false
+        },
+        {
+          "id": "session:00000000-0000-0000-0000-000000000503",
+          "kind": "SESSION",
+          "label": "SYNTHETIC: Claude review",
+          "detail": null,
+          "status": null,
+          "confidence": null,
+          "stale": false,
+          "cluster_id": "source:claude-code|project:synthetic-shop",
+          "memory_id": null,
+          "session_id": "00000000-0000-0000-0000-000000000503",
+          "open_path": null,
+          "subject": null,
+          "project": null,
+          "sources": [
+            "source:claude-code"
+          ],
+          "synthetic": false,
+          "open_path_rejected": false
+        },
+        {
+          "id": "session:00000000-0000-0000-0000-000000000504",
+          "kind": "SESSION",
+          "label": "SYNTHETIC: operations note",
+          "detail": null,
+          "status": null,
+          "confidence": null,
+          "stale": false,
+          "cluster_id": "source:documents|session:00000000-0000-0000-0000-000000000504",
+          "memory_id": null,
+          "session_id": "00000000-0000-0000-0000-000000000504",
+          "open_path": null,
+          "subject": null,
+          "project": null,
+          "sources": [
+            "source:documents"
+          ],
+          "synthetic": false,
+          "open_path_rejected": false
+        },
+        {
+          "id": "evidence:00000000-0000-0000-0000-000000000201",
+          "kind": "EVIDENCE",
+          "label": "SYNTHETIC setup log",
+          "detail": "DOCUMENT",
+          "status": null,
+          "confidence": null,
+          "stale": false,
+          "cluster_id": "source:claude-code|project:synthetic-shop",
+          "memory_id": null,
+          "session_id": "00000000-0000-0000-0000-000000000501",
+          "open_path": "/?memory=00000000-0000-0000-0000-000000000101",
+          "subject": null,
+          "project": null,
+          "sources": [
+            "source:claude-code"
+          ],
+          "synthetic": false,
+          "open_path_rejected": false
+        },
+        {
+          "id": "evidence:00000000-0000-0000-0000-000000000202",
+          "kind": "EVIDENCE",
+          "label": "SYNTHETIC deployment log",
+          "detail": "DOCUMENT",
+          "status": null,
+          "confidence": null,
+          "stale": false,
+          "cluster_id": "source:claude-code|project:synthetic-shop",
+          "memory_id": null,
+          "session_id": "00000000-0000-0000-0000-000000000501",
+          "open_path": "/?memory=00000000-0000-0000-0000-000000000102",
+          "subject": null,
+          "project": null,
+          "sources": [
+            "source:claude-code"
+          ],
+          "synthetic": false,
+          "open_path_rejected": false
+        },
+        {
+          "id": "evidence:00000000-0000-0000-0000-000000000203",
+          "kind": "EVIDENCE",
+          "label": "SYNTHETIC architecture note",
+          "detail": "DOCUMENT",
+          "status": null,
+          "confidence": null,
+          "stale": false,
+          "cluster_id": "source:claude-code|project:synthetic-shop",
+          "memory_id": null,
+          "session_id": "00000000-0000-0000-0000-000000000503",
+          "open_path": "/?memory=00000000-0000-0000-0000-000000000103",
+          "subject": null,
+          "project": null,
+          "sources": [
+            "source:claude-code"
+          ],
+          "synthetic": false,
+          "open_path_rejected": false
+        },
+        {
+          "id": "evidence:00000000-0000-0000-0000-000000000204",
+          "kind": "EVIDENCE",
+          "label": "SYNTHETIC Codex finding",
+          "detail": "DOCUMENT",
+          "status": null,
+          "confidence": null,
+          "stale": false,
+          "cluster_id": "source:codex|project:synthetic-shop",
+          "memory_id": null,
+          "session_id": "00000000-0000-0000-0000-000000000502",
+          "open_path": "/?memory=00000000-0000-0000-0000-000000000103",
+          "subject": null,
+          "project": null,
+          "sources": [
+            "source:codex"
+          ],
+          "synthetic": false,
+          "open_path_rejected": false
+        },
+        {
+          "id": "evidence:00000000-0000-0000-0000-000000000205",
+          "kind": "EVIDENCE",
+          "label": "SYNTHETIC calendar entry",
+          "detail": "DOCUMENT",
+          "status": null,
+          "confidence": null,
+          "stale": false,
+          "cluster_id": "source:codex|project:synthetic-shop",
+          "memory_id": null,
+          "session_id": "00000000-0000-0000-0000-000000000502",
+          "open_path": "/?memory=00000000-0000-0000-0000-000000000104",
+          "subject": null,
+          "project": null,
+          "sources": [
+            "source:codex"
+          ],
+          "synthetic": false,
+          "open_path_rejected": false
+        },
+        {
+          "id": "evidence:00000000-0000-0000-0000-000000000206",
+          "kind": "EVIDENCE",
+          "label": "SYNTHETIC release note",
+          "detail": "DOCUMENT",
+          "status": null,
+          "confidence": null,
+          "stale": false,
+          "cluster_id": "source:codex|project:synthetic-shop",
+          "memory_id": null,
+          "session_id": "00000000-0000-0000-0000-000000000502",
+          "open_path": "/?memory=00000000-0000-0000-0000-000000000105",
+          "subject": null,
+          "project": null,
+          "sources": [
+            "source:codex"
+          ],
+          "synthetic": false,
+          "open_path_rejected": false
+        },
+        {
+          "id": "evidence:00000000-0000-0000-0000-000000000207",
+          "kind": "EVIDENCE",
+          "label": "SYNTHETIC logging note",
+          "detail": "DOCUMENT",
+          "status": null,
+          "confidence": null,
+          "stale": false,
+          "cluster_id": "source:documents|session:00000000-0000-0000-0000-000000000504",
+          "memory_id": null,
+          "session_id": "00000000-0000-0000-0000-000000000504",
+          "open_path": "/?memory=00000000-0000-0000-0000-000000000106",
+          "subject": null,
+          "project": null,
+          "sources": [
+            "source:documents"
+          ],
+          "synthetic": false,
+          "open_path_rejected": false
+        }
+      ],
+      "edges": [
+        {
+          "id": "SUPPORTED_BY:201",
+          "source": "memory:00000000-0000-0000-0000-000000000101",
+          "target": "evidence:00000000-0000-0000-0000-000000000201",
+          "kind": "SUPPORTED_BY",
+          "grouping": false,
+          "evidence_ids": [
+            "00000000-0000-0000-0000-000000000201"
+          ]
+        },
+        {
+          "id": "FROM_SESSION:201",
+          "source": "evidence:00000000-0000-0000-0000-000000000201",
+          "target": "session:00000000-0000-0000-0000-000000000501",
+          "kind": "FROM_SESSION",
+          "grouping": true,
+          "evidence_ids": []
+        },
+        {
+          "id": "SUPPORTED_BY:202",
+          "source": "memory:00000000-0000-0000-0000-000000000102",
+          "target": "evidence:00000000-0000-0000-0000-000000000202",
+          "kind": "SUPPORTED_BY",
+          "grouping": false,
+          "evidence_ids": [
+            "00000000-0000-0000-0000-000000000202"
+          ]
+        },
+        {
+          "id": "FROM_SESSION:202",
+          "source": "evidence:00000000-0000-0000-0000-000000000202",
+          "target": "session:00000000-0000-0000-0000-000000000501",
+          "kind": "FROM_SESSION",
+          "grouping": true,
+          "evidence_ids": []
+        },
+        {
+          "id": "SUPPORTED_BY:203",
+          "source": "memory:00000000-0000-0000-0000-000000000103",
+          "target": "evidence:00000000-0000-0000-0000-000000000203",
+          "kind": "SUPPORTED_BY",
+          "grouping": false,
+          "evidence_ids": [
+            "00000000-0000-0000-0000-000000000203"
+          ]
+        },
+        {
+          "id": "FROM_SESSION:203",
+          "source": "evidence:00000000-0000-0000-0000-000000000203",
+          "target": "session:00000000-0000-0000-0000-000000000503",
+          "kind": "FROM_SESSION",
+          "grouping": true,
+          "evidence_ids": []
+        },
+        {
+          "id": "SUPPORTED_BY:204",
+          "source": "memory:00000000-0000-0000-0000-000000000103",
+          "target": "evidence:00000000-0000-0000-0000-000000000204",
+          "kind": "SUPPORTED_BY",
+          "grouping": false,
+          "evidence_ids": [
+            "00000000-0000-0000-0000-000000000204"
+          ]
+        },
+        {
+          "id": "FROM_SESSION:204",
+          "source": "evidence:00000000-0000-0000-0000-000000000204",
+          "target": "session:00000000-0000-0000-0000-000000000502",
+          "kind": "FROM_SESSION",
+          "grouping": true,
+          "evidence_ids": []
+        },
+        {
+          "id": "SUPPORTED_BY:205",
+          "source": "memory:00000000-0000-0000-0000-000000000104",
+          "target": "evidence:00000000-0000-0000-0000-000000000205",
+          "kind": "SUPPORTED_BY",
+          "grouping": false,
+          "evidence_ids": [
+            "00000000-0000-0000-0000-000000000205"
+          ]
+        },
+        {
+          "id": "FROM_SESSION:205",
+          "source": "evidence:00000000-0000-0000-0000-000000000205",
+          "target": "session:00000000-0000-0000-0000-000000000502",
+          "kind": "FROM_SESSION",
+          "grouping": true,
+          "evidence_ids": []
+        },
+        {
+          "id": "SUPPORTED_BY:206",
+          "source": "memory:00000000-0000-0000-0000-000000000105",
+          "target": "evidence:00000000-0000-0000-0000-000000000206",
+          "kind": "SUPPORTED_BY",
+          "grouping": false,
+          "evidence_ids": [
+            "00000000-0000-0000-0000-000000000206"
+          ]
+        },
+        {
+          "id": "FROM_SESSION:206",
+          "source": "evidence:00000000-0000-0000-0000-000000000206",
+          "target": "session:00000000-0000-0000-0000-000000000502",
+          "kind": "FROM_SESSION",
+          "grouping": true,
+          "evidence_ids": []
+        },
+        {
+          "id": "SUPPORTED_BY:207",
+          "source": "memory:00000000-0000-0000-0000-000000000106",
+          "target": "evidence:00000000-0000-0000-0000-000000000207",
+          "kind": "SUPPORTED_BY",
+          "grouping": false,
+          "evidence_ids": [
+            "00000000-0000-0000-0000-000000000207"
+          ]
+        },
+        {
+          "id": "FROM_SESSION:207",
+          "source": "evidence:00000000-0000-0000-0000-000000000207",
+          "target": "session:00000000-0000-0000-0000-000000000504",
+          "kind": "FROM_SESSION",
+          "grouping": true,
+          "evidence_ids": []
+        },
+        {
+          "id": "SUPERSEDES:102>101",
+          "source": "memory:00000000-0000-0000-0000-000000000102",
+          "target": "memory:00000000-0000-0000-0000-000000000101",
+          "kind": "SUPERSEDES",
+          "grouping": false,
+          "evidence_ids": [
+            "00000000-0000-0000-0000-000000000202"
+          ]
+        },
+        {
+          "id": "CONTRADICTS:104>105",
+          "source": "memory:00000000-0000-0000-0000-000000000104",
+          "target": "memory:00000000-0000-0000-0000-000000000105",
+          "kind": "CONTRADICTS",
+          "grouping": false,
+          "evidence_ids": [
+            "00000000-0000-0000-0000-000000000205"
+          ]
+        },
+        {
+          "id": "DEPENDS_ON:102>103",
+          "source": "memory:00000000-0000-0000-0000-000000000102",
+          "target": "memory:00000000-0000-0000-0000-000000000103",
+          "kind": "DEPENDS_ON",
+          "grouping": false,
+          "evidence_ids": [
+            "00000000-0000-0000-0000-000000000202"
+          ]
+        }
+      ],
+      "clusters": [
+        {
+          "id": "source:claude-code",
+          "label": "Claude Code",
+          "basis": "SOURCE",
+          "size": 7,
+          "parent_id": null,
+          "total": 2
+        },
+        {
+          "id": "source:claude-code|project:synthetic-shop",
+          "label": "synthetic-shop",
+          "basis": "COLLECTION",
+          "size": 7,
+          "parent_id": "source:claude-code",
+          "total": 2
+        },
+        {
+          "id": "source:codex",
+          "label": "Codex",
+          "basis": "SOURCE",
+          "size": 6,
+          "parent_id": null,
+          "total": 2
+        },
+        {
+          "id": "source:codex|project:synthetic-shop",
+          "label": "synthetic-shop",
+          "basis": "COLLECTION",
+          "size": 6,
+          "parent_id": "source:codex",
+          "total": 2
+        },
+        {
+          "id": "source:shared",
+          "label": "Shared",
+          "basis": "SHARED",
+          "size": 1,
+          "parent_id": null,
+          "total": 1
+        },
+        {
+          "id": "source:shared|project:synthetic-shop",
+          "label": "synthetic-shop",
+          "basis": "COLLECTION",
+          "size": 1,
+          "parent_id": "source:shared",
+          "total": 1
+        },
+        {
+          "id": "source:documents",
+          "label": "Documents & notes",
+          "basis": "SOURCE",
+          "size": 3,
+          "parent_id": null,
+          "total": 1
+        },
+        {
+          "id": "source:documents|session:00000000-0000-0000-0000-000000000504",
+          "label": "SYNTHETIC: operations note",
+          "basis": "COLLECTION",
+          "size": 3,
+          "parent_id": "source:documents",
+          "total": 1
+        }
+      ],
+      "truncated": false,
+      "omitted_memories": 0,
+      "synthetic": true
+    },
+    "find": {
+      "seq": 7,
+      "question": "runtime",
+      "project": null,
+      "scope": {
+        "component": "api"
+      },
+      "unknown": false,
+      "needs_context": [
+        "environment=synthetic-production"
+      ],
+      "answers": [
+        {
+          "memory_id": "00000000-0000-0000-0000-000000000102",
+          "title": "Server A · runtime: 3.12",
+          "status": "ACCEPTED",
+          "confidence": "MEDIUM",
+          "stale": false,
+          "context": "synthetic-shop · component=api, environment=synthetic-production",
+          "in_view": true,
+          "open_path": "/?memory=00000000-0000-0000-0000-000000000102",
+          "quotes": [
+            {
+              "excerpt": "SYNTHETIC <b>runtime 3.12</b>",
+              "source_label": "SYNTHETIC build log",
+              "source": "Claude code",
+              "observed_at": "10 Sep 2026, 16:30 IST",
+              "role": "SUPPORTS"
+            },
+            {
+              "excerpt": "SYNTHETIC conflicting log",
+              "source_label": "SYNTHETIC build log",
+              "source": "Claude code",
+              "observed_at": "10 Sep 2026, 16:30 IST",
+              "role": "OPPOSES"
+            }
+          ]
+        }
+      ],
+      "evidence_path": "/?snapshot=00000000-0000-0000-0000-000000000300",
+      "message": null
+    },
+    "gone": {
+      "seq": 7,
+      "question": "runtime",
+      "project": null,
+      "scope": {
+        "component": "api"
+      },
+      "message": "Part of what answered this is no longer available."
+    },
+    "detail": {
+      "seq": 8,
+      "memory_id": "00000000-0000-0000-0000-000000000102",
+      "title": "Server A · runtime: 3.12",
+      "status": "ACCEPTED",
+      "confidence": "MEDIUM",
+      "stale": false,
+      "in_effect": true,
+      "explanation": "SYNTHETIC version",
+      "project": "synthetic-shop",
+      "scope": "component=api, environment=synthetic-production",
+      "valid": "10 Sep 2026, 16:30 IST → no end recorded",
+      "versions": [
+        {
+          "status": "HISTORICAL",
+          "confidence": "MEDIUM",
+          "valid": "Unknown → 10 Sep 2026, 16:30 IST",
+          "known": "10 Sep 2026, 16:30 IST → still known",
+          "explanation": "SYNTHETIC earlier version"
+        }
+      ],
+      "evidence": [
+        {
+          "evidence_id": "00000000-0000-0000-0000-000000000202",
+          "excerpt": "SYNTHETIC <b>runtime 3.12</b>",
+          "source_label": "SYNTHETIC build log",
+          "source_kind": "Log",
+          "agent": "Claude code",
+          "trust": "Trusted",
+          "observed_at": "10 Sep 2026, 16:30 IST",
+          "role": "SUPPORTS",
+          "independent": true,
+          "echo": false
+        }
+      ],
+      "relations": [
+        {
+          "type": "SUPERSEDES",
+          "direction": "OUT",
+          "memory_id": "00000000-0000-0000-0000-000000000101",
+          "label": "SYNTHETIC earlier value",
+          "status": "HISTORICAL"
+        }
+      ],
+      "open_path": "/?memory=00000000-0000-0000-0000-000000000102",
+      "message": null
+    },
+    "missing": {
+      "seq": 8,
+      "memory_id": "00000000-0000-0000-0000-000000000102",
+      "message": "This record is not available."
+    }
+  }
+}

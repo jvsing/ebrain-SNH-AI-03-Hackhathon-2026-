@@ -1,0 +1,2137 @@
+{
+  "responses": {
+    "GET /api/health": {
+      "$ref": "#/components/schemas/Health"
+    },
+    "GET /api/ready": {
+      "$ref": "#/components/schemas/Readiness"
+    },
+    "GET /api/v1/notice": {
+      "$ref": "#/components/schemas/NoticeView"
+    },
+    "GET /api/v1/client-config": {
+      "$ref": "#/components/schemas/ClientConfig"
+    },
+    "GET /api/v1/me": {
+      "$ref": "#/components/schemas/Me"
+    },
+    "GET /api/v1/setup": {
+      "$ref": "#/components/schemas/SetupInfo"
+    },
+    "GET /api/v1/agents/status": {
+      "$ref": "#/components/schemas/AgentStatusList"
+    },
+    "POST /api/v1/me/notice": {
+      "$ref": "#/components/schemas/Me"
+    },
+    "POST /api/v1/submissions": {
+      "$ref": "#/components/schemas/SubmissionResult"
+    },
+    "GET /api/v1/memories": {
+      "$ref": "#/components/schemas/MemoryList"
+    },
+    "GET /api/v1/memories/{memory_id}": {
+      "$ref": "#/components/schemas/MemoryDetail"
+    },
+    "POST /api/v1/ask": {
+      "$ref": "#/components/schemas/AskResult"
+    },
+    "GET /api/v1/context": {
+      "$ref": "#/components/schemas/ContextPack"
+    },
+    "GET /api/v1/evidence/{snapshot_id}": {
+      "$ref": "#/components/schemas/Snapshot"
+    },
+    "GET /api/v1/conflicts": {
+      "$ref": "#/components/schemas/ConflictList"
+    },
+    "GET /api/v1/sessions": {
+      "$ref": "#/components/schemas/SessionList"
+    },
+    "GET /api/v1/sessions/{session_id}": {
+      "$ref": "#/components/schemas/SessionDetail"
+    },
+    "POST /api/v1/forget/preview": {
+      "$ref": "#/components/schemas/ForgetPreview"
+    },
+    "POST /api/v1/forget/confirm": {
+      "$ref": "#/components/schemas/ForgetReceipt"
+    },
+    "GET /api/v1/graph": {
+      "$ref": "#/components/schemas/GraphPayload"
+    },
+    "POST /api/v1/demo/load": {
+      "$ref": "#/components/schemas/DemoLoadResult"
+    },
+    "GET /api/v1/session": {
+      "$ref": "#/components/schemas/SessionView"
+    },
+    "POST /api/v1/session/logout": {
+      "$ref": "#/components/schemas/LogoutResult"
+    },
+    "POST /api/v1/session/logout-all": {
+      "$ref": "#/components/schemas/LogoutResult"
+    }
+  },
+  "schemas": {
+    "AcknowledgeNotice": {
+      "type": "object",
+      "required": [
+        "version"
+      ],
+      "properties": {
+        "version": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "AgentKind": {
+      "type": "string",
+      "enum": [
+        "CLAUDE_CODE",
+        "CODEX",
+        "WEB",
+        "IMPORT",
+        "DEMO"
+      ]
+    },
+    "AgentStatus": {
+      "type": "object",
+      "required": [
+        "agent_kind",
+        "session_count",
+        "last_received_at"
+      ],
+      "properties": {
+        "agent_kind": {
+          "type": "string",
+          "enum": [
+            "CLAUDE_CODE",
+            "CODEX"
+          ]
+        },
+        "session_count": {
+          "type": "integer"
+        },
+        "last_received_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "AgentStatusList": {
+      "type": "object",
+      "required": [
+        "items",
+        "server_time"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/AgentStatus"
+          }
+        },
+        "server_time": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false
+    },
+    "AskRequest": {
+      "type": "object",
+      "required": [
+        "question"
+      ],
+      "properties": {
+        "question": {
+          "type": "string"
+        },
+        "project": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "scope": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "valid_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "known_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "AskResult": {
+      "type": "object",
+      "required": [
+        "question",
+        "answers",
+        "unknown",
+        "snapshot_id",
+        "evidence_path",
+        "valid_at",
+        "known_at"
+      ],
+      "properties": {
+        "question": {
+          "type": "string"
+        },
+        "answers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/MemorySummary"
+          }
+        },
+        "needs_context": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "unknown": {
+          "type": "boolean"
+        },
+        "snapshot_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "evidence_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "valid_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "known_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "retrieval": {
+          "type": "string",
+          "const": "KEYWORD"
+        }
+      },
+      "additionalProperties": false
+    },
+    "CandidateClaim": {
+      "type": "object",
+      "required": [
+        "subject",
+        "predicate",
+        "value",
+        "evidence_ref",
+        "excerpt"
+      ],
+      "properties": {
+        "subject": {
+          "type": "string"
+        },
+        "subject_aliases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "predicate": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "evidence_ref": {
+          "type": "string"
+        },
+        "excerpt": {
+          "type": "string"
+        },
+        "polarity": {
+          "$ref": "#/components/schemas/Polarity"
+        },
+        "modality": {
+          "$ref": "#/components/schemas/Modality"
+        },
+        "temporal_kind": {
+          "$ref": "#/components/schemas/TemporalKind"
+        },
+        "valid_from": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "valid_to": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "change_hint": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ChangeHint"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "depends_on": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SlotRef"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "ChangeHint": {
+      "type": "string",
+      "enum": [
+        "SUPERSEDES",
+        "REFINES",
+        "CORRECTS"
+      ]
+    },
+    "ClaimLayer": {
+      "type": "string",
+      "enum": [
+        "BASE",
+        "OVERRIDE"
+      ]
+    },
+    "ClaimStatus": {
+      "type": "string",
+      "enum": [
+        "ACCEPTED",
+        "PROPOSAL",
+        "REJECTED",
+        "QUARANTINED",
+        "DISPUTED",
+        "NEEDS_REVIEW",
+        "HISTORICAL",
+        "RETRACTED"
+      ]
+    },
+    "ClientConfig": {
+      "type": "object",
+      "required": [
+        "supabase_url",
+        "publishable_key"
+      ],
+      "properties": {
+        "supabase_url": {
+          "type": "string"
+        },
+        "publishable_key": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ClusterBasis": {
+      "type": "string",
+      "enum": [
+        "PROJECT",
+        "SUBJECT",
+        "RELATIONS",
+        "UNCLASSIFIED",
+        "SOURCE",
+        "SHARED",
+        "COLLECTION"
+      ]
+    },
+    "Confidence": {
+      "type": "string",
+      "enum": [
+        "HIGH",
+        "MEDIUM",
+        "LOW",
+        "UNKNOWN"
+      ]
+    },
+    "Conflict": {
+      "type": "object",
+      "required": [
+        "subject",
+        "predicate",
+        "scope",
+        "sides",
+        "kind"
+      ],
+      "properties": {
+        "subject": {
+          "type": "string"
+        },
+        "predicate": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "sides": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ConflictSide"
+          }
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "DISPUTED",
+            "QUARANTINED",
+            "NEEDS_REVIEW"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "ConflictList": {
+      "type": "object",
+      "required": [
+        "items"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/Conflict"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "ConflictSide": {
+      "type": "object",
+      "required": [
+        "memory",
+        "evidence"
+      ],
+      "properties": {
+        "memory": {
+          "$ref": "#/components/schemas/MemorySummary"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/EvidenceView"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "ContextPack": {
+      "type": "object",
+      "required": [
+        "project",
+        "items",
+        "disputed_or_review",
+        "generated_at"
+      ],
+      "properties": {
+        "project": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/MemorySummary"
+          }
+        },
+        "disputed_or_review": {
+          "type": "integer"
+        },
+        "generated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false
+    },
+    "DecisionView": {
+      "type": "object",
+      "required": [
+        "candidate_index",
+        "action",
+        "reason_code",
+        "explanation"
+      ],
+      "properties": {
+        "candidate_index": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "action": {
+          "$ref": "#/components/schemas/ResolutionAction"
+        },
+        "reason_code": {
+          "type": "string"
+        },
+        "explanation": {
+          "type": "string"
+        },
+        "memory_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "affected_memory_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "DemoLoadResult": {
+      "type": "object",
+      "required": [
+        "sessions_submitted",
+        "decisions"
+      ],
+      "properties": {
+        "sessions_submitted": {
+          "type": "integer"
+        },
+        "decisions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/DecisionView"
+          }
+        },
+        "synthetic": {
+          "type": "boolean",
+          "const": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "EdgeKind": {
+      "type": "string",
+      "enum": [
+        "ABOUT",
+        "FROM_SESSION",
+        "SUPPORTED_BY",
+        "OPPOSED_BY",
+        "SUPERSEDES",
+        "REFINES",
+        "CONTRADICTS",
+        "DEPENDS_ON",
+        "RELATED"
+      ]
+    },
+    "EvidenceInput": {
+      "type": "object",
+      "required": [
+        "ref",
+        "source_kind",
+        "source_label",
+        "content"
+      ],
+      "properties": {
+        "ref": {
+          "type": "string"
+        },
+        "source_kind": {
+          "$ref": "#/components/schemas/SourceKind"
+        },
+        "source_label": {
+          "type": "string"
+        },
+        "content": {
+          "type": "string"
+        },
+        "origin_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "declared_trust": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/TrustClass"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "is_ebrain_echo": {
+          "type": "boolean"
+        },
+        "derived_from_evidence_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "EvidenceRole": {
+      "type": "string",
+      "enum": [
+        "SUPPORTING",
+        "OPPOSING",
+        "MISSING"
+      ]
+    },
+    "EvidenceView": {
+      "type": "object",
+      "required": [
+        "evidence_id",
+        "session_id",
+        "agent_kind",
+        "source_kind",
+        "source_label",
+        "trust_class",
+        "author_label",
+        "origin_ref",
+        "observed_at",
+        "excerpt",
+        "role",
+        "independent",
+        "is_ebrain_echo"
+      ],
+      "properties": {
+        "evidence_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "session_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "agent_kind": {
+          "$ref": "#/components/schemas/AgentKind"
+        },
+        "source_kind": {
+          "$ref": "#/components/schemas/SourceKind"
+        },
+        "source_label": {
+          "type": "string"
+        },
+        "trust_class": {
+          "$ref": "#/components/schemas/TrustClass"
+        },
+        "author_label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "origin_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "excerpt": {
+          "type": "string"
+        },
+        "role": {
+          "$ref": "#/components/schemas/SupportRole"
+        },
+        "independent": {
+          "type": "boolean"
+        },
+        "is_ebrain_echo": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ForgetConfirm": {
+      "type": "object",
+      "required": [
+        "target_kind",
+        "target_id",
+        "expected_revision",
+        "confirm"
+      ],
+      "properties": {
+        "target_kind": {
+          "$ref": "#/components/schemas/ForgetTargetKind"
+        },
+        "target_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "expected_revision": {
+          "type": "integer"
+        },
+        "confirm": {
+          "type": "boolean",
+          "const": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "ForgetPreview": {
+      "type": "object",
+      "required": [
+        "target_kind",
+        "target_id",
+        "revision",
+        "sessions",
+        "evidence_items",
+        "memories",
+        "dependents",
+        "warnings"
+      ],
+      "properties": {
+        "target_kind": {
+          "$ref": "#/components/schemas/ForgetTargetKind"
+        },
+        "target_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "sessions": {
+          "type": "integer"
+        },
+        "evidence_items": {
+          "type": "integer"
+        },
+        "memories": {
+          "type": "integer"
+        },
+        "dependents": {
+          "type": "integer"
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "ForgetReceipt": {
+      "type": "object",
+      "required": [
+        "operation_id",
+        "completed_at",
+        "revision",
+        "purged_evidence_items",
+        "purged_memories"
+      ],
+      "properties": {
+        "operation_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "completed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "purged_evidence_items": {
+          "type": "integer"
+        },
+        "purged_memories": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ForgetRequest": {
+      "type": "object",
+      "required": [
+        "target_kind",
+        "target_id"
+      ],
+      "properties": {
+        "target_kind": {
+          "$ref": "#/components/schemas/ForgetTargetKind"
+        },
+        "target_id": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ForgetTargetKind": {
+      "type": "string",
+      "enum": [
+        "SESSION",
+        "EVIDENCE",
+        "MEMORY"
+      ]
+    },
+    "GraphCluster": {
+      "type": "object",
+      "required": [
+        "id",
+        "label",
+        "basis",
+        "size"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "basis": {
+          "$ref": "#/components/schemas/ClusterBasis"
+        },
+        "size": {
+          "type": "integer"
+        },
+        "parent_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "total": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "GraphEdge": {
+      "type": "object",
+      "required": [
+        "id",
+        "source",
+        "target",
+        "kind",
+        "grouping"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/components/schemas/EdgeKind"
+        },
+        "grouping": {
+          "type": "boolean"
+        },
+        "evidence_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "GraphNode": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "label"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/components/schemas/NodeKind"
+        },
+        "label": {
+          "type": "string"
+        },
+        "detail": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/ClaimStatus"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/Confidence"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stale": {
+          "type": "boolean"
+        },
+        "cluster_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "memory_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "open_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "subject": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "project": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "synthetic": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "GraphPayload": {
+      "type": "object",
+      "required": [
+        "revision",
+        "generated_at",
+        "nodes",
+        "edges",
+        "clusters"
+      ],
+      "properties": {
+        "revision": {
+          "type": "integer"
+        },
+        "generated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/GraphNode"
+          }
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/GraphEdge"
+          }
+        },
+        "clusters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/GraphCluster"
+          }
+        },
+        "truncated": {
+          "type": "boolean"
+        },
+        "omitted_memories": {
+          "type": "integer"
+        },
+        "synthetic": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Health": {
+      "type": "object",
+      "required": [
+        "status",
+        "version"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "const": "ok"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "LogoutResult": {
+      "type": "object",
+      "required": [
+        "confirmed"
+      ],
+      "properties": {
+        "confirmed": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ManualInstall": {
+      "type": "object",
+      "required": [
+        "windows",
+        "unix"
+      ],
+      "properties": {
+        "windows": {
+          "type": "string"
+        },
+        "unix": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Me": {
+      "type": "object",
+      "required": [
+        "user_id",
+        "github_login",
+        "notice_acknowledged",
+        "workspace_id"
+      ],
+      "properties": {
+        "user_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "github_login": {
+          "type": "string"
+        },
+        "notice_acknowledged": {
+          "type": "boolean"
+        },
+        "workspace_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "MemoryDetail": {
+      "type": "object",
+      "required": [
+        "memory",
+        "versions",
+        "evidence",
+        "relations"
+      ],
+      "properties": {
+        "memory": {
+          "$ref": "#/components/schemas/MemorySummary"
+        },
+        "versions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/MemoryVersionView"
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/EvidenceView"
+          }
+        },
+        "relations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/RelationView"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "MemoryList": {
+      "type": "object",
+      "required": [
+        "items",
+        "valid_at",
+        "known_at",
+        "revision"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/MemorySummary"
+          }
+        },
+        "valid_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "known_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "revision": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false
+    },
+    "MemorySummary": {
+      "type": "object",
+      "required": [
+        "memory_id",
+        "project",
+        "subject",
+        "predicate",
+        "value",
+        "scope",
+        "layer",
+        "status",
+        "confidence",
+        "stale",
+        "reason_code",
+        "explanation",
+        "valid_from",
+        "valid_to"
+      ],
+      "properties": {
+        "memory_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "project": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "predicate": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "layer": {
+          "$ref": "#/components/schemas/ClaimLayer"
+        },
+        "status": {
+          "$ref": "#/components/schemas/ClaimStatus"
+        },
+        "confidence": {
+          "$ref": "#/components/schemas/Confidence"
+        },
+        "stale": {
+          "type": "boolean"
+        },
+        "reason_code": {
+          "type": "string"
+        },
+        "explanation": {
+          "type": "string"
+        },
+        "valid_from": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "valid_to": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "in_effect": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "MemoryVersionView": {
+      "type": "object",
+      "required": [
+        "status",
+        "confidence",
+        "valid_from",
+        "valid_to",
+        "known_from",
+        "known_to",
+        "reason_code",
+        "explanation"
+      ],
+      "properties": {
+        "status": {
+          "$ref": "#/components/schemas/ClaimStatus"
+        },
+        "confidence": {
+          "$ref": "#/components/schemas/Confidence"
+        },
+        "valid_from": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "valid_to": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "known_from": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "known_to": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason_code": {
+          "type": "string"
+        },
+        "explanation": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Modality": {
+      "type": "string",
+      "enum": [
+        "STATEMENT",
+        "DECISION",
+        "PLAN",
+        "PROPOSAL",
+        "REJECTED",
+        "HEDGED"
+      ]
+    },
+    "NodeKind": {
+      "type": "string",
+      "enum": [
+        "SUBJECT",
+        "MEMORY",
+        "EVIDENCE",
+        "SESSION"
+      ]
+    },
+    "NoticeView": {
+      "type": "object",
+      "required": [
+        "version",
+        "text"
+      ],
+      "properties": {
+        "version": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "PlatformCommands": {
+      "type": "object",
+      "required": [
+        "windows",
+        "unix"
+      ],
+      "properties": {
+        "windows": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "unix": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "Polarity": {
+      "type": "string",
+      "enum": [
+        "POSITIVE",
+        "NEGATIVE"
+      ]
+    },
+    "Problem": {
+      "type": "object",
+      "required": [
+        "type",
+        "title",
+        "status",
+        "code",
+        "request_id"
+      ],
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "status": {
+          "type": "integer"
+        },
+        "code": {
+          "type": "string"
+        },
+        "request_id": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Readiness": {
+      "type": "object",
+      "required": [
+        "sign_in",
+        "database",
+        "schema_baseline"
+      ],
+      "properties": {
+        "sign_in": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "not_configured"
+          ]
+        },
+        "database": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "unavailable",
+            "not_configured",
+            "over_privileged"
+          ]
+        },
+        "schema_baseline": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "RelationType": {
+      "type": "string",
+      "enum": [
+        "SUPERSEDES",
+        "REFINES",
+        "CONTRADICTS",
+        "DEPENDS_ON",
+        "RELATED"
+      ]
+    },
+    "RelationView": {
+      "type": "object",
+      "required": [
+        "type",
+        "direction",
+        "memory_id",
+        "label",
+        "status"
+      ],
+      "properties": {
+        "type": {
+          "$ref": "#/components/schemas/RelationType"
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "OUT",
+            "IN"
+          ]
+        },
+        "memory_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "label": {
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/components/schemas/ClaimStatus"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ResolutionAction": {
+      "type": "string",
+      "enum": [
+        "ACCEPT",
+        "REPLACE",
+        "MODIFY",
+        "COEXIST",
+        "CORROBORATE",
+        "REJECT",
+        "QUARANTINE",
+        "DISPUTE"
+      ]
+    },
+    "SessionDetail": {
+      "type": "object",
+      "required": [
+        "session",
+        "evidence"
+      ],
+      "properties": {
+        "session": {
+          "$ref": "#/components/schemas/SessionSummary"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SessionEvidence"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "SessionEvidence": {
+      "type": "object",
+      "required": [
+        "evidence_id",
+        "source_kind",
+        "source_label",
+        "trust_class",
+        "content",
+        "observed_at",
+        "injection_flagged",
+        "redaction_count"
+      ],
+      "properties": {
+        "evidence_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "source_kind": {
+          "$ref": "#/components/schemas/SourceKind"
+        },
+        "source_label": {
+          "type": "string"
+        },
+        "trust_class": {
+          "$ref": "#/components/schemas/TrustClass"
+        },
+        "content": {
+          "type": "string"
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "injection_flagged": {
+          "type": "boolean"
+        },
+        "redaction_count": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false
+    },
+    "SessionInput": {
+      "type": "object",
+      "required": [
+        "agent_kind",
+        "external_session_id"
+      ],
+      "properties": {
+        "agent_kind": {
+          "$ref": "#/components/schemas/AgentKind"
+        },
+        "external_session_id": {
+          "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "project": {
+          "type": "string"
+        },
+        "author_label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "SessionList": {
+      "type": "object",
+      "required": [
+        "items"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SessionSummary"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "SessionSummary": {
+      "type": "object",
+      "required": [
+        "session_id",
+        "agent_kind",
+        "title",
+        "project",
+        "author_label",
+        "submitted_at",
+        "evidence_count"
+      ],
+      "properties": {
+        "session_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "agent_kind": {
+          "$ref": "#/components/schemas/AgentKind"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "project": {
+          "type": "string"
+        },
+        "author_label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "submitted_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "evidence_count": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false
+    },
+    "SessionView": {
+      "type": "object",
+      "required": [
+        "me",
+        "csrf_token",
+        "expires_at",
+        "idle_expires_at"
+      ],
+      "properties": {
+        "me": {
+          "$ref": "#/components/schemas/Me"
+        },
+        "csrf_token": {
+          "type": "string"
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "idle_expires_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false
+    },
+    "SetupInfo": {
+      "type": "object",
+      "required": [
+        "server",
+        "windows_command",
+        "unix_command",
+        "restore_windows_command",
+        "restore_unix_command",
+        "restore_periods",
+        "restore_min",
+        "restore_max",
+        "restore_prompt",
+        "demo_save_prompt",
+        "demo_ask_prompt",
+        "manage_commands",
+        "disconnect_commands",
+        "manual_install",
+        "package_path",
+        "package_file"
+      ],
+      "properties": {
+        "server": {
+          "type": "string"
+        },
+        "windows_command": {
+          "type": "string"
+        },
+        "unix_command": {
+          "type": "string"
+        },
+        "restore_windows_command": {
+          "type": "string"
+        },
+        "restore_unix_command": {
+          "type": "string"
+        },
+        "restore_periods": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "restore_min": {
+          "type": "integer"
+        },
+        "restore_max": {
+          "type": "integer"
+        },
+        "restore_prompt": {
+          "type": "string"
+        },
+        "demo_save_prompt": {
+          "type": "string"
+        },
+        "demo_ask_prompt": {
+          "type": "string"
+        },
+        "manage_commands": {
+          "$ref": "#/components/schemas/PlatformCommands"
+        },
+        "disconnect_commands": {
+          "$ref": "#/components/schemas/PlatformCommands"
+        },
+        "manual_install": {
+          "$ref": "#/components/schemas/ManualInstall"
+        },
+        "package_path": {
+          "type": "string"
+        },
+        "package_file": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "SlotRef": {
+      "type": "object",
+      "required": [
+        "subject",
+        "predicate"
+      ],
+      "properties": {
+        "subject": {
+          "type": "string"
+        },
+        "predicate": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "Snapshot": {
+      "type": "object",
+      "required": [
+        "snapshot_id",
+        "question",
+        "created_at",
+        "valid_at",
+        "known_at",
+        "rule_set_version",
+        "items",
+        "unavailable"
+      ],
+      "properties": {
+        "snapshot_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "question": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "valid_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "known_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "rule_set_version": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SnapshotItem"
+          }
+        },
+        "unavailable": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "SnapshotItem": {
+      "type": "object",
+      "required": [
+        "role",
+        "memory",
+        "evidence",
+        "description"
+      ],
+      "properties": {
+        "role": {
+          "$ref": "#/components/schemas/EvidenceRole"
+        },
+        "memory": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/MemorySummary"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "evidence": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/EvidenceView"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "SourceKind": {
+      "type": "string",
+      "enum": [
+        "DOCUMENT",
+        "LOG",
+        "USER_STATEMENT",
+        "AGENT_OBSERVATION",
+        "TOOL_OUTPUT",
+        "CHAT_SUMMARY"
+      ]
+    },
+    "Submission": {
+      "type": "object",
+      "required": [
+        "session",
+        "evidence",
+        "idempotency_key"
+      ],
+      "properties": {
+        "session": {
+          "$ref": "#/components/schemas/SessionInput"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/EvidenceInput"
+          }
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/CandidateClaim"
+          }
+        },
+        "idempotency_key": {
+          "type": "string"
+        },
+        "dry_run": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "SubmissionNotice": {
+      "type": "object",
+      "required": [
+        "code"
+      ],
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "evidence_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "candidate_index": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "SubmissionResult": {
+      "type": "object",
+      "required": [
+        "session_id",
+        "dry_run",
+        "revision",
+        "decisions",
+        "notices"
+      ],
+      "properties": {
+        "session_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dry_run": {
+          "type": "boolean"
+        },
+        "revision": {
+          "type": "integer"
+        },
+        "decisions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/DecisionView"
+          }
+        },
+        "notices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/SubmissionNotice"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "SupportRole": {
+      "type": "string",
+      "enum": [
+        "SUPPORTS",
+        "OPPOSES"
+      ]
+    },
+    "TemporalKind": {
+      "type": "string",
+      "enum": [
+        "BASE",
+        "OVERRIDE"
+      ]
+    },
+    "TrustClass": {
+      "type": "string",
+      "enum": [
+        "AUTHORITATIVE",
+        "TRUSTED",
+        "UNVERIFIED"
+      ]
+    }
+  }
+}

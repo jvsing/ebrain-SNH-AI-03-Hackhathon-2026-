@@ -31,7 +31,7 @@ def memory(number: int) -> str:
 M101, M102, M103, M105, M107 = (memory(n) for n in (101, 102, 103, 105, 107))
 E202 = "evidence:00000000-0000-0000-0000-000000000202"
 CODEX = "source:codex"
-MESH = "document.querySelector('[data-testid^=stBidiComponent]').shadowRoot"
+STREAMLIT_HOST = "[data-testid^=stBidiComponent]"
 
 # The component alone, on a synthetic source-grouped payload. "Next data" changes the payload step by step.
 SCRIPT = f"""
@@ -150,9 +150,18 @@ def app_site(browser: Any, tmp_path_factory: pytest.TempPathFactory) -> Iterator
 class Mesh:
     """One open mesh page, with everything it requested and every error it raised."""
 
-    def __init__(self, browser: Any, url: str, width: int = 1280, motion: str = "reduce", init: str | None = None):
+    def __init__(
+        self,
+        browser: Any,
+        url: str,
+        width: int = 1280,
+        motion: str = "reduce",
+        init: str | None = None,
+        host: str = STREAMLIT_HOST,
+    ):
         # Reduced motion starts the mesh without auto-rotation and makes every transition immediate.
         self.context = browser.new_context(viewport={"width": width, "height": 900}, reduced_motion=motion)
+        self.shadow = f"document.querySelector({host!r}).shadowRoot"
         self.requests: list[str] = []
         self.errors: list[str] = []
         self.dialogs: list[str] = []
@@ -170,7 +179,7 @@ class Mesh:
 
     def ask(self, expression: str) -> Any:
         """Evaluates with `m`, the mounted component's test handle."""
-        return self.page.evaluate(f"() => {{ const m = {MESH}.__ebrainMesh; return ({expression}); }}")
+        return self.page.evaluate(f"() => {{ const m = {self.shadow}.__ebrainMesh; return ({expression}); }}")
 
     def settle(self) -> None:
         """Waits for drawn frames: levels, brightness and the level attribute change on a frame, not on a click."""
@@ -184,7 +193,9 @@ class Mesh:
 
     def until(self, name: str, value: str) -> None:
         self.page.wait_for_function(
-            f"([n, v]) => ({MESH}.querySelector('.mesh').dataset[n] ?? '') === v", arg=[name, value], timeout=15000
+            f"([n, v]) => ({self.shadow}.querySelector('.mesh').dataset[n] ?? '') === v",
+            arg=[name, value],
+            timeout=15000,
         )
 
     def at(self, record: str) -> tuple[float, float]:
@@ -217,9 +228,11 @@ class Mesh:
             self.context.close()
 
 
-def test_the_universe_is_drawn_and_a_pointed_cluster_lights(browser: Any, site: str) -> None:
+def test_the_universe_is_drawn_and_a_pointed_cluster_lights(
+    browser: Any, site: str, host: str = STREAMLIT_HOST
+) -> None:
     image_module = pytest.importorskip("PIL.Image")
-    mesh = Mesh(browser, site)
+    mesh = Mesh(browser, site, host=host)
     page = mesh.page
     assert mesh.data("state") == "ready" and mesh.data("level") == "1"
     assert page.get_by_text("SYNTHETIC DEMONSTRATION DATA", exact=True).is_visible()
@@ -239,8 +252,8 @@ def test_the_universe_is_drawn_and_a_pointed_cluster_lights(browser: Any, site: 
     mesh.close(site)
 
 
-def test_levels_follow_zoom_with_hysteresis(browser: Any, site: str) -> None:
-    mesh = Mesh(browser, site)
+def test_levels_follow_zoom_with_hysteresis(browser: Any, site: str, host: str = STREAMLIT_HOST) -> None:
+    mesh = Mesh(browser, site, host=host)
     for zoom, level in ((1.85, "2"), (1.7, "2"), (1.6, "1"), (3.3, "3"), (3.0, "3"), (2.9, "2"), (1.0, "1")):
         mesh.zoom(zoom)
         time.sleep(0.25)
@@ -256,8 +269,8 @@ def test_levels_follow_zoom_with_hysteresis(browser: Any, site: str) -> None:
     mesh.close(site)
 
 
-def test_positions_survive_a_reload_and_new_data(browser: Any, site: str) -> None:
-    mesh = Mesh(browser, site)
+def test_positions_survive_a_reload_and_new_data(browser: Any, site: str, host: str = STREAMLIT_HOST) -> None:
+    mesh = Mesh(browser, site, host=host)
     records = [M101, M102, M103, M105, E202, CODEX, "source:shared|project:synthetic-shop"]
     read = f"{records!r}.map((id) => m.worldPosition(id))"
     first = mesh.ask(read)
@@ -269,21 +282,21 @@ def test_positions_survive_a_reload_and_new_data(browser: Any, site: str) -> Non
     mesh.ask("(m.__marker = 7)")
     assert mesh.ask(f"m.worldPosition('{M107}')") is None
     mesh.next_data()
-    mesh.page.wait_for_function(f"() => {MESH}.__ebrainMesh.worldPosition('{M107}') !== null", timeout=15000)
+    mesh.page.wait_for_function(f"() => {mesh.shadow}.__ebrainMesh.worldPosition('{M107}') !== null", timeout=15000)
     assert mesh.ask("m.__marker") == 7, "the component was rebuilt instead of updated"
     assert mesh.ask(read) == first
     mesh.close(site)
 
 
-def test_a_memory_that_changes_cluster_glides_there(browser: Any, site: str) -> None:
-    mesh = Mesh(browser, site, motion="no-preference")
+def test_a_memory_that_changes_cluster_glides_there(browser: Any, site: str, host: str = STREAMLIT_HOST) -> None:
+    mesh = Mesh(browser, site, motion="no-preference", host=host)
     mesh.next_data()
-    mesh.page.wait_for_function(f"() => {MESH}.__ebrainMesh.worldPosition('{M107}') !== null", timeout=15000)
+    mesh.page.wait_for_function(f"() => {mesh.shadow}.__ebrainMesh.worldPosition('{M107}') !== null", timeout=15000)
     time.sleep(0.5)
     before = mesh.ask(f"m.worldPosition('{M102}')")
     mesh.page.evaluate(
         f"""() => {{ window.__path = []; const step = () => {{
-          window.__path.push({MESH}.__ebrainMesh.worldPosition('{M102}'));
+          window.__path.push({mesh.shadow}.__ebrainMesh.worldPosition('{M102}'));
           if (window.__path.length < 600) requestAnimationFrame(step); }}; requestAnimationFrame(step); }}"""
     )
     mesh.next_data()
@@ -298,8 +311,8 @@ def test_a_memory_that_changes_cluster_glides_there(browser: Any, site: str) -> 
     mesh.close(site)
 
 
-def test_a_removed_record_loses_its_panel_at_once(browser: Any, site: str) -> None:
-    mesh = Mesh(browser, site)
+def test_a_removed_record_loses_its_panel_at_once(browser: Any, site: str, host: str = STREAMLIT_HOST) -> None:
+    mesh = Mesh(browser, site, host=host)
     mesh.choose("python version: 3.12")
     assert mesh.data("selected") == M102 and "python version: 3.12" in mesh.title()
     mesh.page.locator("button.lens-open").click()
@@ -310,13 +323,13 @@ def test_a_removed_record_loses_its_panel_at_once(browser: Any, site: str) -> No
     mesh.until("lens", "")
     mesh.until("selected", "")
     assert mesh.page.locator(".panel").is_hidden()
-    assert "3.12" not in mesh.page.evaluate(f"() => {MESH}.querySelector('.mesh').textContent")
+    assert "3.12" not in mesh.page.evaluate(f"() => {mesh.shadow}.querySelector('.mesh').textContent")
     assert mesh.ask(f"m.worldPosition('{M102}')") is None
     mesh.close(site)
 
 
-def test_the_panel_the_evidence_view_and_focus(browser: Any, site: str) -> None:
-    mesh = Mesh(browser, site)
+def test_the_panel_the_evidence_view_and_focus(browser: Any, site: str, host: str = STREAMLIT_HOST) -> None:
+    mesh = Mesh(browser, site, host=host)
     page = mesh.page
     mesh.choose("python version: 3.12")
     panel = page.locator(".panel").inner_text()
@@ -380,8 +393,8 @@ def test_the_panel_the_evidence_view_and_focus(browser: Any, site: str) -> None:
     mesh.close(site)
 
 
-def test_find_in_view(browser: Any, site: str) -> None:
-    mesh = Mesh(browser, site)
+def test_find_in_view(browser: Any, site: str, host: str = STREAMLIT_HOST) -> None:
+    mesh = Mesh(browser, site, host=host)
     page = mesh.page
     mesh.find("codex disputed")
     assert page.locator("button.result").count() == 2
@@ -397,8 +410,8 @@ def test_find_in_view(browser: Any, site: str) -> None:
     mesh.close(site)
 
 
-def test_hostile_text_stays_text(browser: Any, site: str) -> None:
-    mesh = Mesh(browser, site + "/?hostile=1")
+def test_hostile_text_stays_text(browser: Any, site: str, host: str = STREAMLIT_HOST) -> None:
+    mesh = Mesh(browser, site + "/?hostile=1", host=host)
     page = mesh.page
     mesh.page.mouse.move(*mesh.at(CODEX))
     mesh.choose("</script> shared")
@@ -415,16 +428,16 @@ def test_hostile_text_stays_text(browser: Any, site: str) -> None:
     mesh.close(site)
 
 
-def test_a_project_grouped_payload_still_draws(browser: Any, site: str) -> None:
-    mesh = Mesh(browser, site + "/?v1=1")
+def test_a_project_grouped_payload_still_draws(browser: Any, site: str, host: str = STREAMLIT_HOST) -> None:
+    mesh = Mesh(browser, site + "/?v1=1", host=host)
     assert mesh.data("state") == "ready"
     mesh.choose("python version: 3.12")
     assert "python version: 3.12" in mesh.title()
     mesh.close(site)
 
 
-def test_without_a_canvas_the_records_stay_reachable(browser: Any, site: str) -> None:
-    mesh = Mesh(browser, site, init="HTMLCanvasElement.prototype.getContext = () => null;")
+def test_without_a_canvas_the_records_stay_reachable(browser: Any, site: str, host: str = STREAMLIT_HOST) -> None:
+    mesh = Mesh(browser, site, init="HTMLCanvasElement.prototype.getContext = () => null;", host=host)
     assert mesh.data("state") == "no-canvas"
     assert "No substitute picture is shown" in mesh.page.locator(".unavailable").inner_text()
     mesh.choose("python version: 3.12")

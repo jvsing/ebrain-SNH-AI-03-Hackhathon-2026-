@@ -10,9 +10,9 @@ import hashlib
 import secrets
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 from urllib.parse import urlencode
 from uuid import UUID
 
@@ -44,6 +44,13 @@ class Principal:
     github_login: str
     session_id: str
     signed_in_at: int
+
+
+@dataclass(frozen=True)
+class SessionTokens:
+    access_token: str = field(repr=False)
+    refresh_token: str = field(repr=False)
+    expires_in: int
 
 
 def pkce_pair() -> tuple[str, str]:
@@ -97,6 +104,34 @@ class SupabaseAuth:
         if response.status_code != 200:
             raise Unauthenticated("code exchange refused")
         return str(response.json()["access_token"])
+
+    def _session_tokens(self, grant: str, body: dict[str, str]) -> SessionTokens:
+        response = self._send("POST", f"/token?grant_type={grant}", json=body)
+        if response.status_code != 200:
+            raise Unauthenticated("session exchange refused")
+        try:
+            payload = response.json()
+            access, refresh, lifetime = payload["access_token"], payload["refresh_token"], payload["expires_in"]
+        except (ValueError, KeyError, TypeError):
+            raise AuthUnavailable("invalid session response") from None
+        if not isinstance(access, str) or not access or not isinstance(refresh, str) or not refresh:
+            raise AuthUnavailable("invalid session tokens")
+        if type(lifetime) is not int or lifetime < 1:
+            raise AuthUnavailable("invalid session lifetime")
+        return SessionTokens(access, refresh, lifetime)
+
+    def exchange_session(self, code: str, verifier: str) -> SessionTokens:
+        return self._session_tokens("pkce", {"auth_code": code, "code_verifier": verifier})
+
+    def refresh_session(self, refresh_token: str) -> SessionTokens:
+        return self._session_tokens("refresh_token", {"refresh_token": refresh_token})
+
+    def logout(self, token: str, scope: Literal["local", "global"]) -> bool:
+        return self._send("POST", f"/logout?scope={scope}", token).is_success
+
+    def token_refused(self, token: str) -> bool:
+        """Confirm the old token was refused by the provider itself."""
+        return self._send("GET", "/user", token).status_code in (401, 403)
 
     def verify_claims(self, token: str) -> dict[str, Any]:
         """Signature, issuer, audience and expiry. This alone never admits a caller."""

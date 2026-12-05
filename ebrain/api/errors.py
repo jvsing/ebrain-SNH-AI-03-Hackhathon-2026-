@@ -20,9 +20,10 @@ MAX_SUBMISSION_BODY = 3 * 1024 * 1024
 
 
 class ApiError(Exception):
-    def __init__(self, status: int, code: str, title: str) -> None:
+    def __init__(self, status: int, code: str, title: str, *, discard_cookie: bool = False) -> None:
         super().__init__(code)
         self.status, self.code, self.title = status, code, title
+        self.discard_cookie = discard_cookie
 
 
 def problem(status: int, code: str, title: str) -> JSONResponse:
@@ -33,7 +34,12 @@ def problem(status: int, code: str, title: str) -> JSONResponse:
         code=code,
         request_id="req_" + secrets.token_hex(8),
     )
-    return JSONResponse(body.model_dump(), status_code=status, media_type="application/problem+json")
+    return JSONResponse(
+        body.model_dump(),
+        status_code=status,
+        media_type="application/problem+json",
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 def not_found() -> ApiError:
@@ -67,6 +73,7 @@ class Guard:
                 return
             if not message.get("more_body", False):
                 break
+        scope.setdefault("state", {})["has_body"] = bool(body)
 
         delivered = False
 
@@ -83,7 +90,8 @@ class Guard:
             nonlocal started
             if message["type"] == "http.response.start":
                 started = True
-                message["headers"] = [*message.get("headers", []), (b"cache-control", b"no-store")]
+                headers = [(name, value) for name, value in message.get("headers", []) if name != b"cache-control"]
+                message["headers"] = [*headers, (b"cache-control", b"no-store")]
             await send(message)
 
         try:

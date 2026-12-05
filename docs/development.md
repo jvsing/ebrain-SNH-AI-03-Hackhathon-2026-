@@ -7,7 +7,7 @@
 | Python | 3.12 (`.python-version`) | everything |
 | Docker | recent | database tests, image build |
 | uv | recent | only to rewrite the lock files |
-| Node.js | recent | only `scripts/benchmark_mesh_component.py` |
+| Node.js | 24.23.0 (`frontend/.nvmrc`) | React build, unit tests and Mesh benchmarks |
 
 ## Set up
 
@@ -48,8 +48,30 @@ python tests/local/live_acceptance.py --local
 
 - Without `EBRAIN_TEST_DB_URL` the database tests are **skipped**, not passed. The tests refuse any server that
   is not on this computer.
-- Without a Chromium from Playwright the browser tests are skipped. They are skipped in CI too, so run them
-  locally after touching `ebrain/web/`.
+- Build React and its Mesh harness before the full suite. The frontend CI job installs Chromium and uses
+  `EBRAIN_REQUIRE_UI=1`, which makes missing prerequisites and any skipped UI test fail that job.
+
+```powershell
+cd frontend
+npm ci
+npm run api:check
+npm run typecheck
+npm run lint
+npm test
+npm run build
+npm run build:harness
+cd ..
+$env:EBRAIN_REQUIRE_UI = "1"
+pytest tests/ui
+```
+
+To try another Playwright browser, install its engine and set `EBRAIN_UI_BROWSER` to `firefox` or `webkit`. For
+WebKit on Windows also set `EBRAIN_UI_TEST_TLS=1` so its Secure cookies work with the loopback test service.
+This uses an ephemeral local certificate in the test runner. Production uses the Render TLS endpoint.
+
+`npm run api` regenerates React's types after `python scripts/export_contract.py`. Regenerate the browser response
+shapes with `python scripts/export_response_schemas.py`. The code also has Python-generated form and Mesh fixtures
+and Coming soon and compatibility exports. Their scripts support `--check` and run in frontend CI.
 
 ## Run the server
 
@@ -58,6 +80,11 @@ Without any configuration the server starts and answers `/api/health`; signing i
 ```powershell
 uvicorn ebrain.server:app --port 8000 --no-access-log
 ```
+
+For local React development, set `EBRAIN_TEST_DB_URL` to the disposable local database above and run
+`python scripts/dev_server.py` in one terminal. Run `npm run dev` within `frontend/` in another and open
+`http://127.0.0.1:5173`. Both bind to loopback. The script provisions a disposable database and uses a local
+stand-in for GitHub. For the built app at port 8000 pass `--origin http://127.0.0.1:8000`.
 
 With a Supabase project: copy `.env.example` to `%USERPROFILE%\.ebrain\ebrain.env` (outside the repository and
 outside synchronized folders), fill it, then load it into the shell and start:
@@ -71,6 +98,9 @@ uvicorn ebrain.server:app --port 8000 --no-access-log
 
 Add `http://127.0.0.1:8000/ebrain-auth/callback` to the Supabase redirect URLs for a local sign-in.
 Keep `--no-access-log`: sign-in callback addresses carry one-time codes.
+
+For a separately approved real React sign-in trial, use `/auth/web/callback` on the local address and remove the
+temporary provider redirect after the trial. The release uses a single server process and process-local sessions.
 
 **Never drive the GitHub sign-in with browser automation.** GitHub restricted the account after one attempt.
 Signed-in pages are tested with the stand-in auth server (`tests/fake_auth.py`).
@@ -107,6 +137,9 @@ transitive dependencies at install time.
 docker build -t ebrain:local .
 docker run --rm -p 10000:10000 --memory=512m --cpus=0.1 ebrain:local    # the free plan's limits
 ```
+
+The default image serves Streamlit at `/` and React at `/new/`. To test the cutover locally, pass
+`-e EBRAIN_UI=react` to the local container. `/api/health`, the installer and the same wheel are served in both modes.
 
 ## Git
 

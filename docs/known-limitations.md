@@ -89,27 +89,32 @@ Retrieval is by keyword: a question that shares no word with a memory finds noth
 Neither GitHub account used in testing received a confirmation e-mail from Supabase at sign-in (4 Dec,
 owner-observed; with the Email provider off and "Confirm email" on).
 
-## Repository handoff (5 Dec 2026)
+## React release and Streamlit rollback (5 Dec 2026)
 
 | ID | Limit |
 |---|---|
-| H1 | Add Memory and Ask Memory are locked on the website. The pages remain reachable from a conflict or a stored session (add) and by their addresses; they are hidden, not removed or blocked |
-| H2 | Reloading the page still signs the user out: the website session lives in the server process |
-| H3 | The server image is fully locked (`requirements.lock`); the client installed on a user's computer pins only its direct dependencies |
-| H4 | One server process; every request opens a database connection and loads the whole workspace. Performance beyond demonstration size is unmeasured |
+| H1 | Add Memory and Ask Memory are locked on Home. React offers Add only from a conflict or stored session. Ask from a connected agent |
+| H2 | React keeps the session in one server process and survives a page reload. Sleep, restart or redeploy ends the session. Streamlit signs out on reload |
+| H3 | The server image uses `requirements.lock` and `frontend/package-lock.json`. The installed command-line client pins its direct dependencies |
+| H4 | One server process and no database connection pool. Most memory reads load the workspace. Connect uses a scoped aggregate for receipt status |
 | H5 | Retrieval is keyword matching in the engine. The `claim.search` full-text index in the schema is not queried |
-| H6 | Not tested: macOS, the interactive agent panels for the demonstrations, non-Chromium browsers, phones, screen readers, rollback |
+| H6 | See [compatibility](compatibility.md) for browser and installer checks. Production rollback is pending the approved rehearsal |
 | H7 | Windows: stored sign-in and setting files can become unreadable ("Access is denied") to a normal process. Seen once on 5 Dec on the owner's computer; writing them from an Administrator window is the probable cause, not proven. Recover with `logout` and `login` ([onboarding](onboarding.md)) |
 
 ## Roadmap (proposed, none started)
 
 1. **Security and retention:** revoke sessions on unban (F1); delete E-BRAIN data with the account (F2);
    automate the pilot data deletion; rate limiting; rehearse rollback and restore.
-2. **Website:** replace Streamlit with React, TypeScript and Vite, served as static files by the same FastAPI
-   service on Render (a Node build stage in the Dockerfile). Keep the API contract, and generate types from it.
-   Reuse `mesh/frontend/scene.js`. The main work is a secure cookie session with CSRF protection, which also ends
-   the sign-out on reload. Then unlock Add Memory and Ask Memory.
+2. **Website:** prove the React release and production rollback. The 2D map, a web Ask page, export and unlocking
+   the Home cards are outside this release.
 3. **Memory quality:** a scope argument on the agents' `ask`; instructions that make agents declare
    dependencies; query the database full-text index; later, vector search.
 4. **Agents:** Codex session capture; remote MCP for web assistants.
+
+The pilot has no rate limiting. Secret and prompt-injection screening match known patterns and can miss sensitive
+material. The unban limitation above still applies to sessions whose refusal has never been observed during a ban.
+
+React clears its local sessions even if the provider cannot confirm sign-out. Supabase revokes refresh tokens
+at sign-out, and access JWTs can remain valid until expiry. E-BRAIN checks the provider before reporting that the
+old token was refused. [Supabase sign-out behavior](https://supabase.com/docs/guides/auth/signout)
 

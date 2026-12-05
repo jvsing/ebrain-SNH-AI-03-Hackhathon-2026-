@@ -48,7 +48,6 @@ REQUIRED = (
     "Structured 2D Knowledge Map",
     "Semantic vector search",
     "Advanced backup and restore",
-    "Automatic session capture",
 )
 
 
@@ -296,6 +295,7 @@ def test_coming_soon_is_text_only_and_covers_every_deferred_feature(api, open_pa
     at = open_page("coming-soon")
     assert not at.button and not at.checkbox and not at.text_input and not api.requests
     assert set(REQUIRED) <= {f.name for f in coming_soon.FEATURES}
+    assert "Automatic session capture" not in {f.name for f in coming_soon.FEATURES}
     shown = all_text(at)
     assert shown.count("Coming in an upcoming MVP.") == len(coming_soon.FEATURES) and "Sorry" in shown
     for feature in coming_soon.FEATURES:

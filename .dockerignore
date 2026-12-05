@@ -2,6 +2,11 @@
 !requirements.lock
 !ebrain
 !.streamlit
+!frontend
+frontend/node_modules
+frontend/dist
+frontend/dist-test
+frontend/.env*
 **/__pycache__
 **/*.pyc
 .streamlit/secrets.toml
