@@ -1,16 +1,19 @@
 """Serve the React app locally with a disposable database and a stand-in for sign-in."""
 
 import argparse
+import json
 import os
 import re
 import secrets
 import subprocess
 import sys
+import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import urlencode, urlsplit, urlunsplit
 
+import httpx
 import psycopg
 import uvicorn
 from psycopg import sql
@@ -22,7 +25,7 @@ from starlette.types import ASGIApp
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 
-from fake_auth import FakeAuth  # noqa: E402
+from fake_auth import FakeAuth, github_identity  # noqa: E402
 
 from ebrain.auth.supabase import SupabaseAuth  # noqa: E402
 from ebrain.auth.web_session import CALLBACK_PATH  # noqa: E402
@@ -48,6 +51,52 @@ def local_database_url(url: str) -> str:
 class LocalAuth(SupabaseAuth):
     def authorize_url(self, redirect_to: str, challenge: str) -> str:
         return f"/dev/sign-in?{urlencode({'redirect_to': redirect_to})}"
+
+
+class BrowserAuth(FakeAuth):
+    """Two synthetic accounts on one local provider, including scoped provider logout."""
+
+    def __init__(self):
+        super().__init__(LocalAuth)
+        self.accounts = {"dev": self.user_id, "dev-secondary": str(uuid.uuid4())}
+        self.access = {}
+        self.refresh = {}
+
+    def handle(self, request):
+        if self.fail_with:
+            return super().handle(request)
+        path = request.url.path.rsplit("/", 1)[-1]
+        token = request.headers.get("Authorization", "").removeprefix("Bearer ")
+        if path == "token":
+            body = json.loads(request.content)
+            if request.url.params.get("grant_type") == "refresh_token":
+                identity = self.refresh.pop(body.get("refresh_token"), None)
+            else:
+                user_id = self.accounts.get(body.get("auth_code"))
+                identity = (user_id, uuid.uuid4().hex) if user_id else None
+            if not identity:
+                return httpx.Response(400)
+            user_id, session_id = identity
+            access = self.token(sub=user_id, session_id=session_id, jti=uuid.uuid4().hex)
+            refresh = uuid.uuid4().hex
+            self.access[access] = self.refresh[refresh] = identity
+            return httpx.Response(200, json={"access_token": access, "refresh_token": refresh, "expires_in": 600})
+        identity = self.access.get(token)
+        if not identity:
+            return httpx.Response(401)
+        user_id, _ = identity
+        if path == "user":
+            login = "synthetic-dev" if user_id == self.user_id else "synthetic-secondary"
+            return httpx.Response(200, json={"id": user_id, "identities": [github_identity(user_name=login)]})
+        if path == "logout":
+            if self.revoke_on_logout and self.logout_status == 204:
+                global_scope = request.url.params.get("scope") == "global"
+                for tokens in (self.access, self.refresh):
+                    for key, owner in list(tokens.items()):
+                        if owner == identity or (global_scope and owner[0] == user_id):
+                            tokens.pop(key, None)
+            return httpx.Response(self.logout_status)
+        return httpx.Response(404)
 
 
 @contextmanager
@@ -88,7 +137,7 @@ def create_dev_app(
     expected_user = f"ebrain_app@127.0.0.1:{db.port}" if db.port else "ebrain_app@127.0.0.1"
     if db.scheme != "postgresql" or db.netloc != expected_user or db.query != "hostaddr=127.0.0.1" or db.fragment:
         raise ValueError("The React test app must use a local restricted database")
-    auth = fake if fake is not None else FakeAuth(LocalAuth)
+    auth = fake if fake is not None else BrowserAuth()
     auth.revoke_on_logout = True
 
     async def local_sign_in(request: Request) -> Response:
@@ -96,7 +145,8 @@ def create_dev_app(
         prefix = f"{app_url}{CALLBACK_PATH}?flow="
         if not target.startswith(prefix) or not re.fullmatch(r"[\w-]{22}", target.removeprefix(prefix), re.ASCII):
             return PlainTextResponse("Callback unavailable.", status_code=400)
-        return RedirectResponse(f"{target}&code=dev", status_code=303, headers={"Cache-Control": "no-store"})
+        code = "dev-secondary" if request.headers.get("x-ebrain-test-account") == "secondary" else "dev"
+        return RedirectResponse(f"{target}&code={code}", status_code=303, headers={"Cache-Control": "no-store"})
 
     settings = Settings(app_url, port, True, auth.client.settings, database, secrets.token_bytes(32))
     return create_app(

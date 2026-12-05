@@ -3,7 +3,7 @@ import { useMemo, useRef, useState } from "react";
 import Decisions from "../../components/Decisions";
 import { RequestError, RequestPending } from "../../components/RequestState";
 import { type Prefill, useAddContext } from "../../lib/add-context";
-import { api, ApiFailure, responseData } from "../../lib/api/client";
+import { api, ApiFailure, responseData, safeMessage } from "../../lib/api/client";
 import type { Schema } from "../../lib/api/types";
 import { SOURCE_LABELS, words } from "../../lib/format";
 import { buildSubmission, type ClaimDraft, type Draft, MAX_CONTENT, MAX_FORM_CLAIMS, newClaim, newDraft,
@@ -117,9 +117,9 @@ function DraftForm({ prefill }: { prefill: Prefill }) {
       } else setFailure({ text: "The server’s answer does not confirm a save. Check Sources and sessions." });
     } catch (error) {
       const uncertain = sent && (!(error instanceof ApiFailure) || error.status >= 500);
-      const text = !sent ? "Nothing was sent." : dryRun ? "The preview could not be completed."
+      const text = !sent ? "Nothing was sent." : dryRun ? safeMessage(error)
         : uncertain ? "The outcome is unknown. Saving this unchanged draft again sends the same idempotency key, so it is not stored twice."
-          : "The submission was refused.";
+          : safeMessage(error);
       setFailure({ error, text });
     } finally { busy.current = false; setPending(undefined); }
   }

@@ -75,6 +75,7 @@ jobs:
       - run: python scripts/export_compatibility.py --check
       - run: python scripts/export_submission_fixtures.py --check
       - run: python scripts/export_panel_fixtures.py --check
+      - run: python scripts/export_response_schemas.py --check
       - run: |
           npm ci
           npm run api:check

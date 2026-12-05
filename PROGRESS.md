@@ -1,5 +1,9 @@
 # E-BRAIN: progress and handoff
 
+The React release is being prepared in [draft PR #25](https://github.com/jvsing/ebrain/pull/25). R1 through R4 are
+implemented and their local checkpoints are recorded in the [release checklist](docs/frontend-migration/release-checklist.md).
+The notes below preserve the earlier Streamlit baseline. The React release has not been deployed.
+
 State on **5 Dec 2026 (IST)**. **Merged baseline: `main` `18053eb`** (PR #24, merge commit with `[skip render]`). The full log of the delivery is in
 [docs/archive/progress-history.md](docs/archive/progress-history.md).
 

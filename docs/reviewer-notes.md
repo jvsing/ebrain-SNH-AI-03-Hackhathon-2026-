@@ -1,7 +1,7 @@
 # E-BRAIN: notes for reviewers
 
-State on 5 Dec 2026 (IST), **release/handoff branch**. Address: **https://ebrain-uplb.onrender.com**. Until that branch
-is merged and deployed, the live website still shows the earlier pages (see [PROGRESS.md](../PROGRESS.md)).
+React release walkthrough, prepared on 5 Dec 2026 (IST). Use the React link shared by the owner. The preview route
+is `/new/` once the release is deployed. Live deployment status is recorded in [PROGRESS.md](../PROGRESS.md).
 
 E-BRAIN is a private memory shared between coding agents. It stores what you or your agent submit, with the exact
 quote behind it, decides what is accepted, and keeps history. It is a pilot.
@@ -10,7 +10,7 @@ quote behind it, decides what is accepted, and keeps history. It is a pilot.
 
 - Sign in with a GitHub account that has a verified e-mail address.
 - The free server sleeps when idle. The first page can take about a minute (not measured).
-- **Reloading the page signs you out.** Use the links inside the app.
+- A reload keeps the React session. Sleep, restart or a redeploy signs you out.
 - Do not enter real secrets or personal data. Whoever operates the server can read what is stored.
 - The pilot ends 26 Dec 2026, 08:00 IST. Its data is deleted on 9 Jan 2027, 08:00 IST.
 
@@ -46,7 +46,7 @@ Use words that appear in the memory.
 - **Conflicts**: the two queue regions. E-BRAIN does not pick a winner. **Add evidence about this** opens the
   submission form for that subject.
 - **History**: choose 1 June 2026 to see Server A on Python 3.10.
-- **Sources and sessions**, **Evidence**: open a session, then **Add a memory from a quote in this session**.
+- **Activity → Sources**, **Evidence**: open a session, then **Add a memory from a quote in this session**.
 - **Forget** (on a record or session): it shows the effect first. Afterwards the content no longer appears anywhere
   in the app, and sending it again is refused.
 
@@ -55,7 +55,7 @@ Use words that appear in the memory.
 For questions that need reasoning, ask an agent connected to E-BRAIN. You need Claude Code or Codex on your
 computer; nothing else.
 
-1. Open **Agent setup** and copy the one command for your system.
+1. Open **Connect** and copy the one command for your system.
 2. Paste it into PowerShell (Windows) or a terminal (macOS, Linux) and press Enter.
 3. Read the pilot notice, type `yes`, and sign in with GitHub in the browser window that opens (once for each
    agent found).
@@ -94,6 +94,9 @@ The project owner has the full record of the security, retention and memory limi
 | Isolation between two accounts, ban and deletion (4 Dec, earlier version) | Passed, with the two limits above |
 
 Two prepared walkthroughs, four minutes together: [demo-guide.md](demo-guide.md).
+
+The table above describes the earlier Streamlit release. See [platform verification](compatibility.md) for the
+current React checks and [the mentor guide](mentor-guide.md) for independent onboarding.
 
 ## Not verified
 

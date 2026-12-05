@@ -1,8 +1,10 @@
 # Repository structure
 
 ```text
+frontend/              React with lazy routes, browser session gates and generated API types
+  src/features/       pages, including a shadow-root host for the existing Mesh scripts
 ebrain/                 the application (one Python package)
-  web/                  FRONTEND: Streamlit website
+  web/                  Streamlit rollback website and shared Mesh sources
     streamlit_app.py      entry: notice, sign-in, session check
     ui/                   one module per page; shared pieces in common.py
     mesh/                 3D Memory Mesh component (Python + frontend/*.js, *.css)
@@ -13,13 +15,14 @@ ebrain/                 the application (one Python package)
   api/                  BACKEND: FastAPI routes (app.py), orchestration (service.py), presentation
   engine/               CORE: pure memory rules; no database, web or network code
   db/                   DATABASE: scoped access, persistence, migrations/
-  auth/                 sign-in: Supabase client and the browser flow
+  auth/                 Supabase client, PKCE flows and React process-local sessions
   contracts/            SHARED CONTRACTS: submission, views, graph, vocabulary, API shape
   mcp/                  MCP SERVER that agents start (stdio)
   cli/                  CLI AND INSTALLATION: sign-in, connect, capture, restore, credential storage
-  server.py             the ASGI application: website + sign-in + installer + /api
+  server.py, spa.py     ASGI entry, UI switch, React assets, sign-in, installer and /api
+  setup_info.py        shared installer commands and prompts
   runtime.py settings.py  shared objects and environment configuration
-tests/                  engine/ api/ web/ mesh/ cli/ and root tests; local/ holds the live checks run by hand
+tests/                  engine/ api/ web/ mesh/ cli/ and root tests; ui/ covers built React with Playwright
 scripts/                contract export, dependency lock, hosting checks, demo fallback, mesh benchmark
 deploy/                 hosting guide
 docs/                   current documentation; contracts/, demos/, architecture/, adr/, evidence/, archive/
@@ -47,6 +50,7 @@ The website shows the install commands and therefore imports a few constants fro
   (`mypy --strict`). Module docstrings say what the module is responsible for.
 - Format and lint: `ruff format`, `ruff check` (line length 120).
 - Stored text reaches a page only through `plain()` or `block()`; only text written in this package goes into
-  markdown or HTML.
+  Streamlit markdown or HTML. In React, stored text is rendered as text nodes. The Mesh sources compile from the
+  same files in both websites.
 - Logs name error types, never memory content, tokens or sign-in codes.
 - IDs such as `D-63`, `BR-009` or `SCR-027` in comments refer to decisions in [archive/](archive/README.md).

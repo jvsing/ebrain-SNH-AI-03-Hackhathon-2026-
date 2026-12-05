@@ -93,6 +93,14 @@ def test_pkce_forged_expired_and_ineligible_callbacks_fail_closed(site):
     assert client.get(SESSION).status_code == 401
 
 
+def test_callback_query_cannot_override_the_stored_return_target(site):
+    client, _, _ = site
+    target = uuid4()
+    callback = start(client, f"?snapshot={target}")
+    response = client.get(f"{callback}&next=//outside.example&memory={uuid4()}")
+    assert response.headers["location"] == f"/new/records/snapshot/{target}"
+
+
 @pytest.mark.parametrize(
     "header, value",
     [
@@ -156,6 +164,16 @@ def test_auth_unavailable_preserves_session_but_a_refused_refresh_ends_it(site):
     assert client.get(SESSION).status_code == 401
     auth.refresh_status = 200
     assert client.get(SESSION).status_code == 401
+
+
+def test_a_new_process_does_not_recognise_a_pre_restart_cookie(site):
+    client, auth, _ = site
+    logged_in(client)
+    runtime = build(load({"APP_URL": ORIGIN}), auth.client)
+    app = Starlette(routes=[Mount("/api", app=create_api(runtime))])
+    with TestClient(app, base_url=ORIGIN) as restarted:
+        restarted.cookies.update(client.cookies)
+        assert restarted.get(SESSION).status_code == 401
 
 
 def test_background_requests_do_not_extend_idle_and_absolute_expiry_cannot_move(site):

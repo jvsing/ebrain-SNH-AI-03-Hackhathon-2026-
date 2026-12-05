@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import CodeBlock from "../../components/CodeBlock";
 import { RequestError, RequestPending } from "../../components/RequestState";
-import { api, responseData } from "../../lib/api/client";
+import { api, ApiFailure, responseData } from "../../lib/api/client";
 import type { Schema } from "../../lib/api/types";
 import Received from "./Received";
 
@@ -18,6 +18,31 @@ function Commands({ commands }: { commands: Schema<"PlatformCommands"> }) {
     <p className="muted">Windows (PowerShell)</p><CodeBlock text={commands.windows.join("\n")} label="Windows commands" />
     <p className="muted">macOS and Linux</p><CodeBlock text={commands.unix.join("\n")} label="macOS and Linux commands" />
   </>;
+}
+
+function ManualInstall({ setup }: { setup: Schema<"SetupInfo"> }) {
+  const [open, setOpen] = useState(false);
+  const safe = /^\/download\/ebrain-[\w.-]+\.whl$/.test(setup.package_path);
+  const packageCheck = useQuery({
+    queryKey: ["client-package", setup.package_path], enabled: open && safe,
+    queryFn: async ({ signal }) => {
+      const response = await fetch(setup.package_path, { method: "HEAD", signal, cache: "no-store", redirect: "error" });
+      if (!response.ok) throw new ApiFailure(response.status);
+      return true;
+    },
+  });
+  return <details onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <summary>Install by hand instead</summary>
+    <p>You need Python 3.12. Download the file into your Downloads folder, then run the commands.</p>
+    {safe && open && packageCheck.isPending && <RequestPending label="Checking the client package" />}
+    {safe && packageCheck.isSuccess && <a href={setup.package_path} download={setup.package_file}>Download the command-line tool</a>}
+    {(!safe || packageCheck.isError) && <RequestError error={packageCheck.error}
+      retry={safe ? () => void packageCheck.refetch() : undefined}
+      message="The download is not available on this server. Installing needs a copy of the repository." />}
+    <p className="muted">Only the command-line tool and MCP bridge: no server, database or memory data.</p>
+    <p className="muted">Windows (PowerShell)</p><CodeBlock text={setup.manual_install.windows} label="manual Windows installation" />
+    <p className="muted">macOS and Linux</p><CodeBlock text={setup.manual_install.unix} label="manual macOS and Linux installation" />
+  </details>;
 }
 
 function ConnectSteps({ setup }: { setup: Schema<"SetupInfo"> }) {
@@ -75,16 +100,7 @@ function ConnectSteps({ setup }: { setup: Schema<"SetupInfo"> }) {
         <p>It runs a script from this site on your computer. You can read it first.</p>
         <p><a href="/connect.ps1">Read the Windows script</a> · <a href="/connect.sh">Read the macOS and Linux script</a></p>
       </details>
-      <details>
-        <summary>Install by hand instead</summary>
-        <p>You need Python 3.12. Download the file into your Downloads folder, then run the commands.</p>
-        {/^\/download\/ebrain-[\w.-]+\.whl$/.test(setup.package_path)
-          ? <a href={setup.package_path} download={setup.package_file}>Download the command-line tool</a>
-          : <p>The download is not available on this server. Installing needs a copy of the repository.</p>}
-        <p className="muted">Only the command-line tool and MCP bridge: no server, database or memory data.</p>
-        <p className="muted">Windows (PowerShell)</p><CodeBlock text={setup.manual_install.windows} label="manual Windows installation" />
-        <p className="muted">macOS and Linux</p><CodeBlock text={setup.manual_install.unix} label="manual macOS and Linux installation" />
-      </details>
+      <ManualInstall setup={setup} />
     </Step>
     <Step number={3} title="Answer the installer">
       <ul>

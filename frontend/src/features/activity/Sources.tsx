@@ -44,7 +44,7 @@ function Detail({ id }: { id: string }) {
   });
   const detail = query.isSuccess ? query.data : undefined;
   const session = detail?.session;
-  const unavailable = !valid || query.error instanceof ApiFailure && query.error.status === 404;
+  const unavailable = !valid || query.error instanceof ApiFailure && query.error.status === 404 && query.error.code === "NOT_FOUND";
   return <section className="stack">
     <Link to="/activity/sessions">Back to all sessions</Link>
     {unavailable && <p role="status"><strong>Unavailable.</strong></p>}

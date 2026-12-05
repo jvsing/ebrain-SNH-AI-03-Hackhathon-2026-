@@ -94,3 +94,11 @@ def test_shell_keyboard_navigation_and_accurate_compatibility(signed_in):
     expect(
         signed_in.get_by_text("E-BRAIN is designed for desktop. Phones and tablets are not supported.")
     ).to_be_visible()
+
+
+def test_connect_keeps_an_unavailable_package_unoffered(signed_in):
+    signed_in.route("**/download/*.whl", lambda route: route.fulfill(status=503, body="Unavailable"))
+    signed_in.get_by_role("link", name="Connect", exact=True).click()
+    signed_in.locator("summary", has_text="Install by hand instead").click()
+    expect(signed_in.get_by_role("alert")).to_contain_text("The download is not available on this server.")
+    expect(signed_in.get_by_role("link", name="Download the command-line tool")).to_have_count(0)

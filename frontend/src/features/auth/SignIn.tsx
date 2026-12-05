@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "react-router";
 import { RequestError, RequestPending } from "../../components/RequestState";
-import { api, responseData } from "../../lib/api/client";
+import { getReadiness } from "../../lib/api/client";
 import { recordTarget } from "../../lib/links";
 
 export const MESSAGES = {
@@ -19,11 +19,7 @@ export default function SignIn({ reason, message }: { reason?: "not-eligible" | 
   const error = reason ?? (code === "failed" || code === "unavailable" || code === "not-eligible" ? code : undefined);
   const ready = useQuery({
     queryKey: ["ready"],
-    queryFn: async ({ signal }) => {
-      const response = await api.GET("/api/ready", { signal });
-      if (response.response.status === 503 && response.error && "sign_in" in response.error) return response.error;
-      return responseData(response);
-    },
+    queryFn: ({ signal }) => getReadiness(signal),
   });
   const unavailable = ready.data?.sign_in === "not_configured";
 

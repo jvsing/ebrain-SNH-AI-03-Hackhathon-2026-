@@ -165,6 +165,7 @@ dialog::backdrop { background: rgb(0 0 0 / 55%); }
 fieldset legend { font-weight: 600; padding-inline: 0.4rem; }
 .plain-text { white-space: pre-wrap; overflow-wrap: anywhere; padding: 0.6rem; border-radius: var(--radius);
   background: var(--code-background); color: var(--code-text); }
+.mesh-host { background: #07080b; }
 .notice + .page-stack { margin-top: 1rem; }
 .scroll-table { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }

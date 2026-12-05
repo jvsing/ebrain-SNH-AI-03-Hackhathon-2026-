@@ -45,7 +45,7 @@ function MemoryRecord({ id }: { id: string }) {
     })),
   });
   if (query.isPending) return <RequestPending label="Loading the record" />;
-  if (query.isError) return query.error instanceof ApiFailure && query.error.status === 404
+  if (query.isError) return query.error instanceof ApiFailure && query.error.status === 404 && query.error.code === "NOT_FOUND"
     ? <Unavailable /> : <RequestError error={query.error} retry={() => void query.refetch()} />;
   const detail = query.data;
   return <>
@@ -86,7 +86,7 @@ function SnapshotRecord({ id }: { id: string }) {
     })),
   });
   if (query.isPending) return <RequestPending label="Loading the evidence" />;
-  if (query.isError) return query.error instanceof ApiFailure && query.error.status === 404
+  if (query.isError) return query.error instanceof ApiFailure && query.error.status === 404 && query.error.code === "NOT_FOUND"
     ? <Unavailable /> : <RequestError error={query.error} retry={() => void query.refetch()} />;
   const snapshot = query.data;
   return <section className="stack">

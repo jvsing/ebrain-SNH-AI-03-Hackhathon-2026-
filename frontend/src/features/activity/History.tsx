@@ -29,7 +29,7 @@ function HistoryDetail({ id, close }: { id: string; close: () => void }) {
       signal, params: { path: { memory_id: id } },
     })),
   });
-  const unavailable = query.error instanceof ApiFailure && query.error.status === 404;
+  const unavailable = query.error instanceof ApiFailure && query.error.status === 404 && query.error.code === "NOT_FOUND";
   return <section className="stack card" aria-label="Record versions detail">
     <button onClick={close}>Close detail</button>
     {query.isPending && <RequestPending label="Loading versions" />}

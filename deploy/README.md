@@ -44,22 +44,32 @@ The GitHub OAuth app needs no change: its callback is Supabase's `/auth/v1/callb
 
     python scripts/preflight.py --url https://<service>.onrender.com
 
-Then in a browser: sign in; "Check session again"; "Sign out" (the page must report HTTP 401 for the old
-session). The free service sleeps after 15 idle minutes; the first request then takes about a minute.
+Then in a browser, sign in manually, use **Check session again**, and sign out. React reports provider confirmation
+separately from clearing the local browser session. The free service sleeps after 15 idle minutes and the first
+request can then take about a minute. Sleep, restart and redeploy end React sessions.
 
 ## 5. Releasing a change
 
-1. Pull request into `main`; the `checks`, `image` and `secrets` jobs must pass.
+1. Pull request into `main`; the `checks`, `frontend`, `image` and `secrets` jobs must pass.
 2. Merge with a **merge commit**. Render deploys when the checks on `main` pass. Put `[skip render]` in the merge
    commit subject to merge without deploying.
 3. `python scripts/preflight.py --url https://<service>.onrender.com`.
-4. Optional, writes synthetic data to your workspace and forgets it again:
-   `python tests/local/live_acceptance.py --agent claude-code` (needs `ebrain login`).
+4. With separate approval, `python tests/local/live_acceptance.py --agent claude-code` writes its own labelled
+   synthetic data and forgets it. It needs an owner-controlled CLI sign-in.
 
-The image installs only from `requirements.lock`. Database changes are applied by hand, before the deploy that
-needs them (`python scripts/render_sql.py <from>:<to>`).
+The image installs from `requirements.lock` and `frontend/package-lock.json`. The React release uses the existing
+database baseline `0002`. Keep the singleton instance configuration. The first React deploy serves Streamlit at
+`/` and React at `/new/`. The owner switches `EBRAIN_UI` to `react` only after the approved preview checks.
 
 ## Rollback
 
-Render → the service → Events → an earlier successful deploy → Rollback. Then revert the merge on `main`, or the
-next push deploys it again. Migrations are expand-only. **A rollback has never been rehearsed.**
+For a bad first deploy, the owner uses **Render → Events → Rollback** and selects the previous `2c6abae` deploy.
+Reverting the merge on `main` is a separate approved action. After cutover, the owner sets `EBRAIN_UI=streamlit`
+to restore Streamlit at `/`. Each switch redeploys and signs browsers out. The production rehearsal belongs to
+G7 of the [release instructions](../docs/frontend-migration/execution-prompt.md).
+
+On the mentor's morning, check that Render has free instance hours available and that Supabase is active. Open
+the site when needed and allow a cold start. Keep the live deployment steady while the mentor is using it. [Render free-tier limits](https://render.com/docs/free)
+
+The Supabase Free plan supports manual exports. Keep any approved backup on an owner-controlled disk outside
+the repository and synchronized folders. [Supabase backup guidance](https://supabase.com/docs/guides/platform/backups)

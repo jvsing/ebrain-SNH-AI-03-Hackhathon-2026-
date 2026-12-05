@@ -3,9 +3,9 @@
 You need Claude Code or Codex (the command line or the VS Code
 extension) and a GitHub account.
 
-1. Open https://ebrain-uplb.onrender.com and sign in with GitHub. The first visit after a quiet period can
-   take up to a minute.
-2. Open **Agent setup**.
+1. Open the React link from the owner and sign in with GitHub. The first visit after a quiet period can take up
+   to a minute. A server sleep, restart or redeploy ends the web session.
+2. Acknowledge the notice and open **Connect**. On Streamlit the menu entry is **Agent setup**.
 3. Choose **Start fresh from today** (nothing old is read) or **Restore my previous knowledge** and a period.
 4. Copy the command shown, paste it into a normal PowerShell window, not "as administrator" (Windows), or a terminal (macOS, Linux)
    and press Enter.
@@ -19,8 +19,8 @@ extension) and a GitHub account.
    `For our onboarding-demo-orchid project, remember that we selected OrchidDB (an invented database for this demo) because the demo shop needs orchid snapshots. Save this decision to E-BRAIN with its exact evidence.`
 9. In the other agent, in a new chat, paste:
    `For the onboarding-demo-orchid project, which database did we select and why? Retrieve the decision using E-BRAIN and include its evidence link.`
-10. Open the evidence link. On the website, open **Memory Mesh** and find the `onboarding-demo-orchid`
-    records; **Sources and sessions** shows the stored text.
+10. Open the evidence link. On the website, open **Mesh** and find the `onboarding-demo-orchid` records. Use
+    **Activity → Sources** to see the stored text. During the `/new/` preview, links from agents still open Streamlit.
 
 ## Three different things
 
@@ -32,7 +32,7 @@ extension) and a GitHub account.
 
 ## Removing the demonstration
 
-In **Sources and sessions**, filter by `onboarding-demo-orchid`, open each session and choose **Forget this
+In **Activity → Sources**, filter by `onboarding-demo-orchid`, open each session and choose **Forget this
 whole session**. Forget is permanent, and E-BRAIN will refuse to store the same sentences again.
 
 ## If an agent says the stored session cannot be read
@@ -49,3 +49,6 @@ $eb = "$env:LOCALAPPDATA\ebrain-cli\Scripts\python.exe"      # or: "$(uv tool di
 
 That is normal for a new workspace or project. Knowledge is filed under a project label, normally the
 repository's name. Ask the agent to call `get_context` without a project to see everything accepted.
+
+The installer was tested on Windows desktop. macOS end-to-end use is unverified. Linux installation is partly
+verified. Phones and tablets are unsupported. [Compatibility](compatibility.md) · [Mentor guide](mentor-guide.md)

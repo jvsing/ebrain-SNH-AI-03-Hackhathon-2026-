@@ -1,6 +1,9 @@
+from uuid import uuid4
+
+import pytest
 from playwright.sync_api import expect
 
-from .support import seed
+from .support import seed, write
 
 HOST = "[data-testid=ebrain-mesh-host]"
 LITERAL = "SYNTHETIC <b data-mesh-inert>the shop moved from SQLite to PostgreSQL</b>."
@@ -117,3 +120,169 @@ def test_mesh_without_webgl_can_open_a_record_and_sign_out_clears_the_renderer(u
     expect(signed_in.get_by_role("link", name="Sign in with GitHub")).to_be_visible()
     expect(mesh).to_have_count(0)
     assert signed_in.evaluate("typeof window.__ebrainMeshMemory === 'undefined'")
+
+
+def test_mesh_applies_project_then_environment_without_losing_either(ui_site, signed_in):
+    for project, environment, version in (
+        ("repo-a", "production", "3.12"),
+        ("repo-a", "staging", "3.11"),
+        ("repo-b", "production", "3.10"),
+    ):
+        seed(
+            signed_in,
+            ui_site,
+            f"SYNTHETIC server Python {version} in {environment} of {project}",
+            version,
+            subject="Server A",
+            predicate="python version",
+            project=project,
+            scope={"environment": environment},
+        )
+    mesh = open_mesh(signed_in, ui_site)
+    ask(mesh, "server A python version")
+    mesh.locator("button.choice", has_text="project:repo-a").click()
+    mesh.locator("button.choice", has_text="environment=production").click()
+    expect(mesh.locator(".answer")).to_have_count(1)
+    expect(mesh.locator(".answer")).to_contain_text("3.12")
+    expect(mesh.locator("button.choice")).to_have_count(0)
+
+
+def test_large_real_mesh_pins_the_old_answer_then_its_related_record(ui_site, signed_in):
+    related = seed(
+        signed_in, ui_site, "SYNTHETIC zeppelin tether uses fibres.", "Fibres", subject="tether", predicate="material"
+    )
+    old = seed(
+        signed_in,
+        ui_site,
+        "SYNTHETIC the zeppelin hangar is north.",
+        "North",
+        subject="zeppelin",
+        predicate="hangar",
+        depends_on=[{"subject": "tether", "predicate": "material"}],
+    )
+    old_id, related_id = (item["decisions"][0]["memory_id"] for item in (old, related))
+    for batch in range(17):
+        number = 17 * batch
+        evidence = [
+            {
+                "ref": f"e{i}",
+                "source_kind": "LOG",
+                "source_label": "SYNTHETIC load evidence",
+                "content": f"SYNTHETIC graph load record {number + i}.",
+            }
+            for i in range(17)
+        ]
+        candidates = [
+            {
+                "subject": f"graph load {batch} {i}",
+                "predicate": "example",
+                "value": str(i),
+                "evidence_ref": item["ref"],
+                "excerpt": item["content"],
+            }
+            for i, item in enumerate(evidence * 3)
+        ][:50]
+        nonce = uuid4().hex
+        write(
+            signed_in,
+            ui_site,
+            "submissions",
+            {
+                "session": {"agent_kind": "CODEX", "external_session_id": nonce, "project": "synthetic-load"},
+                "evidence": evidence,
+                "candidates": candidates,
+                "idempotency_key": f"synthetic-{nonce}",
+            },
+        )
+    graph = signed_in.request.get(f"{ui_site}/api/v1/graph?grouping=source&limit=1000&include_evidence=true").json()
+    assert graph["truncated"] and len(graph["nodes"]) <= 1000
+    assert old_id not in {node["memory_id"] for node in graph["nodes"]}
+    mesh = open_mesh(signed_in, ui_site)
+    expect(signed_in.get_by_text("not everything is shown.", exact=True)).to_be_visible(timeout=20_000)
+    ask(mesh, "zeppelin hangar")
+    mesh.locator("button.answer-title", has_text="hangar: North").click(timeout=25_000)
+    expect(mesh.locator(".history .version").first).to_be_visible(timeout=25_000)
+    signed_in.wait_for_function(
+        """id => document.querySelector('[data-testid=ebrain-mesh-host]')?.shadowRoot
+        .__ebrainMesh.worldPosition(`memory:${id}`) !== null""",
+        arg=related_id,
+        timeout=25_000,
+    )
+
+
+@pytest.mark.parametrize(
+    "surface,status,wording",
+    [
+        ("ask", 503, "Search is unavailable. Try again."),
+        ("snapshot", 404, "Part of what answered this is no longer available."),
+        ("snapshot", 503, "Search is unavailable. Try again."),
+    ],
+)
+def test_mesh_failed_ask_or_snapshot_keeps_the_view_and_an_explicit_retry(ui_site, signed_in, surface, status, wording):
+    seed(signed_in, ui_site, "SYNTHETIC printer stays nearby.", "Nearby")
+    mesh = open_mesh(signed_in, ui_site)
+    endpoint = "**/api/v1/ask" if surface == "ask" else "**/api/v1/evidence/*"
+    signed_in.route(endpoint, lambda route: route.fulfill(status=status, json={}))
+    ask(mesh, "printer location")
+    expect(mesh.locator(".search-message")).to_contain_text(wording, timeout=12_000)
+    expect(mesh.locator(".answer")).to_have_count(0)
+    ask(mesh, "printer location")
+    expect(mesh.locator(".search-message")).to_contain_text(wording, timeout=12_000)
+    signed_in.unroute(endpoint)
+    ask(mesh, "printer location")
+    expect(mesh.locator(".answer")).to_contain_text("Nearby", timeout=12_000)
+
+
+def test_mesh_dispute_chooses_no_winner_and_forget_clears_graph_and_quotes_in_the_other_tab(ui_site, signed_in):
+    first = seed(
+        signed_in,
+        ui_site,
+        "SYNTHETIC router uses blackberry",
+        "blackberry",
+        subject="router",
+        predicate="region",
+        kind="USER_STATEMENT",
+    )
+    seed(
+        signed_in,
+        ui_site,
+        "SYNTHETIC router uses pear",
+        "pear",
+        subject="router",
+        predicate="region",
+        kind="USER_STATEMENT",
+    )
+    other = signed_in.context.new_page()
+    mesh = open_mesh(other, ui_site)
+    ask(mesh, "router region")
+    expect(mesh.locator(".search-message", has_text="Sources disagree")).to_be_visible()
+    expect(mesh.locator(".answer")).to_have_count(2)
+    signed_in.goto(f"{ui_site}/activity/sessions/{first['session_id']}")
+    signed_in.get_by_role("button", name="Forget this whole session…").click()
+    signed_in.get_by_role("checkbox", name="I understand this cannot be undone").check()
+    signed_in.get_by_role("button", name="Forget permanently (irreversible)").click()
+    expect(signed_in.get_by_text("Forgotten.", exact=True)).to_be_visible()
+    expect(other.get_by_text("blackberry", exact=False)).to_have_count(0)
+    expect(mesh.locator(".answer")).to_have_count(0)
+    assert other.evaluate("typeof window.__ebrainMeshMemory === 'undefined'")
+
+
+def test_mesh_failed_detail_retries_and_links_must_be_currently_offered(ui_site, signed_in):
+    seed(signed_in, ui_site, "SYNTHETIC printer location is upstairs.", "Upstairs")
+    mesh = open_mesh(signed_in, ui_site)
+    ask(mesh, "printer location")
+    bad = f"/?memory={uuid4()}"
+    signed_in.evaluate(
+        """path => document.querySelector('[data-testid=ebrain-mesh-host]')
+        .shadowRoot.__ebrainMesh.navigate(path)""",
+        bad,
+    )
+    expect(signed_in.get_by_role("alert")).to_contain_text("That link does not name a record")
+    expect(signed_in).to_have_url(f"{ui_site}/mesh")
+    endpoint = "**/api/v1/memories/*"
+    signed_in.route(endpoint, lambda route: route.fulfill(status=503, json={}))
+    mesh.locator("button.answer-title", has_text="Upstairs").click()
+    expect(signed_in.get_by_role("button", name="Retry", exact=True)).to_be_visible(timeout=12_000)
+    signed_in.unroute(endpoint)
+    signed_in.get_by_role("button", name="Retry", exact=True).click()
+    expect(mesh.locator(".history .version").first).to_be_visible(timeout=12_000)

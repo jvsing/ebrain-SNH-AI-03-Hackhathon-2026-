@@ -29,6 +29,7 @@ ABSOLUTE_TTL = 7 * 24 * 60 * 60
 IDLE_TTL = 24 * 60 * 60
 REFRESH_WINDOW = 60
 MAX_SESSIONS = 4096
+PURGE_INTERVAL = 60
 HEADERS = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"}
 log = logging.getLogger(__name__)
 
@@ -89,6 +90,7 @@ class WebSessions:
         self._lock = threading.Lock()
         self._flows: dict[str, Flow] = {}
         self._sessions: dict[bytes, Session] = {}
+        self._next_purge = 0.0
 
     def routes(self) -> list[Route]:
         return [Route(START_PATH, self.start), Route(CALLBACK_PATH, self.callback)]
@@ -158,8 +160,7 @@ class WebSessions:
         cookie, csrf, now = secrets.token_urlsafe(32), secrets.token_urlsafe(32), self.clock()
         with self._lock:
             self._sessions.pop(_digest(previous), None)
-            for key in [key for key, session in self._sessions.items() if session.expired(now)]:
-                del self._sessions[key]
+            self._purge(now)
             if len(self._sessions) >= MAX_SESSIONS:
                 oldest = min(self._sessions, key=lambda key: self._sessions[key].last_seen)
                 del self._sessions[oldest]
@@ -168,10 +169,18 @@ class WebSessions:
             )
         return cookie
 
+    def _purge(self, now: float) -> None:
+        for key in [key for key, session in self._sessions.items() if session.expired(now)]:
+            del self._sessions[key]
+        self._next_purge = now + PURGE_INTERVAL
+
     def _get(self, key: bytes) -> Session:
         with self._lock:
+            now = self.clock()
+            if now >= self._next_purge:
+                self._purge(now)
             session = self._sessions.get(key)
-            if session is not None and not session.expired(self.clock()):
+            if session is not None and not session.expired(now):
                 return session
             self._sessions.pop(key, None)
         raise Unauthenticated("web session expired or missing")
@@ -223,6 +232,8 @@ class WebSessions:
         except (Unauthenticated, NotEligible):
             self._remove(key, session)
             raise
+        except (ValueError, TypeError, KeyError, AttributeError):
+            raise AuthUnavailable("invalid principal response") from None
         with self._lock:
             now = self.clock()
             if self._sessions.get(key) is not session or session.expired(now):

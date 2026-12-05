@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import CodeBlock from "../../components/CodeBlock";
 import Decisions from "../../components/Decisions";
 import { RequestError, RequestPending } from "../../components/RequestState";
-import { api, ApiFailure, responseData } from "../../lib/api/client";
+import { api, ApiFailure, getReadiness, responseData } from "../../lib/api/client";
 import type { Schema } from "../../lib/api/types";
 import { CONFIDENCE_LABELS, fmtTime, statusLabel, words } from "../../lib/format";
 
@@ -82,11 +82,7 @@ function WorkspaceTools({ me, demo }: { me: Schema<"Me">; demo: boolean }) {
   const [open, setOpen] = useState(false);
   const ready = useQuery({
     queryKey: ["ready"], enabled: open,
-    queryFn: async ({ signal }) => {
-      const response = await api.GET("/api/ready", { signal });
-      if (response.response.status === 503 && response.error && "sign_in" in response.error) return response.error;
-      return responseData(response);
-    },
+    queryFn: ({ signal }) => getReadiness(signal),
   });
   return <details className="card" onToggle={(event) => setOpen(event.currentTarget.open)}>
     <summary>Workspace tools</summary>
