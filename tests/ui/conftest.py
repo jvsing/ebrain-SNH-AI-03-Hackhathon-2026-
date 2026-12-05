@@ -36,8 +36,9 @@ def pytest_sessionfinish(session):
         session.exitstatus = pytest.ExitCode.TESTS_FAILED
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture(scope="package")
 def ui_browser():
+    # Closed when this package is done: a sync Playwright left running would break the browser tests that follow it.
     with sync_playwright() as playwright:
         name = os.environ.get("EBRAIN_UI_BROWSER", "chromium")
         browser_type = getattr(playwright, name)
