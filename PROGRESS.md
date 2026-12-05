@@ -1,8 +1,10 @@
 # E-BRAIN: progress and handoff
 
-The React release is being prepared in [draft PR #25](https://github.com/jvsing/ebrain/pull/25). R1 through R4 are
-implemented and their local checkpoints are recorded in the [release checklist](docs/frontend-migration/release-checklist.md).
-The notes below preserve the earlier Streamlit baseline. The React release has not been deployed.
+The React release is in [draft PR #25](https://github.com/jvsing/ebrain/pull/25). See the
+[release evidence](docs/frontend-migration/release-evidence.md) for verification and approval gates, and the
+[release checklist](docs/frontend-migration/release-checklist.md) for the stage checkpoints. Production still serves Streamlit (`2c6abae`).
+
+**6 Dec 00:20 IST:** R1 to R5 are complete and verified locally and in GitHub on `600be53` (672 passed, 0 failed, 0 skipped; local acceptance 84/84; all checks green). R6 has not started: it needs the owner's approvals. Next step: the [owner manual](docs/frontend-migration/owner-release-manual.md), starting at G0. Deadline 6 Dec 06:00 IST: if the gates are not done safely by then, production stays as it is.
 
 State on **5 Dec 2026 (IST)**. **Merged baseline: `main` `18053eb`** (PR #24, merge commit with `[skip render]`). The full log of the delivery is in
 [docs/archive/progress-history.md](docs/archive/progress-history.md).
@@ -19,7 +21,7 @@ State on **5 Dec 2026 (IST)**. **Merged baseline: `main` `18053eb`** (PR #24, me
 |---|---|
 | Live service | https://ebrain-uplb.onrender.com runs `main` **`2c6abae`** (PR #22), deployed 4 Dec. Database baseline `0002` |
 | `main` | `18053eb` (PR #24: website, repository and documentation cycle). CI passed. **Not deployed** |
-| Frontend migration (Streamlit to React) | **Planned, execution ready; no code.** Local branch `docs/frontend-migration-plan` (not pushed): [plan](docs/frontend-migration/plan.md), [decisions](docs/frontend-migration/decisions.md), [organization model](docs/frontend-migration/organization-model.md) |
+| Frontend migration (Streamlit to React) | [Draft PR #25](https://github.com/jvsing/ebrain/pull/25) on `frontend/react-release`. The owner approves each release gate. |
 | `website-frontend-renewal` | Merged into `release/handoff`; no separate merge needed |
 | Automatic session capture | **Off** on the owner's computer: Claude Code's settings hold no E-BRAIN hook (checked 5 Dec) |
 | Owner's local Claude Code connection | **Broken on 5 Dec:** its stored session file is "Access is denied". Fix: [onboarding](docs/onboarding.md). Codex reads fine |

@@ -95,6 +95,8 @@ The project owner has the full record of the security, retention and memory limi
 
 Two prepared walkthroughs, four minutes together: [demo-guide.md](demo-guide.md).
 
+React release candidate `600be53` (6 Dec, local and GitHub only, not deployed): 672 automated tests passed from a fresh clone and local acceptance passed 84 of 84. Windows is the only desktop system tested end to end, and on the earlier release; macOS is not verified.
+
 The table above describes the earlier Streamlit release. See [platform verification](compatibility.md) for the
 current React checks and [the mentor guide](mentor-guide.md) for independent onboarding.
 

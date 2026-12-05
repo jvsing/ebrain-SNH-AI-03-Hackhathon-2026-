@@ -10,13 +10,35 @@ The baseline ran on Windows 11 with Python 3.12.10, disposable PostgreSQL 17 and
 There were **580 pytest passes, 0 failures and 0 skips**, plus **84 of 84** local API acceptance checks.
 Ruff, formatting, mypy and the contract check passed.
 
-R5 fresh-clone evidence is pending. [Legacy parity map](parity.md) accounts for 103 test functions.
+### Final R5 verification (6 Dec 2026, 00:09 to 00:18 IST, commit `600be53`)
+
+| Check | Where | Result |
+|---|---|---|
+| Full suite, PostgreSQL 17, browser tests required (`EBRAIN_REQUIRE_UI=1`) | fresh clone, Windows 11, Chromium | **672 passed, 0 failed, 0 skipped** |
+| `live_acceptance.py --local` | fresh clone | **84 passed, 0 failed** |
+| ruff check, ruff format, mypy (91 files) | fresh clone | pass |
+| TypeScript, ESLint, Vitest **12 passed**, generated API types, contract, five fixture checks, `npm audit` (0), gitleaks (95 commits, no leaks) | fresh clone at `fd0af4b`; only a Python test changed after it | pass |
+| GitHub `checks`, `frontend`, `image`, `secrets`, GitGuardian | `600be53` | all pass |
+| Image from a fresh clone, both modes at 512 MiB and 0.1 CPU | at `f47eccd`; no file copied into the image changed after it; the CI `image` job passed on `600be53` | pass |
+
+Two earlier full runs were **not** green, and their causes were test defects, not product defects:
+at `f47eccd`, 669 passed and 2 failed (a React test browser stayed open and broke a later browser test; a leftover
+in-process Streamlit runtime refused a second app); at `fd0af4b`, 671 passed and 1 failed, as did the GitHub
+`frontend` job (a date counted in UTC while the page reads IST, wrong after 18:30 UTC). All three are fixed in
+tests only. Added since `f47eccd`: `scripts/workspace_snapshot.py` (read-only ID comparison for G1 and G4) with its
+test, and the [owner manual](owner-release-manual.md).
+
+[Legacy parity map](parity.md) accounts for 103 test functions.
 `npm audit --audit-level=high` reported zero vulnerabilities for the pinned frontend dependency graph.
 
 The first R1 CI run failed during collection because two test modules shared a filename. The React suite is
 now a Python package and the R2, R3 and R4 PR runs passed. R4 corrected a Mesh panel reset during pin refresh
 and added a matching regression check. The React shadow host uses the renderer's existing dark background so its
 zoom percentage has sufficient contrast on a light page. The shared Mesh JS and CSS remain byte-identical to `18053eb`.
+
+The clean-clone Vitest run under the Windows sandbox could not spawn its workers (`EPERM`). Running the
+same locked script outside the child-process restriction passed. An earlier Windows browser run hit two sign-in
+setup timeouts after a large synthetic Mesh trial. The wait now has a 20-second bound.
 
 ### Browser trials
 
@@ -37,9 +59,22 @@ Both hosts used the same computer, Chromium instance, synthetic payload, viewpor
 | 1,000 | React | 59.9 | 16.8 ms | 16.8 ms | 0 |
 
 `python -m scripts.benchmark_mesh_react` writes the figures and synthetic screenshots under `build/mesh-benchmark/`.
-The React entry bundle was 109.21 kB gzip in the R5 development build. The Mesh was a separate 25.27 kB gzip chunk.
+The locked production build produced 109.21 kB gzip of entry JavaScript. The separate Mesh chunk was 25.27 kB gzip.
+
+### Still to verify
+
+- Owner Claude Code sign-in and tool call, database password reset, manual backup availability and existing workspace IDs or counts.
+- Real Supabase and GitHub sign-in and both sign-out scopes, including whether the provider refuses the old token.
+- Render deploy and preflight, both production sites, live security headers, anonymous refusal, and installer and package equality.
+- The owner’s browser walkthrough, any approved live synthetic acceptance, and preservation of existing workspace IDs.
+- Independent Windows onboarding with a verified second GitHub account and the mentor's own agent, two-way isolation,
+  save and recall across agents where available, editor panels, capture off, approval-gated restore and both demos.
+- The production root switch, agent record link handling, timed rollback and roll-forward, final capture check, and handover.
+- Safari, macOS end to end and Linux end to end. Phones and tablets remain outside the release scope.
 
 ## Approval gates
+
+**State on 6 Dec 00:20 IST: G0 is ready for the owner's decision. G1 to G8 have not started. No gate has been approved.** Step-by-step commands and YES/NO checks: [owner manual](owner-release-manual.md). Its G2 command replaces the one below: it leaves the Forget key empty so a local run cannot write memory to the real database.
 
 Each gate needs the owner's yes before it starts. Production verification uses the existing Supabase project and
 database baseline `0002`. The release adds no migration.
