@@ -1,9 +1,11 @@
-import { lazy, Suspense, useState } from "react";
-import { Link, Navigate, NavLink, Route, Routes, useLocation } from "react-router";
+import { lazy, Suspense, useEffect, useState } from "react";
+import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from "react-router";
 import { Box, House, ListTree, Plug } from "lucide-react";
+import { ForgetResult } from "../components/ForgetDialog";
 import Modal from "../components/Modal";
 import { RequestPending } from "../components/RequestState";
 import type { Schema } from "../lib/api/types";
+import { AddContext, type Prefill } from "../lib/add-context";
 import { recordTarget } from "../lib/links";
 import { useSession } from "./SessionProvider";
 
@@ -11,15 +13,25 @@ const Home = lazy(() => import("../features/home/Home"));
 const Connect = lazy(() => import("../features/connect/Connect"));
 const ComingSoon = lazy(() => import("../features/coming-soon/ComingSoon"));
 const Compatibility = lazy(() => import("../features/compatibility/Compatibility"));
+const Sources = lazy(() => import("../features/activity/Sources"));
+const Conflicts = lazy(() => import("../features/activity/Conflicts"));
+const History = lazy(() => import("../features/activity/History"));
+const Records = lazy(() => import("../features/records/Records"));
+const AddMemory = lazy(() => import("../features/add/AddMemory"));
 
 export function DesktopNotice() {
   return <p className="desktop-notice">E-BRAIN is designed for desktop. Phones and tablets are not supported.</p>;
 }
 
 export default function Shell({ me }: { me: Schema<"Me"> }) {
-  const { check, signOut } = useSession();
+  const { check, signOut, csrfRejected, dismissCsrf } = useSession();
   const location = useLocation();
+  const navigate = useNavigate();
   const [confirm, setConfirm] = useState(false);
+  const [prefill, setPrefill] = useState<Prefill>();
+  useEffect(() => {
+    if (location.pathname !== "/add") setPrefill(undefined);
+  }, [location.pathname]);
   const target = location.pathname === "/" ? recordTarget(location.pathname, location.search) : undefined;
   return <div className="application">
     <a className="skip-link" href="#main-content">Skip to content</a>
@@ -51,16 +63,29 @@ export default function Shell({ me }: { me: Schema<"Me"> }) {
       </footer>
     </aside>
     <main className="page" id="main-content" tabIndex={-1}>
-      <Suspense fallback={<RequestPending label="Loading page" />}>
-        <Routes>
-          <Route index element={target ? <Navigate replace to={`/records/${target.kind}/${target.id}`} /> : <Home me={me} />} />
-          <Route path="sign-in" element={<Navigate replace to="/" />} />
-          <Route path="connect" element={<Connect />} />
-          <Route path="coming-soon" element={<ComingSoon />} />
-          <Route path="compatibility" element={<Compatibility />} />
-          <Route path="*" element={<><h1>Page not found</h1><p><Link to="/">Return home</Link></p></>} />
-        </Routes>
-      </Suspense>
+      <ForgetResult />
+      {csrfRejected && <div className="notice notice-error" role="alert">
+        <p>The request could not be confirmed. E-BRAIN checked your session again and did not repeat the request.</p>
+        <button onClick={dismissCsrf}>Dismiss</button>
+      </div>}
+      <AddContext.Provider value={{ prefill, openAdd: (value) => { setPrefill(value); void navigate("/add"); } }}>
+        <Suspense fallback={<RequestPending label="Loading page" />}>
+          <Routes>
+            <Route index element={target ? <Navigate replace to={`/records/${target.kind}/${target.id}`} /> : <Home me={me} />} />
+            <Route path="sign-in" element={<Navigate replace to="/" />} />
+            <Route path="connect" element={<Connect />} />
+            <Route path="activity/sessions/:id?" element={<Sources />} />
+            <Route path="activity/conflicts" element={<Conflicts />} />
+            <Route path="activity/history" element={<History />} />
+            <Route path="records" element={<Records />} />
+            <Route path="records/:kind/:id" element={<Records />} />
+            <Route path="add" element={<AddMemory />} />
+            <Route path="coming-soon" element={<ComingSoon />} />
+            <Route path="compatibility" element={<Compatibility />} />
+            <Route path="*" element={<><h1>Page not found</h1><p><Link to="/">Return home</Link></p></>} />
+          </Routes>
+        </Suspense>
+      </AddContext.Provider>
     </main>
     {confirm && <Modal title="Sign out everywhere?" onClose={() => setConfirm(false)}>
       <p>This signs out every browser <strong>and every connected agent</strong>.</p>

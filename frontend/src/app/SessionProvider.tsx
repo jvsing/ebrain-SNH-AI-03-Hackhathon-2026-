@@ -10,13 +10,19 @@ type SessionView =
   | { kind: "unconfirmed"; error?: unknown }
   | { kind: "signed-out"; reason?: "not-eligible" | "ended"; message?: string }
   | { kind: "active"; session: Session };
-type TabEvent = "signed-out" | "not-eligible" | "unconfirmed" | "forget";
+type TabEvent = "signed-out" | "not-eligible" | "unconfirmed" | "forget" | "session-updated";
+export type ForgetOutcome = { receipt: components["schemas"]["ForgetReceipt"] } | { error: unknown };
 
 const SessionContext = createContext<{
   view: SessionView;
   check: () => Promise<void>;
   signOut: (everywhere: boolean) => Promise<void>;
-  clearForgottenData: () => void;
+  clearForgottenData: (outcome: ForgetOutcome) => void;
+  privateVersion: number;
+  forgetOutcome: ForgetOutcome | undefined;
+  dismissForgetOutcome: () => void;
+  csrfRejected: boolean;
+  dismissCsrf: () => void;
 } | null>(null);
 
 export function useSession() {
@@ -27,8 +33,12 @@ export function useSession() {
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [view, setView] = useState<SessionView>({ kind: "loading" });
+  const [privateVersion, setPrivateVersion] = useState(0);
+  const [forgetOutcome, setForgetOutcome] = useState<ForgetOutcome>();
+  const [csrfRejected, setCsrfRejected] = useState(false);
   const current = useRef(view);
   const epoch = useRef({ version: 0 }).current;
+  const announcedSession = useRef(false);
   const channel = useRef<BroadcastChannel | null>(null);
 
   const show = useCallback((value: SessionView) => {
@@ -38,6 +48,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const reset = useCallback((value: SessionView) => {
     epoch.version++;
+    setForgetOutcome(undefined);
+    setCsrfRejected(false);
     configureSession("");
     clearPrivateData();
     show(value);
@@ -50,9 +62,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const session = responseData(await api.GET("/api/v1/session"));
       if (version !== epoch.version) return;
       const previous = current.current;
-      if (previous.kind === "active" && previous.session.me.user_id !== session.me.user_id) clearPrivateData();
+      if (previous.kind === "active" && previous.session.me.user_id !== session.me.user_id) {
+        clearPrivateData();
+        setForgetOutcome(undefined);
+        setCsrfRejected(false);
+      }
       configureSession(session.csrf_token);
       show({ kind: "active", session });
+      if (!announcedSession.current) {
+        announcedSession.current = true;
+        channel.current?.postMessage("session-updated");
+      }
     } catch (error) {
       if (version !== epoch.version) return;
       if (error instanceof ApiFailure && (error.status === 401 || error.status === 403)) {
@@ -68,10 +88,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
   }, [epoch, reset, show]);
 
-  const clearForgottenData = useCallback(() => {
+  const userId = view.kind === "active" ? view.session.me.user_id : undefined;
+  const clearForgottenData = useCallback((outcome: ForgetOutcome) => {
     clearPrivateData();
+    if (current.current.kind === "active" && current.current.session.me.user_id === userId) {
+      setForgetOutcome(outcome);
+      setPrivateVersion((version) => version + 1);
+    }
     channel.current?.postMessage("forget");
-  }, []);
+  }, [userId]);
 
   const signOut = useCallback(async (everywhere: boolean) => {
     const path = everywhere ? "/api/v1/session/logout-all" : "/api/v1/session/logout";
@@ -109,13 +134,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           reset({ kind: "unconfirmed" });
         } else if (data === "signed-out" || data === "not-eligible") {
           reset({ kind: "signed-out", reason: data === "not-eligible" ? data : "ended" });
+        } else if (data === "session-updated" && current.current.kind === "active") {
+          void check();
         }
       };
     }
     configureSession("", (event) => {
       if (event === "notice" || event === "csrf") {
         reset({ kind: "loading" });
-        if (event === "csrf") broadcast?.postMessage("forget");
+        if (event === "csrf") {
+          setCsrfRejected(true);
+          broadcast?.postMessage("forget");
+        }
         void check();
       } else if (event === "unconfirmed") {
         reset({ kind: "unconfirmed" });
@@ -143,5 +173,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
   }, [check, epoch, reset]);
 
-  return <SessionContext.Provider value={{ view, check, signOut, clearForgottenData }}>{children}</SessionContext.Provider>;
+  return <SessionContext.Provider value={{
+    view, check, signOut, clearForgottenData, privateVersion, forgetOutcome,
+    dismissForgetOutcome: () => setForgetOutcome(undefined), csrfRejected, dismissCsrf: () => setCsrfRejected(false),
+  }}>{children}</SessionContext.Provider>;
 }

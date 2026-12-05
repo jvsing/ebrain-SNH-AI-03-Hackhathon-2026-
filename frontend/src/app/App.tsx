@@ -9,7 +9,7 @@ export default function App() {
 }
 
 function Gates() {
-  const { view, check, signOut } = useSession();
+  const { view, check, signOut, privateVersion } = useSession();
 
   if (view.kind === "loading") return <main className="gate"><h1>E-BRAIN</h1><RequestPending label="Checking session" /></main>;
   if (view.kind === "unconfirmed") return (
@@ -21,5 +21,5 @@ function Gates() {
   );
   if (view.kind === "signed-out") return <SignIn reason={view.reason} message={view.message} />;
   if (!view.session.me.notice_acknowledged) return <PilotNotice onAcknowledged={check} onSignOut={() => signOut(false)} />;
-  return <Shell key={view.session.me.user_id} me={view.session.me} />;
+  return <Shell key={`${view.session.me.user_id}-${privateVersion}`} me={view.session.me} />;
 }

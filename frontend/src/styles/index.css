@@ -158,7 +158,14 @@ dialog::backdrop { background: rgb(0 0 0 / 55%); }
 .radio-group { display: grid; gap: 0.4rem; margin-top: 0.8rem; }
 .platforms { display: flex; gap: 1rem; }
 .field-row { display: flex; flex-wrap: wrap; gap: 0.8rem; margin-block: 0.8rem; }
-.field-row label { display: grid; gap: 0.25rem; }
+.field-row label, .field { display: grid; gap: 0.25rem; }
+.field-row button { align-self: end; }
+.field input[type="number"] { width: 6rem; }
+.field textarea { resize: vertical; }
+fieldset legend { font-weight: 600; padding-inline: 0.4rem; }
+.plain-text { white-space: pre-wrap; overflow-wrap: anywhere; padding: 0.6rem; border-radius: var(--radius);
+  background: var(--code-background); color: var(--code-text); }
+.notice + .page-stack { margin-top: 1rem; }
 .scroll-table { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
 caption { text-align: start; font-weight: 600; padding-block: 0.5rem; }

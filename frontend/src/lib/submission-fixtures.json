@@ -1,0 +1,267 @@
+{
+  "nonce": "0123456789abcdef",
+  "cases": [
+    {
+      "name": "bounded override with aliases and dependencies",
+      "draft": {
+        "project": " synthetic-plant ",
+        "title": " Demo ",
+        "author": " Synthetic author ",
+        "source_kind": "LOG",
+        "source_label": " SYNTHETIC report ",
+        "origin_ref": " docs/test.md ",
+        "content": "SYNTHETIC café ☕ and orchid 🌸.",
+        "unverified": true,
+        "echo": true,
+        "claims": [
+          {
+            "subject": " Café service ",
+            "aliases": " café, café gateway ",
+            "predicate": "filter",
+            "value": " orchid 🌸 ",
+            "scope": "environment=production\ncomponent=api",
+            "excerpt": "orchid 🌸",
+            "polarity": "POSITIVE",
+            "modality": "STATEMENT",
+            "temporal_kind": "OVERRIDE",
+            "change_hint": "REFINES",
+            "depends_on": "Service | runtime | mode=live; environment=production\nGateway | version",
+            "fromDay": "2026-02-01",
+            "fromTime": "04:15",
+            "toDay": "2026-02-03",
+            "toTime": "00:00"
+          }
+        ]
+      },
+      "payload": {
+        "session": {
+          "agent_kind": "WEB",
+          "external_session_id": "web-0123456789abcdef",
+          "title": "Demo",
+          "project": "synthetic-plant",
+          "author_label": "Synthetic author"
+        },
+        "evidence": [
+          {
+            "ref": "source",
+            "source_kind": "LOG",
+            "source_label": "SYNTHETIC report",
+            "content": "SYNTHETIC café ☕ and orchid 🌸.",
+            "origin_ref": "docs/test.md",
+            "declared_trust": "UNVERIFIED",
+            "is_ebrain_echo": true,
+            "derived_from_evidence_id": null
+          }
+        ],
+        "candidates": [
+          {
+            "subject": "Café service",
+            "subject_aliases": [
+              "café",
+              "café gateway"
+            ],
+            "predicate": "filter",
+            "value": "orchid 🌸",
+            "scope": {
+              "environment": "production",
+              "component": "api"
+            },
+            "evidence_ref": "source",
+            "excerpt": "orchid 🌸",
+            "polarity": "POSITIVE",
+            "modality": "STATEMENT",
+            "temporal_kind": "OVERRIDE",
+            "valid_from": "2026-02-01T04:15:00+05:30",
+            "valid_to": "2026-02-03T00:00:00+05:30",
+            "change_hint": "REFINES",
+            "depends_on": [
+              {
+                "subject": "Service",
+                "predicate": "runtime",
+                "scope": {
+                  "mode": "live",
+                  "environment": "production"
+                }
+              },
+              {
+                "subject": "Gateway",
+                "predicate": "version",
+                "scope": {}
+              }
+            ]
+          }
+        ],
+        "idempotency_key": "probe-key-only",
+        "dry_run": true
+      },
+      "save_key": "web-0123456789abcdef-3f8b45d15cb9462aa51889c3241d8115"
+    },
+    {
+      "name": "valid source only",
+      "draft": {
+        "project": " synthetic-plant ",
+        "title": " Demo ",
+        "author": " Synthetic author ",
+        "source_kind": "LOG",
+        "source_label": " SYNTHETIC report ",
+        "origin_ref": " docs/test.md ",
+        "content": "SYNTHETIC café ☕ and orchid 🌸.",
+        "unverified": true,
+        "echo": true,
+        "claims": []
+      },
+      "payload": {
+        "session": {
+          "agent_kind": "WEB",
+          "external_session_id": "web-0123456789abcdef",
+          "title": "Demo",
+          "project": "synthetic-plant",
+          "author_label": "Synthetic author"
+        },
+        "evidence": [
+          {
+            "ref": "source",
+            "source_kind": "LOG",
+            "source_label": "SYNTHETIC report",
+            "content": "SYNTHETIC café ☕ and orchid 🌸.",
+            "origin_ref": "docs/test.md",
+            "declared_trust": "UNVERIFIED",
+            "is_ebrain_echo": true,
+            "derived_from_evidence_id": null
+          }
+        ],
+        "candidates": [],
+        "idempotency_key": "probe-key-only",
+        "dry_run": true
+      },
+      "save_key": "web-0123456789abcdef-187b5c0b5c415e3a285a0c02a3bea416"
+    },
+    {
+      "name": "source missing",
+      "draft": {
+        "project": "general",
+        "title": "",
+        "author": "",
+        "source_kind": "USER_STATEMENT",
+        "source_label": "",
+        "origin_ref": "",
+        "content": "",
+        "unverified": false,
+        "echo": false,
+        "claims": []
+      },
+      "errors": [
+        "Source: name the source.",
+        "Source: enter the source text."
+      ]
+    },
+    {
+      "name": "quote mismatch",
+      "draft": {
+        "project": " synthetic-plant ",
+        "title": " Demo ",
+        "author": " Synthetic author ",
+        "source_kind": "LOG",
+        "source_label": " SYNTHETIC report ",
+        "origin_ref": " docs/test.md ",
+        "content": "SYNTHETIC café ☕ and orchid 🌸.",
+        "unverified": true,
+        "echo": true,
+        "claims": [
+          {
+            "subject": " Café service ",
+            "aliases": " café, café gateway ",
+            "predicate": "filter",
+            "value": " orchid 🌸 ",
+            "scope": "environment=production\ncomponent=api",
+            "excerpt": "different",
+            "polarity": "POSITIVE",
+            "modality": "STATEMENT",
+            "temporal_kind": "OVERRIDE",
+            "change_hint": "REFINES",
+            "depends_on": "Service | runtime | mode=live; environment=production\nGateway | version",
+            "fromDay": "2026-02-01",
+            "fromTime": "04:15",
+            "toDay": "2026-02-03",
+            "toTime": "00:00"
+          }
+        ]
+      },
+      "errors": [
+        "Claim 1: the quote must appear exactly in the source text."
+      ]
+    },
+    {
+      "name": "duplicate scope key",
+      "draft": {
+        "project": " synthetic-plant ",
+        "title": " Demo ",
+        "author": " Synthetic author ",
+        "source_kind": "LOG",
+        "source_label": " SYNTHETIC report ",
+        "origin_ref": " docs/test.md ",
+        "content": "SYNTHETIC café ☕ and orchid 🌸.",
+        "unverified": true,
+        "echo": true,
+        "claims": [
+          {
+            "subject": " Café service ",
+            "aliases": " café, café gateway ",
+            "predicate": "filter",
+            "value": " orchid 🌸 ",
+            "scope": "project=A\nproject=B",
+            "excerpt": "orchid 🌸",
+            "polarity": "POSITIVE",
+            "modality": "STATEMENT",
+            "temporal_kind": "OVERRIDE",
+            "change_hint": "REFINES",
+            "depends_on": "Service | runtime | mode=live; environment=production\nGateway | version",
+            "fromDay": "2026-02-01",
+            "fromTime": "04:15",
+            "toDay": "2026-02-03",
+            "toTime": "00:00"
+          }
+        ]
+      },
+      "errors": [
+        "Claim 1: a scope key appears twice"
+      ]
+    },
+    {
+      "name": "override missing end",
+      "draft": {
+        "project": " synthetic-plant ",
+        "title": " Demo ",
+        "author": " Synthetic author ",
+        "source_kind": "LOG",
+        "source_label": " SYNTHETIC report ",
+        "origin_ref": " docs/test.md ",
+        "content": "SYNTHETIC café ☕ and orchid 🌸.",
+        "unverified": true,
+        "echo": true,
+        "claims": [
+          {
+            "subject": " Café service ",
+            "aliases": " café, café gateway ",
+            "predicate": "filter",
+            "value": " orchid 🌸 ",
+            "scope": "environment=production\ncomponent=api",
+            "excerpt": "orchid 🌸",
+            "polarity": "POSITIVE",
+            "modality": "STATEMENT",
+            "temporal_kind": "OVERRIDE",
+            "change_hint": "REFINES",
+            "depends_on": "Service | runtime | mode=live; environment=production\nGateway | version",
+            "fromDay": "2026-02-01",
+            "fromTime": "04:15",
+            "toDay": "",
+            "toTime": ""
+          }
+        ]
+      },
+      "errors": [
+        "Claim 1: an override needs a bounded valid range"
+      ]
+    }
+  ]
+}
