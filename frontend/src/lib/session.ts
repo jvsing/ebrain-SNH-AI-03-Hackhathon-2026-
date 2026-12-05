@@ -18,7 +18,10 @@ export const queryClient = new QueryClient({
   },
 });
 
+export let privateDataVersion = 0;
+
 export function clearPrivateData() {
+  privateDataVersion++;
   queryClient.clear();
   delete window.__ebrainMeshMemory;
 }

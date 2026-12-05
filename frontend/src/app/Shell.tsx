@@ -18,6 +18,7 @@ const Conflicts = lazy(() => import("../features/activity/Conflicts"));
 const History = lazy(() => import("../features/activity/History"));
 const Records = lazy(() => import("../features/records/Records"));
 const AddMemory = lazy(() => import("../features/add/AddMemory"));
+const MeshPage = lazy(() => import("../features/mesh/MeshPage"));
 
 export function DesktopNotice() {
   return <p className="desktop-notice">E-BRAIN is designed for desktop. Phones and tablets are not supported.</p>;
@@ -74,6 +75,7 @@ export default function Shell({ me }: { me: Schema<"Me"> }) {
             <Route index element={target ? <Navigate replace to={`/records/${target.kind}/${target.id}`} /> : <Home me={me} />} />
             <Route path="sign-in" element={<Navigate replace to="/" />} />
             <Route path="connect" element={<Connect />} />
+            <Route path="mesh" element={<MeshPage />} />
             <Route path="activity/sessions/:id?" element={<Sources />} />
             <Route path="activity/conflicts" element={<Conflicts />} />
             <Route path="activity/history" element={<History />} />

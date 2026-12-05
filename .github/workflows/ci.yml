@@ -74,6 +74,7 @@ jobs:
       - run: python scripts/export_coming_soon.py --check
       - run: python scripts/export_compatibility.py --check
       - run: python scripts/export_submission_fixtures.py --check
+      - run: python scripts/export_panel_fixtures.py --check
       - run: |
           npm ci
           npm run api:check
@@ -81,6 +82,7 @@ jobs:
           npm run lint
           npm test
           npm run build
+          npm run build:harness
         working-directory: frontend
       - run: pytest tests/ui
         env:
