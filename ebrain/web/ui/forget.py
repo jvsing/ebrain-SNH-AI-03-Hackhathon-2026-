@@ -8,6 +8,7 @@ from ebrain.contracts import views as v
 from ebrain.contracts.vocabulary import ForgetTargetKind
 from ebrain.web import logic
 from ebrain.web.client import Kind
+from ebrain.web.ui import loading
 from ebrain.web.ui.common import Context, failure, notice, plain
 
 PREVIEW = "forget_preview"
@@ -40,6 +41,7 @@ def panel(ctx: Context, kind: ForgetTargetKind, target_id: UUID, label: str) -> 
     key = f"{kind.value}_{target_id}"
     if preview is None or (preview.target_kind, preview.target_id) != (kind, target_id):
         if st.button(label, key=f"preview_{key}", help="Shows the effect first. Nothing is removed yet."):
+            loading.tick("Preparing the Forget preview")
             with st.spinner("Preparing the preview…"):
                 outcome = ctx.api.forget_preview(v.ForgetRequest(target_kind=kind, target_id=target_id))
                 if outcome.ok:
@@ -80,6 +82,7 @@ def panel(ctx: Context, kind: ForgetTargetKind, target_id: UUID, label: str) -> 
             request = v.ForgetConfirm(
                 target_kind=kind, target_id=target_id, expected_revision=preview.revision, confirm=True
             )
+            loading.tick("Forgetting")
             with st.spinner("Forgetting…"):
                 done = ctx.api.forget_confirm(request)
                 # Recorded before anything else can interrupt the run; a preview is good for one attempt.

@@ -113,7 +113,7 @@ def _choice() -> int | None:
 
 def render(ctx: Context) -> None:
     server = runtime().settings.app_url
-    header("Connect your AI agents")
+    header("Connect your AI agents", subtitle="One command connects Claude Code or Codex to your memory")
     st.markdown(
         "**Bring your previous knowledge with you, or start building memory today.** "
         "Claude Code and Codex are supported."

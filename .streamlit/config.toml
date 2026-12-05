@@ -1,3 +1,5 @@
+# Supported Streamlit theming only: no CSS against framework internals and no third-party font request.
+# Design tokens: c:\Users\jaiva\Downloads\EBRAIN_WEBSITE_DESIGN_SYSTEM.md §3.
 [server]
 headless = true
 fileWatcherType = "none"
@@ -14,7 +16,42 @@ toolbarMode = "minimal"
 
 [theme]
 base = "dark"
-primaryColor = "#c9ccd1"
-backgroundColor = "#0b0c0e"
-secondaryBackgroundColor = "#15171a"
-textColor = "#e6e7e9"
+font = "sans serif"
+baseRadius = "0.5rem"
+buttonRadius = "0.5rem"
+showWidgetBorder = true
+showSidebarBorder = true
+
+[theme.dark]
+backgroundColor = "#000000"
+secondaryBackgroundColor = "#101010"
+textColor = "#F5F5F5"
+primaryColor = "#FFFFFF"
+linkColor = "#8AB4FF"
+borderColor = "#292929"
+codeBackgroundColor = "#151515"
+codeTextColor = "#D4D4D4"
+greenColor = "#86EFAC"
+yellowColor = "#FCD34D"
+redColor = "#FCA5A5"
+blueColor = "#93C5FD"
+sidebar.backgroundColor = "#101010"
+sidebar.primaryColor = "#FFFFFF"
+sidebar.textColor = "#D4D4D4"
+
+[theme.light]
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F7F7F7"
+textColor = "#111111"
+primaryColor = "#000000"
+linkColor = "#2455D6"
+borderColor = "#E5E5E5"
+codeBackgroundColor = "#F7F7F7"
+codeTextColor = "#404040"
+greenColor = "#166534"
+yellowColor = "#92400E"
+redColor = "#B91C1C"
+blueColor = "#1D4ED8"
+sidebar.backgroundColor = "#F7F7F7"
+sidebar.primaryColor = "#000000"
+sidebar.textColor = "#404040"

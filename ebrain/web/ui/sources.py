@@ -12,7 +12,7 @@ from ebrain.web.ui.common import Context, block, header, load, notice, plain
 
 
 def render(ctx: Context) -> None:
-    header("Sources and sessions")
+    header("Sources and sessions", subtitle="Original submissions and their evidence · forgetting is irreversible.")
     st.caption(
         "A stored session is evidence, not yet memory. Knowledge appears in Ask and Memory Mesh only after it was "
         "extracted and accepted. To add some from a session, copy the exact quote into Add Memory."
@@ -38,8 +38,9 @@ def _summary(session: v.SessionSummary) -> None:
 
 
 def _list(ctx: Context) -> None:
-    project = st.text_input("Project label filter (optional)", key="sources_project", max_chars=200)
-    st.button("Refresh", key="sources_refresh")
+    filter_col, refresh_col = st.columns([5, 1])
+    project = filter_col.text_input("Project label filter (optional)", key="sources_project", max_chars=200)
+    refresh_col.button("Refresh", key="sources_refresh")
     found = load(lambda: ctx.api.sessions(project.strip() or None), "sessions", "Loading sessions…")
     if found is None:
         return
@@ -48,7 +49,11 @@ def _list(ctx: Context) -> None:
         st.page_link(ctx.pages["add"], label="Add Memory")
     for session in found.items:
         with st.container(border=True):
-            _summary(session)
+            plain(
+                f"{session.title or '(no title)'} · {logic.words(session.agent_kind.value)} · project "
+                f"{session.project} · {logic.fmt_time(session.submitted_at)} · {session.evidence_count} "
+                f"evidence item{'s' if session.evidence_count != 1 else ''}"
+            )
             if st.button("Open", key=f"session_{session.session_id}"):
                 st.session_state["source_session"] = session.session_id
                 st.rerun()
