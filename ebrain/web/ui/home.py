@@ -1,10 +1,9 @@
 """Home: the approved Section 8 composition, then a compact workspace overview.
 
-Design contract: EBRAIN_WEBSITE_DESIGN_SYSTEM.md §8. Only package text reaches markdown/st.html;
-stored text goes through `plain()`/`block()`. No graph fetch or write occurs to draw the panel.
+Add Memory and Ask Memory are shown here as locked features with the agent prompts that do the same today.
+Only package text reaches markdown/st.html; stored text goes through `plain()`/`block()`. No graph fetch or
+write occurs to draw the panel.
 """
-
-from collections.abc import Sequence
 
 import streamlit as st
 
@@ -12,21 +11,43 @@ from ebrain.contracts import views as v
 from ebrain.web import logic
 from ebrain.web.client import ApiClient
 from ebrain.web.ui import forget, loading
-from ebrain.web.ui.common import Context, decisions, failure, header, load, notice, open_session, plain
+from ebrain.web.ui.common import (
+    Context,
+    decisions,
+    failure,
+    header,
+    load,
+    locked_card,
+    notice,
+    open_session,
+    plain,
+)
 
 COUNT_CAP = 100
 LIST_LIMIT = 5
-SEARCH_LABEL = "Search or ask your memory..."
-SHORTCUT = "Ctrl K"
 PANEL_EYEBROW = "KNOWLEDGE MAP"
 PANEL_HEADING = "Explore your memory."
 PANEL_DESCRIPTION = "Discover connections and trace evidence."
 PANEL_ACTION = "Open Memory Mesh →"
+# Prompts a person copies into a connected agent. The tool names are those of ebrain/mcp/server.py.
+ADD_GUIDANCE = "Today you add memory by asking a connected agent. It uses the E-BRAIN `submit` tool."
+ADD_PROMPT = (
+    "Save this to E-BRAIN with the submit tool, for the project <project-name>: we decided <decision> because "
+    "<reason>. Quote my words as the evidence."
+)
+ASK_GUIDANCE = (
+    "Today you ask through a connected agent. It uses `ask` or `get_context`, then `get_evidence` for the quotes."
+)
+ASK_PROMPT = (
+    "Using E-BRAIN, what do we know about <topic> in the project <project-name>? Use ask or get_context, then "
+    "get_evidence to show the supporting quotes and the evidence link."
+)
 
 
 def render(ctx: Context) -> None:
     """The approved section is always first; the workspace below it depends on the data we actually have."""
     _approved_section(ctx)
+    _locked_features(ctx)
 
     memories = load(lambda: ctx.api.memories(limit=COUNT_CAP), "home_memories")
     sessions = load(lambda: ctx.api.sessions(limit=COUNT_CAP), "home_sessions")
@@ -49,52 +70,16 @@ def render(ctx: Context) -> None:
 
 def _approved_section(ctx: Context) -> None:
     header("Home", subtitle="Your personal memory workspace.")
-    _search(ctx)
     _knowledge_panel(ctx)
 
 
-def _search(ctx: Context) -> None:
-    """Enter or the explicit action hands the query to the Ask page; no new search service is implied."""
-    field, hint = st.columns([6, 1])
-    with field:
-        with st.form("home_search_form", border=False, clear_on_submit=False, enter_to_submit=True):
-            question = st.text_input(
-                SEARCH_LABEL,
-                key="home_search",
-                type="search",
-                placeholder=SEARCH_LABEL,
-                label_visibility="collapsed",
-            )
-            submitted = st.form_submit_button("Search →", key="home_search_submit")
-    hint.caption(SHORTCUT)
-    _shortcut_script()
-    if submitted:
-        if not question.strip():
-            notice("info", "Enter a question, then press Search.")
-        else:
-            st.session_state["ask_question"] = question
-            ctx.go("ask")
-
-
-def _shortcut_script() -> None:
-    """Best-effort Ctrl/Cmd+K focus. A static script: no record or person text is ever put into it."""
-    st.html(
-        """<script>
-(function () {
-  if (window.__ebrainSearchShortcut) return;
-  window.__ebrainSearchShortcut = true;
-  document.addEventListener('keydown', function (event) {
-    if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') return;
-    var input = document.querySelector('input[aria-label="Search or ask your memory..."]');
-    if (!input) return;
-    event.preventDefault();
-    input.focus();
-    input.select();
-  }, true);
-})();
-</script>""",
-        unsafe_allow_javascript=True,
-    )
+def _locked_features(ctx: Context) -> None:
+    left, right = st.columns(2)
+    with left:
+        locked_card("Add Memory", ADD_GUIDANCE, ADD_PROMPT)
+    with right:
+        locked_card("Ask Memory", ASK_GUIDANCE, ASK_PROMPT)
+    st.page_link(ctx.pages["agents"], label="Connect your coding agent →")
 
 
 def _network_svg(node: str, edge: str) -> str:
@@ -142,14 +127,14 @@ def _knowledge_panel(ctx: Context) -> None:
 
 def _start_here(ctx: Context) -> None:
     st.subheader("Get started")
+    st.markdown("Connect a coding agent, or load clearly labelled synthetic data to look around.")
     _demo(ctx)
-    _secondary_cards(ctx)
 
 
 def _recent_memories(ctx: Context, items: list[v.MemorySummary]) -> None:
     title, action = st.columns([5, 1])
     title.subheader("Recent memories")
-    action.page_link(ctx.pages["ask"], label="View all →")
+    action.page_link(ctx.pages["history"], label="View all →")
     for number, item in enumerate(items[:LIST_LIMIT]):
         label = logic.status_label(item.status, item.stale, False, item.in_effect)
         with st.container(border=True):
@@ -214,20 +199,6 @@ def _demo(ctx: Context) -> None:
             decisions(ctx, result.decisions, "demo", links=True)
 
 
-def _secondary_cards(ctx: Context) -> None:
-    left, right = st.columns(2)
-    with left:
-        with st.container(border=True):
-            st.markdown("**Add your own memory**")
-            plain("A short form: you write the source and the claims it supports.")
-            st.page_link(ctx.pages["add"], label="Add Memory →")
-    with right:
-        with st.container(border=True):
-            st.markdown("**Connect your coding agent**")
-            plain("One command sets up Claude Code or Codex on your computer.")
-            st.page_link(ctx.pages["agents"], label="Agent setup →")
-
-
 def _workspace_details(ctx: Context) -> None:
     plain(f"Account ID: {ctx.me.user_id}\nPersonal workspace ID: {ctx.me.workspace_id or 'not created'}")
     system_status(ctx.api)
@@ -240,8 +211,3 @@ def system_status(api: ApiClient) -> None:
         plain(f"Sign-in: {state.sign_in} · Database: {state.database}")
     else:
         plain("The API did not answer.")
-
-
-def _count(items: Sequence[object]) -> str:
-    shown = len(items)
-    return f"{shown}+" if shown >= COUNT_CAP else str(shown)

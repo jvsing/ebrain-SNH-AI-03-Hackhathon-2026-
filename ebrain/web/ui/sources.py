@@ -8,16 +8,16 @@ from ebrain.contracts import views as v
 from ebrain.contracts.vocabulary import ForgetTargetKind
 from ebrain.web import logic
 from ebrain.web.ui import forget
+from ebrain.web.ui.add import PREFILL
 from ebrain.web.ui.common import Context, block, header, load, notice, plain
 
 
 def render(ctx: Context) -> None:
     header("Sources and sessions", subtitle="Original submissions and their evidence · forgetting is irreversible.")
     st.caption(
-        "A stored session is evidence, not yet memory. Knowledge appears in Ask and Memory Mesh only after it was "
-        "extracted and accepted. To add some from a session, copy the exact quote into Add Memory."
+        "A stored session is evidence, not yet memory. It appears in Memory Mesh and in your agents' answers only "
+        "after something from it was extracted and accepted."
     )
-    st.page_link(ctx.pages["add"], label="Add Memory from a quote")
     forget.show_result()
     selected: UUID | None = st.session_state.get("source_session")
     if selected is None:
@@ -46,7 +46,7 @@ def _list(ctx: Context) -> None:
         return
     if not found.items:
         notice("empty", "No stored sessions match.")
-        st.page_link(ctx.pages["add"], label="Add Memory")
+        st.page_link(ctx.pages["agents"], label="Connect your coding agent")
     for session in found.items:
         with st.container(border=True):
             plain(
@@ -73,6 +73,9 @@ def _detail(ctx: Context, session_id: UUID) -> None:
     with st.container(border=True):
         _summary(detail.session)
         plain(f"Session ID: {detail.session.session_id}")
+    if st.button("Add a memory from a quote in this session", key="sources_add"):
+        st.session_state[PREFILL] = {"project": detail.session.project}
+        ctx.go("add")
     forget.panel(ctx, ForgetTargetKind.SESSION, detail.session.session_id, "Forget this whole session…")
 
     st.subheader("Original evidence")

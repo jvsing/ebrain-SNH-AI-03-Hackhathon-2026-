@@ -4,7 +4,8 @@ Rule for this package: st.markdown, st.caption, labels and headings receive only
 contract enum words. Anything a person, agent or server record supplied goes through `plain` or `block`.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Literal
 from uuid import UUID
@@ -70,6 +71,23 @@ def header(title: str, read_only: bool = False, subtitle: str | None = None) -> 
         if subtitle is not None
         else "Personal workspace · private to you" + (" · Read-only" if read_only else "")
     )
+
+
+@contextmanager
+def step(number: int, title: str) -> Iterator[None]:
+    """One numbered step of a guided page. `title` is package text."""
+    with st.container(border=True):
+        st.subheader(f"{number}. {title}")
+        yield
+
+
+def locked_card(title: str, guidance: str, prompt: str) -> None:
+    """A feature the website does not offer yet, and how to do it today. All three are package text."""
+    with st.container(border=True, height="stretch"):
+        st.markdown(f"**{title}**")
+        st.caption("◌ Coming soon on the website")
+        st.markdown(guidance)
+        block(prompt)
 
 
 READ_MESSAGES: dict[Kind, tuple[NoticeLevel, str]] = {

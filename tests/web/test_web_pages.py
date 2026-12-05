@@ -417,12 +417,48 @@ def test_home_approved_section_is_first_and_exact(api, open_page):
     at = open_page("home")
     assert [title.value for title in at.title] == ["Home"]
     assert "Your personal memory workspace." in [caption.value for caption in at.caption]
-    html = "\n".join(item.value for item in at.html)
+    html = " ".join(item.value for item in at.html)
     for text in ("KNOWLEDGE MAP", "Explore your memory.", "Discover connections and trace evidence."):
         assert text in html
     assert 'aria-hidden="true"' in html  # the artwork is decorative, not stored records
-    assert "<script>" in html  # the Ctrl+K hint is wired, not decorative
+    assert "<script>" not in html and not at.text_input  # no search box: asking happens through an agent
     assert "Open Memory Mesh →" in [link.label for link in at.page_link]
+
+
+def test_home_locks_add_and_ask_and_says_how_to_do_both_through_an_agent(api, open_page):
+    _script_home(api)
+    at = open_page("home")
+    shown = all_text(at)
+    assert "Add Memory" in shown and "Ask Memory" in shown and shown.count("Coming soon on the website") == 2
+    prompts = " ".join(code.value for code in at.code)
+    for tool in ("submit tool", "ask or get_context", "get_evidence"):
+        assert tool in prompts
+    labels = [link.label for link in at.page_link]
+    assert "Connect your coding agent →" in labels and not [x for x in labels if "Add Memory" in x or "Ask" in x]
+    assert {r.method for r in api.requests} == {"GET"}
+
+
+def test_locked_pages_are_hidden_from_the_menu(api, open_page, monkeypatch):
+    seen = {}
+    real = shell.st.navigation
+
+    def navigation(pages, **options):
+        seen.update({page.title: page.visibility for group in pages.values() for page in group})
+        return real(pages, **options)
+
+    monkeypatch.setattr(shell.st, "navigation", navigation)
+    open_page("home")
+    assert {title for title, shown in seen.items() if shown == "hidden"} == {"Add Memory", "Ask Memory"}
+
+
+def test_a_stored_session_still_leads_to_adding_a_memory_from_it(api, open_page):
+    api.on("GET", "/v1/sessions", {"items": [session_summary()]})
+    api.on("GET", f"/v1/sessions/{SESSION_ID}", session_detail())
+    at = open_page("sources")
+    button(at, "Open").click().run()
+    at.button(key="sources_add").click().run()
+    assert [title.value for title in at.title] == ["Add Memory"]
+    assert at.text_input(key="add_project").value == session_summary()["project"]
 
 
 def test_panel_is_inverse_in_both_themes():
@@ -452,16 +488,6 @@ def test_home_working_mode_is_a_compact_snapshot(api, open_page):
     assert "SYNTHETIC_REASON" not in shown  # engine metadata belongs on the record page
     assert "Ask Memory: find what is stored" not in shown
     assert "Conflicts or held claims listed" not in shown
-    assert at.text_input(key="home_search").value == ""
-
-
-def test_home_search_hands_the_question_to_the_ask_page(api, open_page):
-    _script_home(api, memories=[memory()], sessions=[session_summary()])
-    at = open_page("home")
-    at.text_input(key="home_search").input("SYNTHETIC question")
-    at.form_submit_button(key="home_search_submit").click().run()
-    assert at.text_input(key="ask_question").value == "SYNTHETIC question"
-    assert not api.calls("POST", "/v1/ask")
 
 
 def test_home_lists_at_most_five_records_without_fabricating_rows(api, open_page):

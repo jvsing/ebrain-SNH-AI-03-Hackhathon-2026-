@@ -553,7 +553,7 @@ function createMesh(host, data) {
     else closeSearch();
   }
 
-  // ---------------------------------------------------------------- Ask Memory
+  // ---------------------------------------------------------------- Memory search
   const answerIds = () => (ask?.answers ?? []).map((a) => `memory:${a.memory_id}`).filter((id) => model.nodes.has(id));
 
   // What a search lights: its answers, the memories one stored relation away, and the answers' evidence.
@@ -572,7 +572,7 @@ function createMesh(host, data) {
 
   function renderAnswer() {
     const asked = searching?.request ?? ask;
-    panel.append(el("div", "eyebrow", "Ask Memory"), el("h3", "title", asked.question ?? "Search"));
+    panel.append(el("div", "eyebrow", "Memory search"), el("h3", "title", asked.question ?? "Search"));
     if (searching) {
       panel.appendChild(el("p", "searching", "Searching…"));
       return;

@@ -37,12 +37,15 @@ PAGES: tuple[tuple[str, str, Callable[[Context], None]], ...] = (
     ("coming-soon", "Coming soon", coming_soon.render),
 )
 
-# Grouped by purpose (design system §6). Routes, titles and permissions are unchanged.
+# Grouped by purpose (design system §6).
 GROUPS: tuple[tuple[str, tuple[int, ...]], ...] = (
-    ("Workspace", (0, 1, 2, 3)),
-    ("Investigation", (4, 5, 6, 7)),
-    ("System", (8, 9)),
+    ("Workspace", (0, 8, 1, 2, 3)),
+    ("Investigation", (7, 4, 5, 6)),
+    ("More", (9,)),
 )
+# Locked on the website for now (Home explains how to do both through an agent). The routes stay: Add Memory is
+# still reached from a conflict or a stored session, where only a new submission can move things on.
+HIDDEN = frozenset({"ask", "add"})
 
 
 def closed(render: Callable[[], None]) -> None:
@@ -59,7 +62,13 @@ def run(api: ApiClient, me: v.Me, landing: str = "home") -> None:
         return
     ctx = Context(api, me)
     for key, title, render in PAGES:
-        ctx.pages[key] = st.Page(partial(render, ctx), title=title, url_path=key, default=key == landing)
+        ctx.pages[key] = st.Page(
+            partial(render, ctx),
+            title=title,
+            url_path=key,
+            default=key == landing,
+            visibility="hidden" if key in HIDDEN else "visible",
+        )
     keys = [key for key, _, _ in PAGES]
     groups = {heading: [ctx.pages[keys[index]] for index in indexes] for heading, indexes in GROUPS}
     current = st.navigation(groups, expanded=True)
