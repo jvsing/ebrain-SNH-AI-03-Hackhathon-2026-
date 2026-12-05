@@ -5,4 +5,4 @@ pytest==9.2.0
 PyYAML==6.0.4
 ruff==0.17.6
 types-PyYAML==6.0.12.20261122
-playwright==1.65.3  # tests/local/e2e.py only
+playwright==1.65.3  # real-browser tests; they skip without a Chromium

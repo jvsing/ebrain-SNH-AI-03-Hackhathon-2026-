@@ -22,7 +22,7 @@ def _close() -> None:
 
 
 def render(ctx: Context) -> None:
-    header("History", read_only=True)
+    header("History", read_only=True, subtitle="What was valid in the world, and what E-BRAIN knew · Read-only")
     st.markdown("**Valid at** asks about the real world. **Known at** asks what E-BRAIN had recorded by then.")
     text = st.text_input("Search words (optional)", key="history_q", max_chars=200)
     left, right = st.columns(2)

@@ -197,7 +197,7 @@ def feature_card(feature: Feature) -> None:
 
 
 def render(ctx: Context) -> None:
-    header("Coming soon")
+    header("Coming soon", subtitle="Planned capabilities · nothing on this page does anything")
     st.markdown("These are not available. The descriptions are intentions, and nothing on this page does anything.")
     for group in dict.fromkeys(f.group for f in FEATURES):
         st.subheader(group)

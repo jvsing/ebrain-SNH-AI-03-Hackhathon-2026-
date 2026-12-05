@@ -1,4 +1,4 @@
-// Seeded synthetic GraphPayload for the visual prototype only. None of it is anyone's memory.
+// Seeded synthetic GraphPayload for scripts/benchmark_mesh_component.py. None of it is anyone's memory.
 
 const EBrainSynthetic = (() => {
   const TOPS = [

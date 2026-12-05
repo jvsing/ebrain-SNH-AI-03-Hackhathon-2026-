@@ -1,6 +1,7 @@
 # E-BRAIN: test the critical features yourself
 
-For the owner. Release of 4 Dec 2026 (`2c6abae`). Use only invented data. Do the tests in order.
+For the owner. Written for the release of 4 Dec 2026 (`2c6abae`); the owner reports all eight tests passed.
+Use only invented data. Do the tests in order. Two presentation scripts: [demo-guide.md](demo-guide.md).
 Commands are for Windows PowerShell. Site: https://ebrain-uplb.onrender.com
 
 ## 0. Update your local client
@@ -73,7 +74,7 @@ Start-Sleep 20
 ```
 
 Pass: the last line says a session of `synthetic-capture-test` was captured, `no memory`. On the website,
-**Sources and sessions** shows it; **Ask Memory** does not treat it as accepted knowledge.
+**Sources and sessions** shows it; an agent asked about it does not report it as accepted knowledge.
 
 Optional, not yet tried by anyone: have a short chat in the **VS Code panel** (new chat, one message), close
 it, wait 20 seconds, run `capture status` again. Note what happens.

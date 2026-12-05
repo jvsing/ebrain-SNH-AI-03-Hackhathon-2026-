@@ -61,12 +61,13 @@ def _known_server(store: CredentialStore) -> str | None:
 def run(arguments: argparse.Namespace) -> int:
     store = CredentialStore()
     if arguments.command == "mcp":
-        from . import bridge  # the protocol library is loaded only when it is used
+        from ebrain.mcp import server as mcp_server  # the protocol library is loaded only when it is used
+
         from .connection import Connection
 
         if capture.waiting(store.home, arguments.agent):
             hook.start_worker(store.home, arguments.agent)  # sessions that could not be sent earlier
-        bridge.serve(Connection(store, arguments.agent))
+        mcp_server.serve(Connection(store, arguments.agent))
         return 0
     if arguments.command == "capture":
         return connect.capture_command(store, arguments.action, arguments.agent, quiet=arguments.quiet)

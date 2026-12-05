@@ -27,7 +27,8 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install -r requirements-dev.txt
+          cache-dependency-path: requirements-dev.lock
+      - run: pip install --require-hashes -r requirements-dev.lock
       - run: ruff check ebrain scripts tests
       - run: ruff format --check ebrain scripts tests
       - run: mypy

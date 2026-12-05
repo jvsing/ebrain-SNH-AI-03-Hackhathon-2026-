@@ -20,6 +20,8 @@
   text-align: center;
 }
 .notice { border: 1px solid #6c6f74; border-radius: 4px; padding: 4px 10px; }
+/* Light text on its own dark ground: the page around the mesh may be light. */
+.banner, .notice { background: #07080b; }
 .muted, .link-path, .percent { color: #9b9ea3; }
 .muted { margin: 4px 0; }
 

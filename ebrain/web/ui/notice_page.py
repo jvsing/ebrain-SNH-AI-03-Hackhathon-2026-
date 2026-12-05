@@ -3,6 +3,7 @@
 import streamlit as st
 
 from ebrain.web.client import ApiClient
+from ebrain.web.ui import loading
 from ebrain.web.ui.common import failure, load, notice, plain
 
 
@@ -20,6 +21,7 @@ def render(api: ApiClient) -> None:
     if not read:
         st.caption("Tick the box to continue.")
     if clicked and read:
+        loading.tick("Saving your acknowledgment")
         with st.spinner("Saving your acknowledgment…"):
             outcome = api.acknowledge_notice(view.version)
         if outcome.ok and outcome.value is not None and outcome.value.notice_acknowledged:

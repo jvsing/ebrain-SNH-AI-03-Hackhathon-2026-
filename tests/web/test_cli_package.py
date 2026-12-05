@@ -107,7 +107,7 @@ def test_the_tool_runs_from_the_package_alone(tmp_path: Path) -> None:
     with zipfile.ZipFile(io.BytesIO(cli_package.build())) as archive:
         archive.extractall(tmp_path / "site")
     probe = (
-        "import sys, runpy; sys.path.insert(0, sys.argv[1]); import ebrain, ebrain.cli.bridge, ebrain.cli.account; "
+        "import sys, runpy; sys.path.insert(0, sys.argv[1]); import ebrain, ebrain.mcp.server, ebrain.cli.account; "
         "assert ebrain.__file__.startswith(sys.argv[1]), ebrain.__file__; "
         "sys.argv = ['ebrain', 'setup', '--server', 'https://synthetic.invalid']; "
         "runpy.run_module('ebrain.cli', run_name='__main__')"

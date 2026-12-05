@@ -9,7 +9,7 @@ from ebrain.auth.supabase import AuthUnavailable
 from ebrain.runtime import runtime
 from ebrain.web import logic
 from ebrain.web.client import ApiClient, Kind
-from ebrain.web.ui import home, shell
+from ebrain.web.ui import home, loading, shell
 from ebrain.web.ui.common import ENDED, NOT_ELIGIBLE, NoticeLevel, notice, plain, reset_user_state
 
 NOTICE = """**Pilot notice.** This pilot ends **26 Dec 2026, 08:00 IST** and its data is deleted on
@@ -36,20 +36,23 @@ if token:
 me = None
 ended: tuple[NoticeLevel, str] | None = None
 if "token" in st.session_state:
-    answer = ApiClient(API, st.session_state["token"]).me()
-    if answer.ok:
-        me = answer.value
-    elif answer.kind is Kind.SIGNED_OUT:
-        reset_user_state()
-        ended = ("warning", ENDED)
-    elif answer.kind is Kind.NOT_ELIGIBLE:
-        reset_user_state()
-        ended = ("error", NOT_ELIGIBLE)
-    else:
-        st.title("◈ E-BRAIN")
-        notice("error", "Your session could not be confirmed. Nothing is shown until it can be.")
-        st.button("Retry")
-        st.stop()
+    with loading.bar("Checking session", total=2) as progress:
+        loading.tick("Asking the authentication server")
+        answer = ApiClient(API, st.session_state["token"]).me()
+        if answer.ok:
+            me = answer.value
+            progress.step("Session confirmed")
+        elif answer.kind is Kind.SIGNED_OUT:
+            reset_user_state()
+            ended = ("warning", ENDED)
+        elif answer.kind is Kind.NOT_ELIGIBLE:
+            reset_user_state()
+            ended = ("error", NOT_ELIGIBLE)
+        else:
+            st.title("◈ E-BRAIN")
+            notice("error", "Your session could not be confirmed. Nothing is shown until it can be.")
+            st.button("Retry")
+            st.stop()
 
 
 def signed_out() -> None:
@@ -88,10 +91,13 @@ if me is None:
     shell.closed(signed_out)
 else:
     api = ApiClient(API, st.session_state["token"])
+    shell.run(api, me)
+    # Account controls are rendered after navigation so they sit at the bottom of the sidebar.
     with st.sidebar:
         plain(f"Signed in as {me.github_login}")
-        st.button("Check session again", help="Asks the authentication server whether this session is still active.")
-        if st.button("Sign out"):
+        check, out = st.columns(2)
+        check.button("Check session again", help="Asks the authentication server whether this session is still active.")
+        if out.button("Sign out"):
             old = st.session_state["token"]
             reset_user_state()  # the token and everything shown with it go first
             try:
@@ -108,4 +114,3 @@ else:
                 )
             st.query_params.clear()
             st.rerun()
-    shell.run(api, me)

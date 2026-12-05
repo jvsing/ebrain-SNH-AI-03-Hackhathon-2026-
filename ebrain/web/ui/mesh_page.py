@@ -91,7 +91,7 @@ def render(ctx: Context) -> None:
     if not graph.nodes:
         _forget_state(FIND_KEY, OPEN_KEY)  # nothing is stored, so nothing can be found or opened
         notice("empty", "Nothing is stored yet, so there is no mesh to draw.")
-        st.page_link(ctx.pages["add"], label="Add Memory")
+        st.page_link(ctx.pages["agents"], label="Connect your coding agent")
         _refresh()
         return
     answer = _stored_answer(ctx, graph, turn)

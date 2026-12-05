@@ -9,6 +9,7 @@ from ebrain.contracts import views as v
 from ebrain.contracts.submission import MAX_CONTENT
 from ebrain.contracts.vocabulary import ChangeHint, Modality, Polarity, SourceKind, TemporalKind
 from ebrain.web import logic
+from ebrain.web.ui import loading
 from ebrain.web.ui.common import Context, decisions, failure, header, notice, plain
 
 MAX_FORM_CLAIMS = 5
@@ -40,9 +41,9 @@ def _claim_inputs(i: int) -> logic.ClaimDraft:
     key = f"add_c{i}_"
     with st.container(border=True):
         st.markdown(f"**Claim {i + 1}**")
-        subject = st.text_input("Subject", key=key + "subject", max_chars=200, help="What the claim is about.")
-        predicate = st.text_input("Property", key=key + "predicate", max_chars=200, help="Which fact about it.")
-        value = st.text_area("Value", key=key + "value", max_chars=2000, height=80)
+        subject = st.text_input("Subject *", key=key + "subject", max_chars=200, help="What the claim is about.")
+        predicate = st.text_input("Property *", key=key + "predicate", max_chars=200, help="Which fact about it.")
+        value = st.text_area("Value *", key=key + "value", max_chars=2000, height=80)
         excerpt = st.text_area(
             "Exact quote from the source text (empty = the whole text)", key=key + "excerpt", max_chars=2000, height=80
         )
@@ -105,8 +106,8 @@ def _draft() -> logic.Draft:
 
     st.subheader("Source")
     kind = st.selectbox("Kind of source", SOURCES, key="add_source_kind", format_func=lambda x: logic.SOURCE_LABELS[x])
-    label = st.text_input("Source name or reference", key="add_source_label", max_chars=200)
-    content = st.text_area("Source text", key="add_content", max_chars=MAX_CONTENT, height=160)
+    label = st.text_input("Source name or reference *", key="add_source_label", max_chars=200)
+    content = st.text_area("Source text *", key="add_content", max_chars=MAX_CONTENT, height=160)
     st.caption("Do not paste secrets or other people's personal data.")
     origin = st.text_input("Origin: file, commit or address (optional)", key="add_origin", max_chars=200)
     author = st.text_input("Author, if it is not you (optional)", key="add_author", max_chars=200)
@@ -143,7 +144,7 @@ def _notices(items: list[v.SubmissionNotice]) -> None:
 
 
 def render(ctx: Context) -> None:
-    header("Add Memory")
+    header("Add Memory", subtitle="One source and the claims it supports · submitting is not the same as acceptance.")
     _apply_prefill()
     st.markdown(
         "Submit a source and the claims it supports. E-BRAIN validates and decides: submitting is not the same "
@@ -156,9 +157,9 @@ def render(ctx: Context) -> None:
     saved = current is not None and st.session_state.get("add_saved") == current
 
     left, middle, right = st.columns(3)
-    preview = left.button("Preview (stores nothing)", key="add_preview_button")
-    save = middle.button("Save to memory", key="add_save_button", disabled=saved)
-    right.button("Start a new entry", key="add_reset_button", on_click=clear_form)
+    preview = left.button("Preview (stores nothing)", key="add_preview_button", type="secondary")
+    save = middle.button("Save to memory", key="add_save_button", disabled=saved, type="primary")
+    right.button("Start a new entry", key="add_reset_button", on_click=clear_form, type="tertiary")
     if saved:
         st.caption("This exact draft was already saved. Change it or start a new entry.")
 
@@ -195,6 +196,7 @@ def _preview(ctx: Context, draft: logic.Draft, nonce: str, current: str) -> None
     submission, _ = logic.build_submission(draft, nonce, f"web-preview-{secrets.token_hex(12)}", True)
     if submission is None:
         return
+    loading.tick("Previewing the submission")
     with st.spinner("Previewing…"):
         outcome = ctx.api.submit(submission)
     if not outcome.ok or outcome.value is None:
@@ -210,6 +212,7 @@ def _save(ctx: Context, draft: logic.Draft, nonce: str, current: str) -> None:
     if submission is None:
         return
     st.session_state.pop("add_receipt", None)
+    loading.tick("Saving the submission")
     with st.spinner("Saving…"):
         outcome = ctx.api.submit(submission)
         result = outcome.value if outcome.ok else None

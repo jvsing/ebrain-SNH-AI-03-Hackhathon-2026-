@@ -25,7 +25,7 @@ These decisions do not by themselves resolve earlier security findings. Each sec
 
 ## Scope
 
-Status is one of: **Implemented and verified**, **Implemented, not verified**, **Stretch, pending**, **Coming Soon**, **Deferred**. The column records the target; current implementation and verification status is in [PROGRESS.md](../../PROGRESS.md).
+Status is one of: **Implemented and verified**, **Implemented, not verified**, **Stretch, pending**, **Coming Soon**, **Deferred**. The column records the target; current implementation and verification status is in [PROGRESS.md](../../../PROGRESS.md).
 
 **MUST SHIP** (target: Implemented and verified)
 

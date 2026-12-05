@@ -7,7 +7,8 @@ extension) and a GitHub account.
    take up to a minute.
 2. Open **Agent setup**.
 3. Choose **Start fresh from today** (nothing old is read) or **Restore my previous knowledge** and a period.
-4. Copy the command shown, paste it into PowerShell (Windows) or a terminal (macOS, Linux) and press Enter.
+4. Copy the command shown, paste it into a normal PowerShell window, not "as administrator" (Windows), or a terminal (macOS, Linux)
+   and press Enter.
    Read the notice, type `yes`, and sign in with GitHub in the browser window that opens (once per agent).
 5. When asked **Turn on automatic session capture?**, type `y` to turn it on or press Enter to leave it off.
 6. Only if you chose restore: read the list of sessions and their size. Type `yes` to approve, anything else
@@ -33,6 +34,16 @@ extension) and a GitHub account.
 
 In **Sources and sessions**, filter by `onboarding-demo-orchid`, open each session and choose **Forget this
 whole session**. Forget is permanent, and E-BRAIN will refuse to store the same sentences again.
+
+## If an agent says the stored session cannot be read
+
+Run these in a normal PowerShell window (not as administrator), then restart the agent. Use `codex` for Codex.
+
+```powershell
+$eb = "$env:LOCALAPPDATA\ebrain-cli\Scripts\python.exe"      # or: "$(uv tool dir)\ebrain\Scripts\python.exe"
+& $eb -P -m ebrain.cli logout --agent claude-code
+& $eb -P -m ebrain.cli login --server https://ebrain-uplb.onrender.com --agent claude-code
+```
 
 ## If an agent says nothing is stored
 

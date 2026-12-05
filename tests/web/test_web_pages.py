@@ -404,3 +404,232 @@ def test_demo_data_is_loaded_only_after_agreeing(api, open_page):
     at.checkbox(key="demo_agree").check().run()
     at.button(key="demo_load").click().run()
     assert len(api.calls("POST", "/v1/demo/load")) == 1 and "synthetic" in all_text(at)
+
+
+def _script_home(api, *, memories=None, sessions=None, conflicts=None):
+    api.on("GET", "/v1/memories", memory_list(*(memories or [])))
+    api.on("GET", "/v1/sessions", {"items": sessions or []})
+    api.on("GET", "/v1/conflicts", conflicts or {"items": []})
+
+
+def test_home_approved_section_is_first_and_exact(api, open_page):
+    _script_home(api)
+    at = open_page("home")
+    assert [title.value for title in at.title] == ["Home"]
+    assert "Your personal memory workspace." in [caption.value for caption in at.caption]
+    html = " ".join(item.value for item in at.html)
+    for text in ("KNOWLEDGE MAP", "Explore your memory.", "Discover connections and trace evidence."):
+        assert text in html
+    assert 'aria-hidden="true"' in html  # the artwork is decorative, not stored records
+    assert "data:image/svg+xml;base64," in html and "<svg" not in html  # st.html would strip inline SVG
+    assert "<script>" not in html and not at.text_input  # no search box: asking happens through an agent
+    assert "Open Memory Mesh →" in [link.label for link in at.page_link]
+
+
+@pytest.mark.parametrize(
+    ("shown", "base", "dark"), [("light", "dark", False), ("dark", "light", True), (None, "dark", True)]
+)
+def test_colours_follow_the_theme_the_browser_shows(monkeypatch, shown, base, dark):
+    from ebrain.web.ui import loading
+
+    monkeypatch.setattr(loading.st, "context", types.SimpleNamespace(theme=types.SimpleNamespace(type=shown)))
+    monkeypatch.setattr(loading.st, "get_option", lambda name: base)
+    assert loading.dark_theme() is dark
+
+
+def test_home_locks_add_and_ask_and_says_how_to_do_both_through_an_agent(api, open_page):
+    _script_home(api)
+    at = open_page("home")
+    shown = all_text(at)
+    assert "Add Memory" in shown and "Ask Memory" in shown and shown.count("Coming soon on the website") == 2
+    prompts = " ".join(code.value for code in at.code)
+    for tool in ("submit tool", "ask or get_context", "get_evidence"):
+        assert tool in prompts
+    labels = [link.label for link in at.page_link]
+    assert "Connect your coding agent →" in labels and not [x for x in labels if "Add Memory" in x or "Ask" in x]
+    assert {r.method for r in api.requests} == {"GET"}
+
+
+def test_locked_pages_are_hidden_from_the_menu(api, open_page, monkeypatch):
+    seen = {}
+    real = shell.st.navigation
+
+    def navigation(pages, **options):
+        seen.update({page.title: page.visibility for group in pages.values() for page in group})
+        return real(pages, **options)
+
+    monkeypatch.setattr(shell.st, "navigation", navigation)
+    open_page("home")
+    assert {title for title, shown in seen.items() if shown == "hidden"} == {"Add Memory", "Ask Memory"}
+
+
+def test_a_stored_session_still_leads_to_adding_a_memory_from_it(api, open_page):
+    api.on("GET", "/v1/sessions", {"items": [session_summary()]})
+    api.on("GET", f"/v1/sessions/{SESSION_ID}", session_detail())
+    at = open_page("sources")
+    button(at, "Open").click().run()
+    at.button(key="sources_add").click().run()
+    assert [title.value for title in at.title] == ["Add Memory"]
+    assert at.text_input(key="add_project").value == session_summary()["project"]
+
+
+def test_panel_is_inverse_in_both_themes():
+    from ebrain.web.ui import home as home_ui
+
+    light, dark = home_ui._panel_html(False), home_ui._panel_html(True)
+    assert "background:#000000" in light and "color:#FFFFFF" in light
+    assert "background:#FFFFFF" in dark and "color:#111111" in dark
+
+
+def test_home_first_run_keeps_setup_below_the_approved_section(api, open_page):
+    _script_home(api)
+    at = open_page("home")
+    shown = all_text(at)
+    assert "See it working with synthetic data" in shown and "Workspace tools" in shown
+    assert "Recent memories" not in shown and "Recent sessions" not in shown
+    assert "Ask Memory: find what is stored" not in shown  # the sidebar owns navigation
+    assert at.button(key="demo_load").disabled
+
+
+def test_home_working_mode_is_a_compact_snapshot(api, open_page):
+    _script_home(api, memories=[memory()], sessions=[session_summary()])
+    at = open_page("home")
+    shown = all_text(at)
+    assert "Recent memories" in shown and "Recent sessions" in shown
+    assert "Open record →" in shown and "Open source →" in shown
+    assert "SYNTHETIC_REASON" not in shown  # engine metadata belongs on the record page
+    assert "Ask Memory: find what is stored" not in shown
+    assert "Conflicts or held claims listed" not in shown
+
+
+def test_home_lists_at_most_five_records_without_fabricating_rows(api, open_page):
+    _script_home(api, memories=[memory() for _ in range(100)], sessions=[session_summary()])
+    at = open_page("home")
+    assert len([b for b in at.button if b.label == "Open record →"]) == 5
+
+
+def test_home_failed_read_keeps_the_start_here_card(api, open_page):
+    _script_home(api, sessions=[session_summary()])
+    api.on("GET", "/v1/memories", problem(500, "INTERNAL_ERROR"))
+    at = open_page("home")
+    shown = all_text(at)
+    assert "Something went wrong" in shown
+    assert "See it working with synthetic data" in shown
+
+
+def test_home_conflicts_line_only_when_conflicts_are_listed(api, open_page):
+    side = {"memory": memory("DISPUTED"), "evidence": [evidence()]}
+    _script_home(api, memories=[memory()], sessions=[session_summary()], conflicts=conflicts(side))
+    at = open_page("home")
+    assert "Conflicts or held claims listed: 1" in all_text(at)
+
+
+def test_opening_home_writes_nothing(api, open_page):
+    _script_home(api, memories=[memory()], sessions=[session_summary()])
+    open_page("home")
+    assert not [r for r in api.requests if r.method != "GET"]
+
+
+def test_home_preview_keeps_stored_text_literal(api, open_page):
+    hostile = {**memory(value=HOSTILE), "subject": HOSTILE, "explanation": HOSTILE}
+    _script_home(api, memories=[hostile], sessions=[session_summary()])
+    at = open_page("home")
+    assert any(HOSTILE in text for text in literal_texts(at))
+    assert not any("<script>" in text or "javascript:" in text for text in rich_texts(at))
+
+
+@pytest.mark.parametrize(
+    ("page", "subtitle"),
+    [
+        ("home", "Your personal memory workspace."),
+        ("ask", "Keyword search over your stored memory"),
+        ("add", "One source and the claims it supports"),
+        ("sources", "Original submissions and their evidence"),
+        ("conflicts", "Disagreements are kept, not resolved"),
+        ("history", "What was valid in the world"),
+        ("evidence", "Trace a claim to its sources"),
+        ("agents", "One command connects Claude Code or Codex"),
+        ("coming-soon", "Planned capabilities"),
+    ],
+)
+def test_pages_have_a_consistent_subtitle(api, open_page, page, subtitle):
+    assert subtitle in all_text(open_page(page))
+
+
+def test_sources_list_rows_are_compact_and_detail_retains_metadata(api, open_page):
+    api.on("GET", "/v1/sessions", {"items": [session_summary()]})
+    api.on("GET", f"/v1/sessions/{SESSION_ID}", session_detail())
+    at = open_page("sources")
+    shown = all_text(at)
+    assert "SYNTHETIC session" in shown and "1 evidence item" in shown
+    assert "Submitted via:" not in shown  # reserved for the detail view
+    button(at, "Open").click().run()
+    assert "Submitted via:" in all_text(at)
+
+
+def test_ask_keeps_optional_narrowing_disclosed_but_reachable(api, open_page):
+    at = open_page("ask")
+    assert "Narrow this search (optional)" in all_text(at)
+    at.text_input(key="ask_project").input("synthetic-project")
+    at.button(key="ask_submit").click().run()
+    assert "Enter a question." in all_text(at) and not api.requests
+
+
+def test_loading_bar_is_a_small_centred_monochrome_overlay():
+    from ebrain.web.ui.loading import _markup
+
+    dark, light = _markup(70, "Working", True), _markup(70, "Working", False)
+    assert 'aria-valuenow="70"' in dark and "70%" in dark and 'role="progressbar"' in dark
+    assert "position:fixed" in dark and "inset:0" in dark and "width:240px" in dark  # centred on a full canvas
+    assert "background:#000000" in dark and "background:#FFFFFF" in dark  # canvas then fill
+    assert "background:#FFFFFF" in light and "background:#000000" in light
+
+
+def test_progress_advances_on_real_steps_and_clears():
+    from ebrain.web.ui.loading import Progress
+
+    class Holder:
+        def __init__(self):
+            self.values = []
+            self.cleared = False
+
+        def html(self, value):
+            self.values.append(value)
+
+        def empty(self):
+            self.cleared = True
+
+    holder = Holder()
+    progress = Progress(holder, total=4, label="Working")
+    progress.step("One")
+    progress.step("Two")
+    assert 'aria-valuenow="50"' in holder.values[-1]
+    progress.finish()
+    assert 'aria-valuenow="100"' in holder.values[-1]  # 100% is rendered before the page is revealed
+    assert holder.cleared
+
+
+def test_mesh_page_has_no_loading_bar(api, open_page, monkeypatch):
+    api.on("GET", "/v1/graph", graph())
+    mesh_returning(monkeypatch, None)
+    at = open_page("mesh")
+    assert not any("progressbar" in item.value for item in at.html)
+
+
+def test_navigation_groups_cover_every_route_once():
+    from ebrain.web.ui import shell
+
+    indexes = [index for _, group in shell.GROUPS for index in group]
+    assert sorted(indexes) == list(range(len(shell.PAGES)))
+    assert [key for key, _, _ in shell.PAGES] == [
+        "home",
+        "ask",
+        "add",
+        "sources",
+        "conflicts",
+        "history",
+        "evidence",
+        "mesh",
+        "agents",
+        "coming-soon",
+    ]

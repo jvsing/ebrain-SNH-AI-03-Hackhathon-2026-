@@ -1,0 +1,90 @@
+{
+  "demo": "B",
+  "title": "Conflicting incident information",
+  "project": "synthetic-demo-borealis",
+  "steps": [
+    {
+      "id": "B1",
+      "phase": "setup",
+      "agent": "claude-code",
+      "session": {"external_session_id": "synthetic-demo-borealis-b1", "title": "SYNTHETIC platform note"},
+      "evidence": [
+        {
+          "ref": "e",
+          "source_kind": "USER_STATEMENT",
+          "source_label": "SYNTHETIC platform lead note",
+          "content": "SYNTHETIC platform lead: the Borealis payments production failover region is quartz-north-2. The staging failover region is mica-south-1."
+        }
+      ],
+      "candidates": [
+        {
+          "evidence_ref": "e",
+          "subject": "Borealis payments",
+          "predicate": "failover region",
+          "value": "quartz-north-2",
+          "scope": {"environment": "production"},
+          "excerpt": "the Borealis payments production failover region is quartz-north-2"
+        },
+        {
+          "evidence_ref": "e",
+          "subject": "Borealis payments",
+          "predicate": "failover region",
+          "value": "mica-south-1",
+          "scope": {"environment": "staging"},
+          "excerpt": "The staging failover region is mica-south-1"
+        }
+      ],
+      "expect": ["ACCEPT", "COEXIST"]
+    },
+    {
+      "id": "B2",
+      "phase": "live",
+      "agent": "codex",
+      "session": {"external_session_id": "synthetic-demo-borealis-b2", "title": "SYNTHETIC network note"},
+      "evidence": [
+        {
+          "ref": "e",
+          "source_kind": "USER_STATEMENT",
+          "source_label": "SYNTHETIC network lead note",
+          "content": "SYNTHETIC network lead: the Borealis payments production failover region is basalt-east-5."
+        }
+      ],
+      "candidates": [
+        {
+          "evidence_ref": "e",
+          "subject": "Borealis payments",
+          "predicate": "failover region",
+          "value": "basalt-east-5",
+          "scope": {"environment": "production"},
+          "excerpt": "the Borealis payments production failover region is basalt-east-5"
+        }
+      ],
+      "expect": ["DISPUTE"]
+    },
+    {
+      "id": "B3",
+      "phase": "live",
+      "agent": "claude-code",
+      "session": {"external_session_id": "synthetic-demo-borealis-b3", "title": "SYNTHETIC signed runbook"},
+      "evidence": [
+        {
+          "ref": "e",
+          "source_kind": "DOCUMENT",
+          "source_label": "SYNTHETIC signed disaster recovery runbook",
+          "content": "SYNTHETIC signed disaster recovery runbook, 1 December 2026: the Borealis payments production failover region is basalt-east-5."
+        }
+      ],
+      "candidates": [
+        {
+          "evidence_ref": "e",
+          "subject": "Borealis payments",
+          "predicate": "failover region",
+          "value": "basalt-east-5",
+          "scope": {"environment": "production"},
+          "excerpt": "the Borealis payments production failover region is basalt-east-5"
+        }
+      ],
+      "expect": ["CORROBORATE"]
+    }
+  ]
+}

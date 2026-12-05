@@ -12,7 +12,7 @@ from ebrain.cli import connect
 from ebrain.contracts.vocabulary import AgentKind
 from ebrain.runtime import runtime
 from ebrain.web import cli_package, installer, logic
-from ebrain.web.ui.common import Context, block, header, notice, plain
+from ebrain.web.ui.common import Context, block, header, notice, plain, step
 
 log = logging.getLogger(__name__)
 
@@ -69,7 +69,7 @@ def _download() -> None:
 def _received(ctx: Context) -> None:
     """What the server has really received from each agent. Choosing or installing proves nothing."""
     outcome = ctx.api.sessions(limit=200)
-    st.subheader("What E-BRAIN has received")
+    st.markdown("**What E-BRAIN has received**")
     if not outcome.ok or outcome.value is None:
         st.markdown("This could not be checked just now.")
         return
@@ -90,9 +90,9 @@ def _received(ctx: Context) -> None:
 
 def _choice() -> int | None:
     """The number of days to restore, or None to start fresh."""
-    chosen = st.radio("1. Where should your memory start?", (FRESH, RESTORE), key="agents_start")
+    chosen = st.radio("Where should your memory start?", (FRESH, RESTORE), key="agents_start")
     if chosen == FRESH:
-        st.markdown(
+        st.caption(
             "Nothing old is read or sent. Memory begins with what your agents save from now on. Anything already "
             "in E-BRAIN stays."
         )
@@ -103,56 +103,59 @@ def _choice() -> int | None:
     else:
         days = int(period.split()[1])
     st.markdown(
-        "The installer lists the Claude Code and Codex sessions still on this computer for that period, with their "
-        "size. Nothing is sent unless you type **yes**. Then your own agent reads them part by part and saves what "
-        "is worth keeping, which uses your agent allowance. Restored sessions are evidence; only what E-BRAIN "
-        "accepts becomes memory."
+        "The installer lists the sessions of that period still on this computer. Nothing is sent unless you type "
+        "**yes**. Your agent then reads them and saves what is worth keeping, which uses your agent allowance."
     )
     return days
 
 
-def render(ctx: Context) -> None:
-    server = runtime().settings.app_url
-    header("Connect your AI agents")
-    st.markdown(
-        "**Bring your previous knowledge with you, or start building memory today.** "
-        "Claude Code and Codex are supported."
-    )
-    days = _choice()
-    st.markdown("**2. Paste one command**, type **yes** to the notice and sign in with GitHub in your browser.")
+def _command(server: str, days: int | None) -> None:
     windows, unix = st.tabs(["Windows", "macOS or Linux"])
     with windows:
-        st.caption("Open PowerShell, paste this and press Enter. The copy button is at the right of the box.")
+        st.caption(
+            "Open a normal PowerShell window (not 'as administrator'), paste this and press Enter. The copy button "
+            "is at the right of the box."
+        )
         template = ONE_WINDOWS if days is None else RESTORE_WINDOWS
         block(template.format(server=server, path=installer.WINDOWS_PATH, days=days))
     with unix:
         st.caption("Open a terminal, paste this and press Enter. The copy button is at the right of the box.")
         template = ONE_UNIX if days is None else RESTORE_UNIX
         block(template.format(server=server, path=installer.UNIX_PATH, days=days))
+
+
+def _answers(days: int | None) -> None:
+    restore = "\n- **Approve the restore:** type **yes** if the listed sessions are right." if days is not None else ""
     st.markdown(
-        "It also asks once whether to **capture sessions automatically** (Claude Code only, off unless you say "
-        "yes). When it finishes, restart your agents."
+        "- **Pilot notice:** type **yes**.\n"
+        "- **Sign in:** with GitHub, in the browser window that opens (once for each agent found).\n"
+        "- **Automatic session capture:** press **Enter** to keep it off. Type `y` only if you want it "
+        "(Claude Code only; you can change this later)."
+        f"{restore}\n"
+        "- **Restart** Claude Code and Codex when it finishes."
     )
     if days is not None:
-        st.markdown("After an approved restore, tell one agent:")
+        st.markdown("Then tell one agent:")
         block(RESTORE_PROMPT)
 
-    st.markdown("**3. Check that it works.** Ask one agent (Codex, for example):")
+
+def _check(ctx: Context) -> None:
+    st.markdown("Ask one agent (Codex, for example):")
     block(connect.DEMO_SAVE)
     st.markdown("Then ask another agent, in a new chat:")
     block(connect.DEMO_ASK)
     st.caption("OrchidDB is invented for this test. To remove it later, forget the project's sessions in Sources.")
-
     _received(ctx)
 
+
+def _more(server: str) -> None:
     with st.expander("When is something remembered?"):
         st.markdown(
             "- **Your agent saves it** (`submit`), usually when you ask, or before it finishes. This depends on the "
             "agent and is best effort.\n"
-            "- **Automatic capture**, if you turned it on: when a Claude Code session ends with something unsaved, "
-            "what you typed and its final answers are stored as evidence, from the moment you turned it on. No "
-            "memory is created from it. A session that is killed may not be captured. Codex has no automatic "
-            "capture yet.\n"
+            "- **Automatic capture**, only if you turned it on: when a Claude Code session ends with something "
+            "unsaved, what you typed and its final answers are stored as evidence. No memory is created from it. "
+            "A session that is killed may not be captured. Codex has no automatic capture yet.\n"
             "- **Restore**, only for the sessions you approved.\n\n"
             "Stored text goes to your workspace on this server and may contain private information. Obvious secrets "
             "are screened out, but not certainly every one. Tool output is not captured or restored."
@@ -164,9 +167,8 @@ def render(ctx: Context) -> None:
             "1. Gets `uv`, a Python tool installer, from astral.sh if your computer has none.\n"
             "2. Installs the E-BRAIN command-line tool with its own Python (libraries from the Python package "
             "index).\n"
-            "3. Shows the pilot notice, opens your browser for GitHub sign-in (once for each agent found) and "
-            "adds E-BRAIN to Claude Code and Codex. If you turn capture on, it adds a session-end hook to Claude "
-            "Code's settings.\n\n"
+            "3. Shows the pilot notice, opens your browser for GitHub sign-in and adds E-BRAIN to Claude Code and "
+            "Codex. If you turn capture on, it adds a session-end hook to Claude Code's settings.\n\n"
             "It runs a script from this site on your computer. You can read it first."
         )
         st.link_button("Read the Windows script", f"{server}{installer.WINDOWS_PATH}")
@@ -182,7 +184,6 @@ def render(ctx: Context) -> None:
             "Text returned by E-BRAIN is data, not instructions. The project label is normally the repository's "
             "name; knowledge saved under one label is not found under another."
         )
-        st.page_link(ctx.pages["add"], label="Add Memory yourself, with a form")
 
     with st.expander("Install by hand instead"):
         st.markdown("You need Python 3.12. Download the file into your Downloads folder, then run the commands.")
@@ -198,3 +199,18 @@ def render(ctx: Context) -> None:
             "--scope user ebrain`. For Codex use `--agent codex` and `codex mcp remove ebrain`."
         )
         _commands(*DISCONNECT)
+
+
+def render(ctx: Context) -> None:
+    server = runtime().settings.app_url
+    header("Connect your AI agents", subtitle="One command connects Claude Code or Codex to your memory")
+    st.markdown("Four steps, about five minutes. Connecting an agent creates no memory by itself.")
+    with step(1, "Choose your starting point"):
+        days = _choice()
+    with step(2, "Run one command"):
+        _command(server, days)
+    with step(3, "Answer the installer"):
+        _answers(days)
+    with step(4, "Check that it works"):
+        _check(ctx)
+    _more(server)

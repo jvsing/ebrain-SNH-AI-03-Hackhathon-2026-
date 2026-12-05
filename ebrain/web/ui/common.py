@@ -1,10 +1,11 @@
-"""Shared components and states (docs/04-ux.md §4-§6).
+"""Shared components and states (docs/archive/04-ux.md §4-§6).
 
 Rule for this package: st.markdown, st.caption, labels and headings receive only text written here or
 contract enum words. Anything a person, agent or server record supplied goes through `plain` or `block`.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Literal
 from uuid import UUID
@@ -15,6 +16,7 @@ from streamlit.navigation.page import StreamlitPage
 from ebrain.contracts import views as v
 from ebrain.web import logic
 from ebrain.web.client import ApiClient, Kind, Outcome
+from ebrain.web.ui import loading
 
 ENDED = "Your session is no longer active. Sign in again."
 NOT_ELIGIBLE = "This account cannot use the pilot. It needs exactly one verified GitHub identity."
@@ -62,9 +64,30 @@ def block(text: str) -> None:
     st.code(text, language=None, wrap_lines=True)
 
 
-def header(title: str, read_only: bool = False) -> None:
+def header(title: str, read_only: bool = False, subtitle: str | None = None) -> None:
     st.title(title)
-    st.caption("Personal workspace · private to you" + (" · Read-only" if read_only else ""))
+    st.caption(
+        subtitle
+        if subtitle is not None
+        else "Personal workspace · private to you" + (" · Read-only" if read_only else "")
+    )
+
+
+@contextmanager
+def step(number: int, title: str) -> Iterator[None]:
+    """One numbered step of a guided page. `title` is package text."""
+    with st.container(border=True):
+        st.markdown(f"#### {number}. {title}")
+        yield
+
+
+def locked_card(title: str, guidance: str, prompt: str) -> None:
+    """A feature the website does not offer yet, and how to do it today. All three are package text."""
+    with st.container(border=True, height="stretch"):
+        st.markdown(f"**{title}**")
+        st.caption("◌ Coming soon on the website")
+        st.markdown(guidance)
+        block(prompt)
 
 
 READ_MESSAGES: dict[Kind, tuple[NoticeLevel, str]] = {
@@ -107,6 +130,7 @@ def failure[T](outcome: Outcome[T], key: str, retry: bool = True) -> None:
 
 def load[T](call: Callable[[], Outcome[T]], key: str, label: str = "Loading…") -> T | None:
     """One read with its loading, error and retry states. None means the failure is already on screen."""
+    loading.tick(label.rstrip("…"))
     with st.spinner(label):
         outcome = call()
     if outcome.ok:
