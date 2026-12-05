@@ -1,4 +1,4 @@
-# Deploying E-BRAIN (S00)
+# Deploying E-BRAIN
 
 One Render free web service (web, sign-in and API) plus the Supabase free project. INR 0.
 Never paste a secret into chat or commit it. Dashboard labels may differ slightly.
@@ -47,6 +47,19 @@ The GitHub OAuth app needs no change: its callback is Supabase's `/auth/v1/callb
 Then in a browser: sign in; "Check session again"; "Sign out" (the page must report HTTP 401 for the old
 session). The free service sleeps after 15 idle minutes; the first request then takes about a minute.
 
+## 5. Releasing a change
+
+1. Pull request into `main`; the `checks`, `image` and `secrets` jobs must pass.
+2. Merge with a **merge commit**. Render deploys when the checks on `main` pass. Put `[skip render]` in the merge
+   commit subject to merge without deploying.
+3. `python scripts/preflight.py --url https://<service>.onrender.com`.
+4. Optional, writes synthetic data to your workspace and forgets it again:
+   `python tests/local/live_acceptance.py --agent claude-code` (needs `ebrain login`).
+
+The image installs only from `requirements.lock`. Database changes are applied by hand, before the deploy that
+needs them (`python scripts/render_sql.py <from>:<to>`).
+
 ## Rollback
 
-Render → the service → Events → an earlier successful deploy → Rollback. Migrations are expand-only.
+Render → the service → Events → an earlier successful deploy → Rollback. Then revert the merge on `main`, or the
+next push deploys it again. Migrations are expand-only. **A rollback has never been rehearsed.**

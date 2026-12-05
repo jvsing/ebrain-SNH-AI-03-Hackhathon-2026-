@@ -1,6 +1,7 @@
 # E-BRAIN: notes for reviewers
 
-State on 4 Dec 2026 (IST). Address: **https://ebrain-uplb.onrender.com**
+State on 5 Dec 2026 (IST), **release/handoff branch**. Address: **https://ebrain-uplb.onrender.com**. Until that branch
+is merged and deployed, the live website still shows the earlier pages (see [PROGRESS.md](../PROGRESS.md)).
 
 E-BRAIN is a private memory shared between coding agents. It stores what you or your agent submit, with the exact
 quote behind it, decides what is accepted, and keeps history. It is a pilot.
@@ -17,8 +18,8 @@ quote behind it, decides what is accepted, and keeps history. It is a pilot.
 
 ### 1. Load the demonstration data
 
-On **E-BRAIN** (home), tick **Add synthetic records to my workspace** and press **Load demonstration data**.
-Every record of it is invented and labelled synthetic.
+On **Home** of a new workspace, under **Get started** (later under **Workspace tools**), tick **I understand this
+data is synthetic** and press **Load demonstration data**. Every record of it is invented and labelled synthetic.
 
 ### 2. Memory Mesh
 
@@ -41,10 +42,11 @@ Use words that appear in the memory.
 
 ### 3. The other pages
 
-- **Ask Memory**: the same keyword answers, each with a status.
-- **Conflicts**: the two queue regions. E-BRAIN does not pick a winner.
+- **Home**: **Add Memory** and **Ask Memory** are locked ("Coming soon") with copyable prompts for your agent.
+- **Conflicts**: the two queue regions. E-BRAIN does not pick a winner. **Add evidence about this** opens the
+  submission form for that subject.
 - **History**: choose 1 June 2026 to see Server A on Python 3.10.
-- **Add Memory**, **Sources and sessions**, **Evidence**: add a note, then follow its record.
+- **Sources and sessions**, **Evidence**: open a session, then **Add a memory from a quote in this session**.
 - **Forget** (on a record or session): it shows the effect first. Afterwards the content no longer appears anywhere
   in the app, and sending it again is refused.
 
