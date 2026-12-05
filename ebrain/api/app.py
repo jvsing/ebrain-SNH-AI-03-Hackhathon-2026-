@@ -6,7 +6,7 @@ or workspace identifier.
 
 from collections.abc import Callable
 from contextlib import AbstractContextManager
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -20,14 +20,16 @@ from starlette.responses import Response
 
 from ebrain import __version__
 from ebrain.auth.supabase import AuthUnavailable, NotEligible, Principal, Unauthenticated
+from ebrain.auth.web_session import COOKIE, CsrfRejected, Session, WebSessions, clear_cookie
 from ebrain.contracts import views
 from ebrain.contracts.engine import WorkspaceState
 from ebrain.contracts.graph import GraphPayload
 from ebrain.contracts.submission import Submission
-from ebrain.contracts.vocabulary import ClaimStatus
+from ebrain.contracts.vocabulary import AgentKind, ClaimStatus
 from ebrain.db import health, store
 from ebrain.db.access import Database, DatabaseUnavailable, NoticeRequired, Workspace
 from ebrain.runtime import Runtime
+from ebrain.setup_info import setup_info
 
 from . import demo, mesh, notice, present, service
 from .errors import ApiError, Guard, not_found, problem
@@ -38,7 +40,10 @@ bearer = HTTPBearer(auto_error=False)
 def _handlers(api: FastAPI) -> None:
     @api.exception_handler(ApiError)
     async def _api_error(request: Request, exc: ApiError) -> JSONResponse:
-        return problem(exc.status, exc.code, exc.title)
+        response = problem(exc.status, exc.code, exc.title)
+        if exc.discard_cookie:
+            clear_cookie(response)
+        return response
 
     @api.exception_handler(NoticeRequired)
     async def _notice(request: Request, exc: NoticeRequired) -> JSONResponse:
@@ -59,15 +64,36 @@ def _handlers(api: FastAPI) -> None:
         return problem(exc.status_code, "REQUEST_REFUSED", "The request cannot be handled.")
 
 
-def create_api(runtime: Runtime) -> FastAPI:
+def create_api(runtime: Runtime, sessions: WebSessions | None = None) -> FastAPI:
     api = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     api.add_middleware(Guard)
     _handlers(api)
     database = Database(runtime.settings.database)
+    web = sessions if sessions is not None else WebSessions(runtime.auth, runtime.settings.app_url)
+
+    def web_error(error: Exception) -> ApiError:
+        if isinstance(error, Unauthenticated):
+            return ApiError(401, "UNAUTHENTICATED", "Sign in again.", discard_cookie=True)
+        if isinstance(error, NotEligible):
+            return ApiError(403, "ACCOUNT_NOT_ELIGIBLE", "This account cannot use this pilot.", discard_cookie=True)
+        if isinstance(error, CsrfRejected):
+            return ApiError(403, "CSRF_REJECTED", "The request could not be confirmed. Check your session again.")
+        return ApiError(503, "AUTH_UNAVAILABLE", "The session could not be confirmed. Retry.")
+
+    def browser_session(request: Request) -> tuple[Principal, Session]:
+        if "authorization" in request.headers:
+            raise ApiError(401, "UNAUTHENTICATED", "Sign in through the website first.")
+        try:
+            return web.authenticate(request)
+        except (Unauthenticated, NotEligible, CsrfRejected, AuthUnavailable) as error:
+            raise web_error(error) from None
 
     def principal(
+        request: Request,
         credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
     ) -> Principal:
+        if "authorization" not in request.headers and COOKIE in request.cookies:
+            return browser_session(request)[0]
         if runtime.auth is None:
             raise ApiError(503, "NOT_CONFIGURED", "Sign-in is not configured.")
         if credentials is None:
@@ -124,6 +150,50 @@ def create_api(runtime: Runtime) -> FastAPI:
     @api.get("/v1/me", operation_id="getMe")
     def get_me(caller: Caller) -> views.Me:
         return me(caller)
+
+    @api.get("/v1/session", operation_id="getWebSession")
+    def get_session(request: Request) -> views.SessionView:
+        caller, session = browser_session(request)
+        expires_at, idle_expires_at = session.expiries()
+        return views.SessionView(
+            me=me(caller), csrf_token=session.csrf, expires_at=expires_at, idle_expires_at=idle_expires_at
+        )
+
+    def end_session(request: Request, scope: Literal["local", "global"]) -> JSONResponse:
+        if "authorization" in request.headers:
+            raise ApiError(401, "UNAUTHENTICATED", "Sign in through the website first.")
+        try:
+            confirmed = web.logout(request, scope)
+        except (Unauthenticated, CsrfRejected) as error:
+            raise web_error(error) from None
+        response = JSONResponse(views.LogoutResult(confirmed=confirmed).model_dump())
+        clear_cookie(response)
+        return response
+
+    @api.post("/v1/session/logout", operation_id="logoutWebSession", response_model=views.LogoutResult)
+    def logout_session(request: Request) -> JSONResponse:
+        return end_session(request, "local")
+
+    @api.post("/v1/session/logout-all", operation_id="logoutAllSessions", response_model=views.LogoutResult)
+    def logout_all(request: Request) -> JSONResponse:
+        return end_session(request, "global")
+
+    @api.get("/v1/setup", operation_id="getSetup")
+    def get_setup(caller: Caller) -> views.SetupInfo:
+        return setup_info(runtime.settings.app_url)
+
+    @api.get("/v1/agents/status", operation_id="getAgentStatus")
+    def get_agent_status(caller: Caller) -> views.AgentStatusList:
+        with database.workspace(caller, notice.NOTICE_VERSION) as ws:
+            status = store.agent_status(ws)
+        return views.AgentStatusList(
+            items=[
+                views.AgentStatus(agent_kind=kind, session_count=count, last_received_at=latest)
+                for kind in (AgentKind.CLAUDE_CODE, AgentKind.CODEX)
+                for count, latest in (status.get(kind, (0, None)),)
+            ],
+            server_time=datetime.now(UTC),
+        )
 
     @api.post("/v1/me/notice", operation_id="acknowledgeNotice")
     def acknowledge_notice(caller: Caller, body: views.AcknowledgeNotice) -> views.Me:

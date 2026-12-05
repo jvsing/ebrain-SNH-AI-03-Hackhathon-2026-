@@ -11,34 +11,26 @@ import streamlit as st
 from ebrain.cli import connect
 from ebrain.contracts.vocabulary import AgentKind
 from ebrain.runtime import runtime
+from ebrain.setup_info import (
+    CLI_UNIX,
+    CLI_WINDOWS,
+    DISCONNECT,
+    FRESH,
+    INSTALL_UNIX,
+    INSTALL_WINDOWS,
+    MANAGE,
+    ONE_UNIX,
+    ONE_WINDOWS,
+    PERIODS,
+    RESTORE,
+    RESTORE_PROMPT,
+    RESTORE_UNIX,
+    RESTORE_WINDOWS,
+)
 from ebrain.web import cli_package, installer, logic
 from ebrain.web.ui.common import Context, block, header, notice, plain, step
 
 log = logging.getLogger(__name__)
-
-ONE_WINDOWS = "irm {server}{path} | iex"
-ONE_UNIX = "curl -fsSL {server}{path} | sh"
-# the installer reads this and shows the sessions of that period for approval
-RESTORE_WINDOWS = "$env:EBRAIN_HISTORY_DAYS={days}; irm {server}{path} | iex"
-RESTORE_UNIX = "curl -fsSL {server}{path} | EBRAIN_HISTORY_DAYS={days} sh"
-FRESH = "Start fresh from today"
-RESTORE = "Restore my previous knowledge"
-PERIODS = ("Last 7 days", "Last 14 days", "Last 30 days", "Last 50 days", "Custom")
-RESTORE_PROMPT = "Restore my approved E-BRAIN history and save each part."
-
-CLI_WINDOWS = '& "$(uv tool dir)\\ebrain\\Scripts\\python.exe" -P -m ebrain.cli'
-CLI_UNIX = '"$(uv tool dir)/ebrain/bin/python" -P -m ebrain.cli'
-MANAGE = ("capture status", "capture off", "capture on", "history approve --days 14", "history status")
-
-INSTALL_WINDOWS = """py -3.12 -m venv "$env:LOCALAPPDATA\\ebrain-cli"
-& "$env:LOCALAPPDATA\\ebrain-cli\\Scripts\\python.exe" -m pip install "$HOME\\Downloads\\{package}"
-& "$env:LOCALAPPDATA\\ebrain-cli\\Scripts\\python.exe" -m ebrain.cli connect --server {server}"""
-
-INSTALL_UNIX = """python3.12 -m venv ~/.local/share/ebrain-cli
-~/.local/share/ebrain-cli/bin/python -m pip install ~/Downloads/{package}
-~/.local/share/ebrain-cli/bin/python -m ebrain.cli connect --server {server}"""
-
-DISCONNECT = ("capture off", "logout --agent claude-code")
 
 
 def _commands(*actions: str) -> None:

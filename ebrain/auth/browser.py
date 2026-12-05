@@ -54,7 +54,7 @@ def _digest(value: str) -> str:
     return hashlib.sha256(value.encode()).hexdigest()
 
 
-def _record_link(params: QueryParams) -> str:
+def record_link(params: QueryParams) -> str:
     """The query to return to after sign-in, or nothing. Only exactly one known kind with a canonical record ID
     is accepted, and the query is rebuilt from those two, so a caller cannot choose where sign-in ends."""
     items = params.multi_items()
@@ -106,7 +106,7 @@ class BrowserSignIn:
         verifier, challenge = pkce_pair()
         with self._lock:
             self._prune()
-            self._flows[state] = _Flow(verifier, _digest(binding), time.time(), _record_link(request.query_params))
+            self._flows[state] = _Flow(verifier, _digest(binding), time.time(), record_link(request.query_params))
         url = self.auth.authorize_url(f"{self.app_url}{CALLBACK_PATH}?flow={state}", challenge)
         response = RedirectResponse(url, status_code=303)
         response.headers["Cache-Control"] = "no-store"

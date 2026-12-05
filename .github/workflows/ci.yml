@@ -46,6 +46,44 @@ jobs:
           fetch-depth: 0
       - run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest git /repo --redact --no-banner
 
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.lock
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: pip install --require-hashes -r requirements-dev.lock
+      - run: python -m playwright install --with-deps chromium
+      - run: |
+          npm ci
+          npm run api:check
+          npm run typecheck
+          npm run lint
+          npm test
+          npm run build
+        working-directory: frontend
+      - run: pytest tests/ui
+        env:
+          EBRAIN_REQUIRE_UI: "1"
+          EBRAIN_TEST_DB_URL: postgresql://postgres@127.0.0.1:5432/postgres
+
   image:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -54,12 +92,27 @@ jobs:
       - run: docker build -t ebrain:ci .
       - name: Boot under free-tier limits
         run: |
-          docker run -d --name ebrain --memory=512m --memory-swap=512m --cpus=0.1 -p 10000:10000 ebrain:ci
-          for i in $(seq 1 90); do curl -fsS http://127.0.0.1:10000/api/health && break; sleep 2; done
-          curl -fsS http://127.0.0.1:10000/api/health
-          curl -fsS --max-time 60 -o /dev/null http://127.0.0.1:10000/
-          curl -fsS --max-time 60 http://127.0.0.1:10000/_stcore/health
-          test "$(docker inspect -f '{{.State.OOMKilled}}' ebrain)" = "false"
-          docker stats --no-stream ebrain
+          for mode in streamlit react; do
+            port=$([ "$mode" = streamlit ] && echo 10000 || echo 10001)
+            base="http://127.0.0.1:$port"
+            container="ebrain-$mode"
+            docker run -d --name "$container" --memory=512m --memory-swap=512m --cpus=0.1 \
+              -p "127.0.0.1:$port:10000" -e "EBRAIN_UI=$mode" ebrain:ci
+            for i in $(seq 1 90); do curl -fsS "$base/api/health" && break; sleep 2; done
+            curl -fsS "$base/api/health"
+            if [ "$mode" = streamlit ]; then
+              curl -fsS --max-time 60 -o /dev/null "$base/"
+              test "$(curl -fsS "$base/_stcore/health")" = ok
+              curl -fsS "$base/new/" | grep -F '<meta name="ebrain-base" content="/new"'
+            else
+              curl -fsS "$base/" | grep -F '<meta name="ebrain-base" content=""'
+              test "$(curl -s -o /dev/null -w '%{redirect_url}' "$base/new/x?keepers=one")" = "$base/x?keepers=one"
+            fi
+            test "$(docker inspect -f '{{.State.OOMKilled}}' "$container")" = false
+            docker stats --no-stream "$container"
+            docker stop "$container"
+          done
       - if: failure()
-        run: docker logs ebrain
+        run: |
+          docker logs ebrain-streamlit || true
+          docker logs ebrain-react || true

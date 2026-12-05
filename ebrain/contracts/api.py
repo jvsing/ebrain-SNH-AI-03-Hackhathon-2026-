@@ -12,14 +12,14 @@ from typing import Annotated, Any, Literal, NoReturn
 from uuid import UUID
 
 from fastapi import APIRouter, FastAPI, Query, Security
-from fastapi.security import HTTPBearer
+from fastapi.security import APIKeyCookie, APIKeyHeader, HTTPBearer
 
 from . import views as v
 from .graph import GraphPayload
 from .submission import Submission
 from .vocabulary import ClaimStatus
 
-CONTRACT_VERSION = "0.1.0-mvp"
+CONTRACT_VERSION = "0.2.0"
 
 user_session = HTTPBearer(
     scheme_name="userSession",
@@ -29,6 +29,8 @@ user_session = HTTPBearer(
         "must hold exactly one verified GitHub identity. If this cannot be confirmed the call is refused."
     ),
 )
+web_session = APIKeyCookie(name="__Host-ebsid", scheme_name="webSession", description="Opaque browser session.")
+csrf = APIKeyHeader(name="X-CSRF-Token", scheme_name="webCsrf", description="Required for cookie-authenticated writes.")
 
 
 def _errors(*codes: int) -> dict[int | str, dict[str, Any]]:
@@ -45,7 +47,8 @@ def _stub() -> NoReturn:
 
 
 public = APIRouter(prefix="/api")
-private = APIRouter(prefix="/api/v1", dependencies=[Security(user_session)])
+private = APIRouter(prefix="/api/v1", dependencies=[Security(user_session), Security(web_session)])
+browser = APIRouter(prefix="/api/v1/session", dependencies=[Security(web_session)])
 
 
 @public.get("/health", operation_id="getHealth", response_model=v.Health, tags=["system"])
@@ -84,6 +87,39 @@ def get_client_config() -> v.ClientConfig:
 
 @private.get("/me", operation_id="getMe", response_model=v.Me, responses=SIGNED_IN, tags=["identity"])
 def get_me() -> v.Me:
+    _stub()
+
+
+@browser.get("", operation_id="getWebSession", responses=SIGNED_IN, tags=["identity"])
+def get_web_session() -> v.SessionView:
+    _stub()
+
+
+@browser.post(
+    "/logout", operation_id="logoutWebSession", responses=SIGNED_IN, tags=["identity"], dependencies=[Security(csrf)]
+)
+def logout_web_session() -> v.LogoutResult:
+    _stub()
+
+
+@browser.post(
+    "/logout-all",
+    operation_id="logoutAllSessions",
+    responses=SIGNED_IN,
+    tags=["identity"],
+    dependencies=[Security(csrf)],
+)
+def logout_all_sessions() -> v.LogoutResult:
+    _stub()
+
+
+@private.get("/setup", operation_id="getSetup", responses=SIGNED_IN, tags=["sources"])
+def get_setup() -> v.SetupInfo:
+    _stub()
+
+
+@private.get("/agents/status", operation_id="getAgentStatus", responses=ONBOARDED, tags=["sources"])
+def get_agent_status() -> v.AgentStatusList:
     _stub()
 
 
@@ -230,4 +266,16 @@ def contract_app() -> FastAPI:
     )
     app.include_router(public)
     app.include_router(private)
+    app.include_router(browser)
+    document = app.openapi()
+    for methods in document["paths"].values():
+        for method, operation in methods.items():
+            if method in ("get", "head"):
+                continue
+            requirements = operation.get("security", [])
+            operation["security"] = [
+                {**entry, "webCsrf": []} if "webSession" in entry else entry
+                for entry in requirements
+                if "webCsrf" not in entry
+            ]
     return app

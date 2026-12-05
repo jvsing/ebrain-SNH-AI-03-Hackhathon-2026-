@@ -23,6 +23,13 @@ Code under test: `ebrain/`, `tests/`, `Dockerfile` and locks are identical to `m
 
 The live service runs the **older** `2c6abae`. Nothing in PR #24 has ever run live.
 
+## React execution checkpoints
+
+| Stage | Evidence | Still open |
+|---|---|---|
+| Baseline, 5 Dec | 580 pytest passed with PostgreSQL 17 and Chromium, zero failed or skipped. Local API acceptance 84/84. Ruff, format, mypy and contract passed. | Production was not contacted. |
+| R1, 5 Dec | R01 and B02 verified locally. S01–S04 verified with stand-in auth. Cookie tests cover binding, return targets, expiry, refresh, CSRF and logout. Chromium verified notice and reload. The image booted in both modes at 512 MB and 0.1 CPU. | R02–R04 need the full route parity pass, S01 and S04 need real provider verification, and the PR's frontend CI is pending. |
+
 ---
 
 # A. Master checklist

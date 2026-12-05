@@ -187,6 +187,21 @@ def _version(r: dict[str, Any]) -> ClaimVersionRecord:
     )
 
 
+def agent_status(ws: Workspace) -> dict[str, tuple[int, datetime | None]]:
+    rows = ws.db.execute(
+        """
+        select s.agent_kind, count(distinct s.id), max(e.observed_at)
+          from ebrain.memory_session s
+          left join ebrain.evidence_item e
+            on e.workspace_id = s.workspace_id and e.session_id = s.id and e.forgotten_at is null
+         where s.workspace_id = %s and s.forgotten_at is null and s.agent_kind in ('CLAUDE_CODE', 'CODEX')
+         group by s.agent_kind
+        """,
+        (ws.workspace_id,),
+    ).fetchall()
+    return {kind: (count, latest) for kind, count, latest in rows}
+
+
 def load_state(ws: Workspace) -> WorkspaceState:
     """The whole workspace, closed versions included. Identifiers are time-ordered, so id order is creation order."""
     return WorkspaceState(

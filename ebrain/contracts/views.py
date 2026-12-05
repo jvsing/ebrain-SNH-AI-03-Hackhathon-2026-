@@ -104,6 +104,57 @@ class Me(View):
     workspace_id: UUID | None = Field(description="Null until the current notice is acknowledged.")
 
 
+class SessionView(View):
+    me: Me
+    csrf_token: str
+    expires_at: datetime
+    idle_expires_at: datetime
+
+
+class LogoutResult(View):
+    confirmed: bool
+
+
+class AgentStatus(View):
+    agent_kind: Literal[AgentKind.CLAUDE_CODE, AgentKind.CODEX]
+    session_count: int
+    last_received_at: datetime | None
+
+
+class AgentStatusList(View):
+    items: list[AgentStatus]
+    server_time: datetime
+
+
+class PlatformCommands(View):
+    windows: list[str]
+    unix: list[str]
+
+
+class ManualInstall(View):
+    windows: str
+    unix: str
+
+
+class SetupInfo(View):
+    server: str
+    windows_command: str
+    unix_command: str
+    restore_windows_command: str
+    restore_unix_command: str
+    restore_periods: list[int]
+    restore_min: int
+    restore_max: int
+    restore_prompt: str
+    demo_save_prompt: str
+    demo_ask_prompt: str
+    manage_commands: PlatformCommands
+    disconnect_commands: PlatformCommands
+    manual_install: ManualInstall
+    package_path: str
+    package_file: str
+
+
 class DecisionView(View):
     candidate_index: int | None
     action: ResolutionAction

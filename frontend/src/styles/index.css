@@ -1,0 +1,42 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+body {
+  background: var(--background);
+  color: var(--text);
+  font: 16px/1.6 system-ui, sans-serif;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+h1, h2, h3 { font-weight: 650; line-height: 1.25; }
+h1 { font-size: 2rem; }
+h2 { font-size: 1.35rem; }
+h3 { font-size: 1.1rem; }
+p, ul, ol { margin-block: 0.75rem; }
+ul, ol { padding-inline-start: 1.5rem; }
+ul { list-style: disc; }
+ol { list-style: decimal; }
+a { color: var(--link); text-decoration: underline; text-underline-offset: 0.16em; }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
+.gate { width: min(100% - 3rem, 40rem); margin: clamp(2rem, 10vh, 7rem) auto; }
+.muted { color: var(--muted); }
+.notice { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 0.75rem 1rem; }
+.notice-error { border-inline-start: 3px solid var(--error); }
+button, .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  background: var(--surface);
+  text-decoration: none;
+  padding: 0.45rem 0.85rem;
+  cursor: pointer;
+}
+.primary { background: var(--primary); color: var(--on-primary); border-color: var(--primary); font-weight: 600; }
+:disabled { opacity: 0.55; cursor: default; }
+summary { cursor: pointer; }
+code { color: var(--code-text); background: var(--code-background); }

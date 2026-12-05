@@ -1,15 +1,18 @@
 """One ASGI service for web, sign-in routes and API (D-64): `uvicorn ebrain.server:app`."""
 
 import logging
+import os
 from pathlib import Path
 
-import streamlit as st
+from starlette.applications import Starlette
 from starlette.middleware import Middleware
-from starlette.routing import Mount
+from starlette.routing import BaseRoute, Mount
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from ebrain.api.app import create_api
+from ebrain.auth.web_session import WebSessions
 from ebrain.runtime import Runtime, runtime
+from ebrain.spa import SPA, ui_mode
 from ebrain.web import installer
 
 
@@ -51,11 +54,31 @@ class SecurityHeaders:
         await self.app(scope, receive, add)
 
 
-def create_app(rt: Runtime) -> "st.App":
+def create_app(
+    rt: Runtime, *, mode: str | None = None, dist: Path | None = None, extra_routes: tuple[BaseRoute, ...] = ()
+) -> ASGIApp:
+    mode = ui_mode(os.environ if mode is None else {"EBRAIN_UI": mode})
+    default_dist = Path(__file__).resolve().parents[1] / "frontend" / "dist"
+    spa = SPA(dist or Path(os.environ.get("EBRAIN_UI_DIST", str(default_dist))), mode)
+    sessions = WebSessions(rt.auth, rt.settings.app_url, spa.base)
+    routes: list[BaseRoute] = [
+        *rt.signin.routes(),
+        *sessions.routes(),
+        *installer.routes(rt.settings.app_url),
+        Mount("/api", app=create_api(rt, sessions)),
+        *extra_routes,
+        *spa.routes(),
+    ]
+    middleware = [Middleware(SecurityHeaders, https=rt.settings.app_url.startswith("https://"))]
+    if mode == "react":
+        return Starlette(routes=routes, middleware=middleware)
+
+    import streamlit as st
+
     return st.App(
         Path(__file__).parent / "web" / "streamlit_app.py",
-        routes=[*rt.signin.routes(), *installer.routes(rt.settings.app_url), Mount("/api", app=create_api(rt))],
-        middleware=[Middleware(SecurityHeaders, https=rt.settings.app_url.startswith("https://"))],
+        routes=routes,
+        middleware=middleware,
     )
 
 

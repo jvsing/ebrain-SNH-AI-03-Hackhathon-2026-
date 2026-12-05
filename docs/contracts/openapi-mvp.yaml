@@ -3,7 +3,7 @@ openapi: 3.1.0
 info:
   title: E-BRAIN deadline MVP API
   description: Contract-first source of truth for SCR-024. The full-product contract stays in openapi.yaml.
-  version: 0.1.0-mvp
+  version: 0.2.0
 paths:
   /api/health:
     get:
@@ -140,6 +140,111 @@ paths:
                 $ref: '#/components/schemas/Problem'
       security:
       - userSession: []
+      - webSession: []
+  /api/v1/setup:
+    get:
+      tags:
+      - sources
+      summary: Get Setup
+      operationId: getSetup
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetupInfo'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - userSession: []
+      - webSession: []
+  /api/v1/agents/status:
+    get:
+      tags:
+      - sources
+      summary: Get Agent Status
+      operationId: getAgentStatus
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentStatusList'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - userSession: []
+      - webSession: []
   /api/v1/me/notice:
     post:
       tags:
@@ -204,6 +309,8 @@ paths:
                 $ref: '#/components/schemas/Problem'
       security:
       - userSession: []
+      - webSession: []
+        webCsrf: []
   /api/v1/submissions:
     post:
       tags:
@@ -268,6 +375,8 @@ paths:
                 $ref: '#/components/schemas/Problem'
       security:
       - userSession: []
+      - webSession: []
+        webCsrf: []
   /api/v1/memories:
     get:
       tags:
@@ -277,6 +386,7 @@ paths:
       operationId: listMemories
       security:
       - userSession: []
+      - webSession: []
       parameters:
       - name: q
         in: query
@@ -387,6 +497,7 @@ paths:
       operationId: getMemory
       security:
       - userSession: []
+      - webSession: []
       parameters:
       - name: memory_id
         in: path
@@ -514,6 +625,8 @@ paths:
                 $ref: '#/components/schemas/Problem'
       security:
       - userSession: []
+      - webSession: []
+        webCsrf: []
   /api/v1/context:
     get:
       tags:
@@ -522,6 +635,7 @@ paths:
       operationId: getContext
       security:
       - userSession: []
+      - webSession: []
       parameters:
       - name: project
         in: query
@@ -598,6 +712,7 @@ paths:
       operationId: getEvidence
       security:
       - userSession: []
+      - webSession: []
       parameters:
       - name: snapshot_id
         in: path
@@ -670,6 +785,7 @@ paths:
       operationId: listConflicts
       security:
       - userSession: []
+      - webSession: []
       parameters:
       - name: project
         in: query
@@ -736,6 +852,7 @@ paths:
       operationId: listSessions
       security:
       - userSession: []
+      - webSession: []
       parameters:
       - name: project
         in: query
@@ -811,6 +928,7 @@ paths:
       operationId: getSession
       security:
       - userSession: []
+      - webSession: []
       parameters:
       - name: session_id
         in: path
@@ -943,6 +1061,8 @@ paths:
                 $ref: '#/components/schemas/Problem'
       security:
       - userSession: []
+      - webSession: []
+        webCsrf: []
   /api/v1/forget/confirm:
     post:
       tags:
@@ -1014,6 +1134,8 @@ paths:
                 $ref: '#/components/schemas/Problem'
       security:
       - userSession: []
+      - webSession: []
+        webCsrf: []
   /api/v1/graph:
     get:
       tags:
@@ -1022,6 +1144,7 @@ paths:
       operationId: getGraph
       security:
       - userSession: []
+      - webSession: []
       parameters:
       - name: project
         in: query
@@ -1175,6 +1298,145 @@ paths:
                 $ref: '#/components/schemas/Problem'
       security:
       - userSession: []
+      - webSession: []
+        webCsrf: []
+  /api/v1/session:
+    get:
+      tags:
+      - identity
+      summary: Get Web Session
+      operationId: getWebSession
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionView'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - webSession: []
+  /api/v1/session/logout:
+    post:
+      tags:
+      - identity
+      summary: Logout Web Session
+      operationId: logoutWebSession
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LogoutResult'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - webSession: []
+        webCsrf: []
+  /api/v1/session/logout-all:
+    post:
+      tags:
+      - identity
+      summary: Logout All Sessions
+      operationId: logoutAllSessions
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LogoutResult'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - webSession: []
+        webCsrf: []
 components:
   schemas:
     AcknowledgeNotice:
@@ -1196,6 +1458,47 @@ components:
       - IMPORT
       - DEMO
       title: AgentKind
+    AgentStatus:
+      properties:
+        agent_kind:
+          type: string
+          enum:
+          - CLAUDE_CODE
+          - CODEX
+          title: Agent Kind
+        session_count:
+          type: integer
+          title: Session Count
+        last_received_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Last Received At
+      additionalProperties: false
+      type: object
+      required:
+      - agent_kind
+      - session_count
+      - last_received_at
+      title: AgentStatus
+    AgentStatusList:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/AgentStatus'
+          type: array
+          title: Items
+        server_time:
+          type: string
+          format: date-time
+          title: Server Time
+      additionalProperties: false
+      type: object
+      required:
+      - items
+      - server_time
+      title: AgentStatusList
     AskRequest:
       properties:
         question:
@@ -2039,6 +2342,30 @@ components:
       - status
       - version
       title: Health
+    LogoutResult:
+      properties:
+        confirmed:
+          type: boolean
+          title: Confirmed
+      additionalProperties: false
+      type: object
+      required:
+      - confirmed
+      title: LogoutResult
+    ManualInstall:
+      properties:
+        windows:
+          type: string
+          title: Windows
+        unix:
+          type: string
+          title: Unix
+      additionalProperties: false
+      type: object
+      required:
+      - windows
+      - unix
+      title: ManualInstall
     Me:
       properties:
         user_id:
@@ -2271,6 +2598,24 @@ components:
       - version
       - text
       title: NoticeView
+    PlatformCommands:
+      properties:
+        windows:
+          items:
+            type: string
+          type: array
+          title: Windows
+        unix:
+          items:
+            type: string
+          type: array
+          title: Unix
+      additionalProperties: false
+      type: object
+      required:
+      - windows
+      - unix
+      title: PlatformCommands
     Polarity:
       type: string
       enum:
@@ -2522,6 +2867,98 @@ components:
       - submitted_at
       - evidence_count
       title: SessionSummary
+    SessionView:
+      properties:
+        me:
+          $ref: '#/components/schemas/Me'
+        csrf_token:
+          type: string
+          title: Csrf Token
+        expires_at:
+          type: string
+          format: date-time
+          title: Expires At
+        idle_expires_at:
+          type: string
+          format: date-time
+          title: Idle Expires At
+      additionalProperties: false
+      type: object
+      required:
+      - me
+      - csrf_token
+      - expires_at
+      - idle_expires_at
+      title: SessionView
+    SetupInfo:
+      properties:
+        server:
+          type: string
+          title: Server
+        windows_command:
+          type: string
+          title: Windows Command
+        unix_command:
+          type: string
+          title: Unix Command
+        restore_windows_command:
+          type: string
+          title: Restore Windows Command
+        restore_unix_command:
+          type: string
+          title: Restore Unix Command
+        restore_periods:
+          items:
+            type: integer
+          type: array
+          title: Restore Periods
+        restore_min:
+          type: integer
+          title: Restore Min
+        restore_max:
+          type: integer
+          title: Restore Max
+        restore_prompt:
+          type: string
+          title: Restore Prompt
+        demo_save_prompt:
+          type: string
+          title: Demo Save Prompt
+        demo_ask_prompt:
+          type: string
+          title: Demo Ask Prompt
+        manage_commands:
+          $ref: '#/components/schemas/PlatformCommands'
+        disconnect_commands:
+          $ref: '#/components/schemas/PlatformCommands'
+        manual_install:
+          $ref: '#/components/schemas/ManualInstall'
+        package_path:
+          type: string
+          title: Package Path
+        package_file:
+          type: string
+          title: Package File
+      additionalProperties: false
+      type: object
+      required:
+      - server
+      - windows_command
+      - unix_command
+      - restore_windows_command
+      - restore_unix_command
+      - restore_periods
+      - restore_min
+      - restore_max
+      - restore_prompt
+      - demo_save_prompt
+      - demo_ask_prompt
+      - manage_commands
+      - disconnect_commands
+      - manual_install
+      - package_path
+      - package_file
+      title: SetupInfo
     SlotRef:
       properties:
         subject:
@@ -2750,3 +3187,13 @@ components:
         audience and expiry are verified AND the auth server confirms the session on every call. The account must
         hold exactly one verified GitHub identity. If this cannot be confirmed the call is refused.
       scheme: bearer
+    webSession:
+      type: apiKey
+      description: Opaque browser session.
+      in: cookie
+      name: __Host-ebsid
+    webCsrf:
+      type: apiKey
+      description: Required for cookie-authenticated writes.
+      in: header
+      name: X-CSRF-Token
