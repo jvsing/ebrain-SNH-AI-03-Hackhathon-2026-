@@ -14,6 +14,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID
 from playwright.sync_api import Error, expect, sync_playwright
+from streamlit.runtime import Runtime as StreamlitRuntime
 
 from scripts.dev_server import BrowserAuth, create_dev_app, disposable_settings
 
@@ -96,6 +97,12 @@ def tls_options(tmp_path_factory):
     return {"ssl_certfile": str(cert_path), "ssl_keyfile": str(key_path)}
 
 
+def release_streamlit() -> None:
+    """Streamlit keeps its one runtime per process registered after it stops, so an earlier test's app would
+    refuse the next one. Production runs one app per process."""
+    StreamlitRuntime._instance = None
+
+
 @contextmanager
 def serve_ui(ui_database, ui_auth, tls_options, mode="react"):
     with socket.socket() as address:
@@ -103,6 +110,8 @@ def serve_ui(ui_database, ui_auth, tls_options, mode="react"):
         port = address.getsockname()[1]
         scheme = "https" if tls_options else "http"
         origin = f"{scheme}://127.0.0.1:{port}"
+        if mode == "streamlit":
+            release_streamlit()
         app = create_dev_app(ui_database, origin, port, fake=ui_auth, mode=mode)
         server = uvicorn.Server(
             uvicorn.Config(
@@ -121,6 +130,8 @@ def serve_ui(ui_database, ui_auth, tls_options, mode="react"):
             server.should_exit = True
             thread.join(timeout=10)
             assert not thread.is_alive(), "The local React test service did not shut down"
+            if mode == "streamlit":
+                release_streamlit()
 
 
 @pytest.fixture
