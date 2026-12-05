@@ -1,6 +1,6 @@
 # E-BRAIN: progress and handoff
 
-State on **5 Dec 2026 (IST)**. The full log of the delivery is in
+State on **5 Dec 2026 (IST)**. **Merged baseline: `main` `18053eb`** (PR #24, merge commit with `[skip render]`). The full log of the delivery is in
 [docs/archive/progress-history.md](docs/archive/progress-history.md).
 
 ## 1. Read this first
@@ -14,13 +14,13 @@ State on **5 Dec 2026 (IST)**. The full log of the delivery is in
 | What | State |
 |---|---|
 | Live service | https://ebrain-uplb.onrender.com runs `main` **`2c6abae`** (PR #22), deployed 4 Dec. Database baseline `0002` |
-| `main` | `f368dad` (PR #23, records only, not deployed) |
-| `release/handoff` | This cycle: website, repository and documentation changes. **Not merged, not deployed**; needs the owner's explicit approval |
+| `main` | `18053eb` (PR #24: website, repository and documentation cycle). CI passed. **Not deployed** |
+| Frontend migration (Streamlit to React) | **Planning only**, branch `docs/frontend-migration-plan`. Inspection done; waiting for the owner's product decisions. No code. Target file: `docs/frontend-migration/plan.md` (not yet written) |
 | `website-frontend-renewal` | Merged into `release/handoff`; no separate merge needed |
 | Automatic session capture | **Off** on the owner's computer: Claude Code's settings hold no E-BRAIN hook (checked 5 Dec) |
 | Owner's local Claude Code connection | **Broken on 5 Dec:** its stored session file is "Access is denied". Fix: [onboarding](docs/onboarding.md). Codex reads fine |
 
-## 3. What this cycle changed (not yet live)
+## 3. What PR #24 changed (merged, not yet live)
 
 - Website: guided four-step **Agent setup**; **Add Memory** and **Ask Memory** locked on Home with agent prompts and
   hidden from the menu (add stays reachable from a conflict or a stored session); Home search box removed; grouped
@@ -83,10 +83,10 @@ memory on Render.
 
 ## 6. Release and rollback
 
-- Merging `release/handoff` into `main` **without** `[skip render]` deploys. Merge with a merge commit.
+- PR #24 is merged without a deploy. The next merge into `main` **without** `[skip render]` deploys it too.
 - After deploy: `python scripts/preflight.py --url https://ebrain-uplb.onrender.com`; sign in and look at Home,
   Agent setup and Mesh.
-- Rollback target: the **`2c6abae`** deploy (Render → Events → Rollback), then revert the merge on `main`.
+- Rollback target: the **`2c6abae`** deploy (Render → Events → Rollback), then revert `18053eb` on `main`.
   Never rehearsed.
 - The client package changes (the MCP server moved). Installed clients keep working against the server; to update
   one, reinstall it ([testing manual](docs/testing-manual.md) §0).
