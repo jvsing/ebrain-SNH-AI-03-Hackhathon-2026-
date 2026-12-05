@@ -76,6 +76,8 @@ The locked production build produced 109.21 kB gzip of entry JavaScript. The sep
 
 **State on 6 Dec: G0 approved, G1 and G2 complete, G3 (merge and deploy) approved.** G4 to G8 are not approved.
 
+**G3, 6 Dec:** PR #25 merged at 01:49 IST as `9cb09b6` (merge commit, no skip marker). The first `checks` run on `main` failed: five command-line sign-in tests found port 53682 taken on the runner (seen once before on 4 Dec; cause not established). The rerun of the same commit passed (601 passed, 71 skipped; browser tests ran in the `frontend` job), and `image`, `secrets`, `frontend` had passed. Render deployment of `9cb09b6`: success at 02:04 IST. `EBRAIN_UI` was not set by this release. The live service has **not** been checked yet (G4).
+
 **G2 (owner-reported, image built at `1de4ec8`, real GitHub sign-in on the owner's computer, Forget key empty): all seven checks passed:** real GitHub authentication; sign-in kept after refresh; existing records and evidence; Memory Mesh; Agent Setup; Forget refused; sign-out. The owner removed the temporary redirect; the local container was removed.
 
 | G1 item | State |
