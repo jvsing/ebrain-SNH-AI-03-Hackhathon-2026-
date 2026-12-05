@@ -86,12 +86,14 @@ The project owner has the full record of the security, retention and memory limi
 
 | Check | Result |
 |---|---|
-| Automated tests on a developer machine with PostgreSQL, real-browser tests included | 490 passed |
-| Deployed service, automated acceptance run with invented data (4 Dec, 17:12) | 84 of 84 passed; sign-in checks passed |
-| Real Claude Code and Codex, each reading a fact the other had saved (4 Dec, 17:14) | Both passed |
-| Signed-in Memory Mesh and search in a browser, by the project owner | Passed |
+| Automated tests from a fresh clone with PostgreSQL, real-browser tests included (5 Dec) | 580 passed |
+| API acceptance run against a local disposable service, invented data (5 Dec) | 84 of 84 passed |
+| Deployed service (`2c6abae`): automated acceptance run (4 Dec, 23:25) | 84 of 84 passed; sign-in checks passed |
+| Eight manual acceptance tests on the deployed service, by the project owner | Reported passed |
+| Real Claude Code and Codex, each reading a fact the other had saved (4 Dec) | Both passed |
 | Isolation between two accounts, ban and deletion (4 Dec, earlier version) | Passed, with the two limits above |
-| One-command connect: on a Linux machine without Python and on Windows without Python or `uv`, with stand-in agents, up to the sign-in step; registration with the real `claude` and `codex` programs in throwaway settings | Passed |
+
+Two prepared walkthroughs, four minutes together: [demo-guide.md](demo-guide.md).
 
 ## Not verified
 
