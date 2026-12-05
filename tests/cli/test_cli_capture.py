@@ -11,7 +11,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 import synthetic_sessions as s
 from cli_world import stored_session
-from test_cli_bridge import ROOT, ok, signed_in, talk
+from test_mcp_server import ROOT, ok, signed_in, talk
 
 from ebrain.cli import capture, connect, hook, transcripts
 from ebrain.cli.connection import Connection

@@ -301,7 +301,7 @@ def test_the_web_client_reads_every_real_response(service, monkeypatch):
     assert first["session_id"]
 
 
-# Memory Mesh V2, grouping by source (docs/memory-mesh-v2.md sections 3.1 and 3.2, task T-02: S1-S5, S8-S10).
+# Memory Mesh V2, grouping by source (docs/archive/memory-mesh-v2.md sections 3.1 and 3.2, task T-02: S1-S5, S8-S10).
 
 
 def say_as(user, agent, content, *claims, author=None, title=True, echo=False, **extra):

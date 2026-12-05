@@ -1,4 +1,4 @@
-"""Shared components and states (docs/04-ux.md §4-§6).
+"""Shared components and states (docs/archive/04-ux.md §4-§6).
 
 Rule for this package: st.markdown, st.caption, labels and headings receive only text written here or
 contract enum words. Anything a person, agent or server record supplied goes through `plain` or `block`.

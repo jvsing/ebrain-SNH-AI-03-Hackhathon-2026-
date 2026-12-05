@@ -1,4 +1,4 @@
-# Runtime (pinned). Python 3.12.
+# Runtime (pinned). Python 3.12. Installed through requirements.lock: after a change run python scripts/lock.py.
 alembic==1.20.1
 cryptography==51.0.0
 fastapi==0.165.0

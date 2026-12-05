@@ -1,4 +1,4 @@
-"""Browser data of the Mesh Find and detail panels (docs/memory-mesh-v2.md sections 3.4 to 3.6 and 4.4).
+"""Browser data of the Mesh Find and detail panels (docs/archive/memory-mesh-v2.md sections 3.4 to 3.6 and 4.4).
 
 Pure functions: contract views in, plain JSON values out. Every text is a stored field, the person's own
 question and scope, or one of the fixed messages below. Nothing is explained, summarised or guessed here.

@@ -22,7 +22,6 @@ FILES = (
     "ebrain/cli/__init__.py",
     "ebrain/cli/__main__.py",
     "ebrain/cli/account.py",
-    "ebrain/cli/bridge.py",
     "ebrain/cli/capture.py",
     "ebrain/cli/connect.py",
     "ebrain/cli/connection.py",
@@ -41,6 +40,8 @@ FILES = (
     "ebrain/contracts/submission.py",
     "ebrain/contracts/views.py",
     "ebrain/contracts/vocabulary.py",
+    "ebrain/mcp/__init__.py",
+    "ebrain/mcp/server.py",
     "ebrain/settings.py",
 )
 # The same pins as pyproject.toml, which is not part of the server image.

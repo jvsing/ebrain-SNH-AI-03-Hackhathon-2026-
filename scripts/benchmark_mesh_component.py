@@ -1,7 +1,7 @@
 """Frame rate and screenshots of the Mesh component mounted in Streamlit, with synthetic payloads.
 
-Uses this computer's GPU in headless Chromium. Needs Node (for the seeded generator of the prototype).
-Writes `prototypes/mesh-v2/dist/component-*.png` and `component-figures.json`.
+Uses this computer's GPU in headless Chromium. Needs Node (for the seeded generator `mesh_synthetic.js`).
+Writes `build/mesh-benchmark/component-*.png` and `component-figures.json`.
 """
 
 # ruff: noqa: E501  (long lines are JavaScript evaluated in the page)
@@ -24,8 +24,8 @@ from playwright.sync_api import sync_playwright
 from ebrain.contracts.graph import GraphPayload
 
 ROOT = Path(__file__).resolve().parent.parent
-DIST = ROOT / "prototypes" / "mesh-v2" / "dist"
-SYNTHETIC_JS = ROOT / "prototypes" / "mesh-v2" / "synthetic.js"
+DIST = ROOT / "build" / "mesh-benchmark"
+SYNTHETIC_JS = ROOT / "scripts" / "mesh_synthetic.js"
 GPU = ["--use-gl=angle", "--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"]
 SIZES = (100, 1000, 5000)
 FRAMES = """(ms) => new Promise((done) => { const gaps = []; let last = 0; const start = performance.now();

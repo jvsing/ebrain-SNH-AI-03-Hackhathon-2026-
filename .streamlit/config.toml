@@ -1,5 +1,5 @@
 # Supported Streamlit theming only: no CSS against framework internals and no third-party font request.
-# Design tokens: c:\Users\jaiva\Downloads\EBRAIN_WEBSITE_DESIGN_SYSTEM.md §3.
+# Design tokens: neutral black and white, one link colour, 8 px radius. Both palettes follow the viewer's theme.
 [server]
 headless = true
 fileWatcherType = "none"

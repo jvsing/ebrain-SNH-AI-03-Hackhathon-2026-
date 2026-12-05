@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 import synthetic_sessions as s
-from test_cli_bridge import call, ok, signed_in, talk
+from test_mcp_server import call, ok, signed_in, talk
 
 from ebrain.cli import capture, connect, history, hook
 from ebrain.cli.connection import Connection

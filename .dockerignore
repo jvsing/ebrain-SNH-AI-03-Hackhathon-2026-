@@ -1,5 +1,5 @@
 *
-!requirements.txt
+!requirements.lock
 !ebrain
 !.streamlit
 **/__pycache__
