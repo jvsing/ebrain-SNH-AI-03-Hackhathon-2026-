@@ -99,6 +99,7 @@ owner-observed; with the Email provider off and "Confirm email" on).
 | H4 | One server process; every request opens a database connection and loads the whole workspace. Performance beyond demonstration size is unmeasured |
 | H5 | Retrieval is keyword matching in the engine. The `claim.search` full-text index in the schema is not queried |
 | H6 | Not tested: macOS, the interactive agent panels for the demonstrations, non-Chromium browsers, phones, screen readers, rollback |
+| H7 | Windows: stored sign-in and setting files can become unreadable ("Access is denied") to a normal process. Seen once on 5 Dec on the owner's computer; writing them from an Administrator window is the probable cause, not proven. Recover with `logout` and `login` ([onboarding](onboarding.md)) |
 
 ## Roadmap (proposed, none started)
 

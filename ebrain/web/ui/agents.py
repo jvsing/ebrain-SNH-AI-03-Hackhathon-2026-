@@ -112,7 +112,10 @@ def _choice() -> int | None:
 def _command(server: str, days: int | None) -> None:
     windows, unix = st.tabs(["Windows", "macOS or Linux"])
     with windows:
-        st.caption("Open PowerShell, paste this and press Enter. The copy button is at the right of the box.")
+        st.caption(
+            "Open a normal PowerShell window (not 'as administrator'), paste this and press Enter. The copy button "
+            "is at the right of the box."
+        )
         template = ONE_WINDOWS if days is None else RESTORE_WINDOWS
         block(template.format(server=server, path=installer.WINDOWS_PATH, days=days))
     with unix:

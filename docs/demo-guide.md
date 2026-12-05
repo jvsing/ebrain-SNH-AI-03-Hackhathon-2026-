@@ -20,7 +20,8 @@ and use the fallback if an agent strays.
 
 ## Before the clock starts (about 5 minutes, say that it was prepared)
 
-1. Claude Code and Codex are connected: `get_context` answers in both. See [onboarding](onboarding.md).
+1. Claude Code and Codex are connected: ask each to call `get_context` and check that it answers. If one says its
+   stored session cannot be read, follow [onboarding](onboarding.md) first. Use normal (not administrator) windows.
 2. Sign in to the website. Do not reload the page afterwards: a reload signs you out. Open **Memory Mesh** once.
 3. Seed one record per demonstration, with the script (it files each under the named agent's own sign-in):
 
