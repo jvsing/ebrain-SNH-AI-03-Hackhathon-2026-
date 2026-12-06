@@ -2,11 +2,16 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import ForgetDialog from "../../components/ForgetDialog";
+import PageHeader from "../../components/PageHeader";
 import { EvidenceCard, MemoryCard, Versions } from "../../components/RecordCards";
 import { RequestError, RequestPending } from "../../components/RequestState";
+import StatusChip from "../../components/StatusChip";
+import TechnicalDetails from "../../components/TechnicalDetails";
+import { PAGE_HELP } from "../../content/page-help";
 import { api, ApiFailure, responseData } from "../../lib/api/client";
 import type { Schema } from "../../lib/api/types";
-import { fmtTime, statusLabel, words } from "../../lib/format";
+import { relationSentence } from "../../lib/decisions";
+import { fmtTime } from "../../lib/format";
 import { isRecordId, pastedRecord, type RecordTarget } from "../../lib/links";
 
 function PasteRecord() {
@@ -14,13 +19,12 @@ function PasteRecord() {
   const [kind, setKind] = useState<RecordTarget["kind"]>("snapshot");
   const [invalid, setInvalid] = useState(false);
   const navigate = useNavigate();
-  return <form className="stack" onSubmit={(event) => {
+  return <form className="stack record-paste" onSubmit={(event) => {
     event.preventDefault();
     const target = pastedRecord(pasted, kind);
     if (target) void navigate(`/records/${target.kind}/${target.id}`);
     else setInvalid(true);
   }}>
-    <p>Open an evidence link here. Paste the link or its ID to find the record in your workspace.</p>
     <label className="stack">Evidence link or ID<input maxLength={500} value={pasted} aria-invalid={invalid}
       onChange={(event) => { setPasted(event.target.value); setInvalid(false); }} /></label>
     <fieldset className="radio-group">
@@ -52,7 +56,6 @@ function MemoryRecord({ id }: { id: string }) {
     <section className="stack">
       <h2>Memory record</h2>
       <MemoryCard memory={detail.memory} link={false} />
-      <p><code>Memory ID: {detail.memory.memory_id}</code></p>
     </section>
     <section className="stack">
       <h2>Evidence</h2>
@@ -62,15 +65,21 @@ function MemoryRecord({ id }: { id: string }) {
     <section className="stack">
       <h2>Relations</h2>
       {!detail.relations.length && <p>No stored relations.</p>}
-      {detail.relations.map((relation, index) => <article className="card" key={`${relation.memory_id}-${index}`}>
-        <p><strong>{words(relation.type)}</strong> · {relation.direction === "OUT" ? "from this record to the other" : "from the other to this one"}</p>
-        <p>{statusLabel(relation.status)}<br />{relation.label}</p>
+      {detail.relations.map((relation, index) => <article className="card stack record-card" key={`${relation.memory_id}-${index}`}>
+        <p><strong>{relationSentence(relation)}</strong></p>
+        <div className="actions"><StatusChip status={relation.status} /><span>{relation.label}</span></div>
         <Link to={`/records/memory/${relation.memory_id}`}>Open related record</Link>
+        <TechnicalDetails items={[
+          { label: "Relation", value: relation.type },
+          { label: "Direction", value: relation.direction },
+          { label: "Related memory ID", value: relation.memory_id },
+        ]} />
       </article>)}
     </section>
     <Versions items={detail.versions} />
     <section className="stack">
       <h2>Forget</h2>
+      <p className="record-warning"><strong>Forgetting is irreversible.</strong></p>
       <ForgetDialog kind="MEMORY" id={id} label="Forget this memory…" />
     </section>
   </>;
@@ -115,7 +124,7 @@ function SnapshotRecord({ id }: { id: string }) {
 export default function Records() {
   const { id, kind } = useParams();
   return <div className="stack page-stack">
-    <header><h1>Evidence</h1><p className="muted">Trace a claim to its sources, quotes and history · Read-only</p></header>
+    <PageHeader title="Evidence" badge="Read-only" help={PAGE_HELP.evidence} />
     {id && <Link to="/records">Close this record</Link>}
     {!id ? <PasteRecord /> : !isRecordId(id) ? <Unavailable />
       : kind === "memory" ? <MemoryRecord id={id} key={id} />

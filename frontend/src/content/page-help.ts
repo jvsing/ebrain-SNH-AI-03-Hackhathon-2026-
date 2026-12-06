@@ -24,7 +24,7 @@ export const PAGE_HELP = {
     purpose: "The original sessions your agents submitted, with their evidence.",
     what: "Sources lists stored sessions.",
     how: "Open a session to see its original quotes and add evidence.",
-    means: "A stored session can contain claims that E-BRAIN has yet to accept. Forgetting is irreversible.",
+    means: "A session contributes knowledge to the Mesh and agent answers after E-BRAIN accepts a claim from it. Forgetting is irreversible.",
   },
   conflicts: {
     purpose: "Where sources disagree, and what E-BRAIN did about it.",

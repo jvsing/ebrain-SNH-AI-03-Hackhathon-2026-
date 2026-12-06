@@ -1,8 +1,9 @@
+import PageHeader from "../../components/PageHeader";
 import compatibility from "../../content/compatibility.json";
 
 export default function Compatibility() {
   return <div className="stack page-stack">
-    <header><h1>Compatibility</h1><p>{compatibility.summary}</p></header>
+    <PageHeader title="Compatibility" purpose={compatibility.summary} />
     <div className="scroll-table">
       <table>
         <caption>Platform verification</caption>

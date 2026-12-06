@@ -100,6 +100,7 @@ owner-observed; with the Email provider off and "Confirm email" on).
 | H5 | Retrieval is keyword matching in the engine. The `claim.search` full-text index in the schema is not queried |
 | H6 | See [compatibility](compatibility.md) for browser and installer checks. Production rollback is pending the approved rehearsal |
 | H7 | Windows: stored sign-in and setting files can become unreadable ("Access is denied") to a normal process. Seen once on 5 Dec on the owner's computer; writing them from an Administrator window is the probable cause, not proven. Recover with `logout` and `login` ([onboarding](onboarding.md)) |
+| H8 | Submission actions are available in submission results. Stored records and versions carry the resulting status and reason, which are what History and Evidence display. |
 
 ## Roadmap (proposed, none started)
 

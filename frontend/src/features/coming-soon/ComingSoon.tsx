@@ -1,8 +1,9 @@
+import PageHeader from "../../components/PageHeader";
 import features from "../../content/coming-soon.json";
 
 export default function ComingSoon() {
   return <div className="stack page-stack">
-    <header><h1>Coming soon</h1><p className="muted">Planned capabilities</p></header>
+    <PageHeader title="Coming soon" purpose="Planned capabilities" />
     {[...new Set(features.map((feature) => feature.group))].map((group) => <section className="stack" key={group}>
       <h2>{group}</h2>
       {features.filter((feature) => feature.group === group).map((feature) => <article className="card" key={feature.name}>

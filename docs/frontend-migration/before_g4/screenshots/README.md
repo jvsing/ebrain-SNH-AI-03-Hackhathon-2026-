@@ -1,0 +1,30 @@
+# Before G4 screenshot review
+
+Windows Chromium at 1280 × 800 and 1440 × 900. Both builds ran on loopback with stand-in authentication and disposable PostgreSQL 17. All records and accounts are synthetic. The before build comes from `origin/main` at `9cb09b6`.
+
+The baseline dark screenshots use the OS preference. The updated dark screenshots use the Account theme control. The updated default Home is captured with both OS preferences. The reduced-motion and unavailable-media rows show the baseline sign-in alongside the updated poster and fallback.
+
+| Screen | 1280 × 800 before | 1280 × 800 after | 1440 × 900 before | 1440 × 900 after |
+|---|---|---|---|---|
+| Sign-in | [before](before/01-sign-in-1280x800-before.png) | [after](after/01-sign-in-1280x800-after.png) | [before](before/01-sign-in-1440x900-before.png) | [after](after/01-sign-in-1440x900-after.png) |
+| Pilot notice | [before](before/02-pilot-notice-1280x800-before.png) | [after](after/02-pilot-notice-1280x800-after.png) | [before](before/02-pilot-notice-1440x900-before.png) | [after](after/02-pilot-notice-1440x900-after.png) |
+| Home, empty workspace | [before](before/03-home-empty-1280x800-before.png) | [after](after/03-home-empty-1280x800-after.png) | [before](before/03-home-empty-1440x900-before.png) | [after](after/03-home-empty-1440x900-after.png) |
+| Home, synthetic records | [before](before/04-home-data-1280x800-before.png) | [after](after/04-home-data-1280x800-after.png) | [before](before/04-home-data-1440x900-before.png) | [after](after/04-home-data-1440x900-after.png) |
+| Home, OS light | [before](before/04-home-os-light-1280x800-before.png) | [after](after/04-home-os-light-1280x800-after.png) | [before](before/04-home-os-light-1440x900-before.png) | [after](after/04-home-os-light-1440x900-after.png) |
+| Connect | [before](before/05-connect-1280x800-before.png) | [after](after/05-connect-1280x800-after.png) | [before](before/05-connect-1440x900-before.png) | [after](after/05-connect-1440x900-after.png) |
+| Memory Mesh | [before](before/06-mesh-1280x800-before.png) | [after](after/06-mesh-1280x800-after.png) | [before](before/06-mesh-1440x900-before.png) | [after](after/06-mesh-1440x900-after.png) |
+| Sources | [before](before/06-sources-1280x800-before.png) | [after](after/06-sources-1280x800-after.png) | [before](before/06-sources-1440x900-before.png) | [after](after/06-sources-1440x900-after.png) |
+| Conflicts, disputed | [before](before/07-conflict-disputed-1280x800-before.png) | [after](after/07-conflict-disputed-1280x800-after.png) | [before](before/07-conflict-disputed-1440x900-before.png) | [after](after/07-conflict-disputed-1440x900-after.png) |
+| Disputed, quotes expanded | [before](before/07-conflict-disputed-expanded-1280x800-before.png) | [after](after/07-conflict-disputed-expanded-1280x800-after.png) | [before](before/07-conflict-disputed-expanded-1440x900-before.png) | [after](after/07-conflict-disputed-expanded-1440x900-after.png) |
+| Conflicts, quarantined | [before](before/08-conflict-quarantined-1280x800-before.png) | [after](after/08-conflict-quarantined-1280x800-after.png) | [before](before/08-conflict-quarantined-1440x900-before.png) | [after](after/08-conflict-quarantined-1440x900-after.png) |
+| Quarantined, quotes expanded | [before](before/08-conflict-quarantined-expanded-1280x800-before.png) | [after](after/08-conflict-quarantined-expanded-1280x800-after.png) | [before](before/08-conflict-quarantined-expanded-1440x900-before.png) | [after](after/08-conflict-quarantined-expanded-1440x900-after.png) |
+| Conflicts, needs review | [before](before/09-conflict-needs-review-1280x800-before.png) | [after](after/09-conflict-needs-review-1280x800-after.png) | [before](before/09-conflict-needs-review-1440x900-before.png) | [after](after/09-conflict-needs-review-1440x900-after.png) |
+| Needs review, quotes expanded | [before](before/09-conflict-needs-review-expanded-1280x800-before.png) | [after](after/09-conflict-needs-review-expanded-1280x800-after.png) | [before](before/09-conflict-needs-review-expanded-1440x900-before.png) | [after](after/09-conflict-needs-review-expanded-1440x900-after.png) |
+| History | [before](before/10-history-1280x800-before.png) | [after](after/10-history-1280x800-after.png) | [before](before/10-history-1440x900-before.png) | [after](after/10-history-1440x900-after.png) |
+| Evidence, memory | [before](before/11-evidence-memory-1280x800-before.png) | [after](after/11-evidence-memory-1280x800-after.png) | [before](before/11-evidence-memory-1440x900-before.png) | [after](after/11-evidence-memory-1440x900-after.png) |
+| Evidence, answer snapshot | [before](before/12-evidence-snapshot-1280x800-before.png) | [after](after/12-evidence-snapshot-1280x800-after.png) | [before](before/12-evidence-snapshot-1440x900-before.png) | [after](after/12-evidence-snapshot-1440x900-after.png) |
+| Add preview | [before](before/13-add-preview-1280x800-before.png) | [after](after/13-add-preview-1280x800-after.png) | [before](before/13-add-preview-1440x900-before.png) | [after](after/13-add-preview-1440x900-after.png) |
+| Sign-in, reduced motion | [before](before/14-sign-in-reduced-motion-1280x800-before.png) | [after](after/14-sign-in-reduced-motion-1280x800-after.png) | [before](before/14-sign-in-reduced-motion-1440x900-before.png) | [after](after/14-sign-in-reduced-motion-1440x900-after.png) |
+| Sign-in, media unavailable | [before](before/14-sign-in-no-video-1280x800-before.png) | [after](after/14-sign-in-no-video-1280x800-after.png) | [before](before/14-sign-in-no-video-1440x900-before.png) | [after](after/14-sign-in-no-video-1440x900-after.png) |
+| Home, dark | [before](before/15-home-dark-1280x800-before.png) | [after](after/15-home-dark-1280x800-after.png) | [before](before/15-home-dark-1440x900-before.png) | [after](after/15-home-dark-1440x900-after.png) |
+| Conflicts, dark | [before](before/16-conflicts-dark-1280x800-before.png) | [after](after/16-conflicts-dark-1280x800-after.png) | [before](before/16-conflicts-dark-1440x900-before.png) | [after](after/16-conflicts-dark-1440x900-after.png) |

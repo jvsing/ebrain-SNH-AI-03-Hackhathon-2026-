@@ -5,11 +5,16 @@ import { decisionCopy, relationSentence, statusDescription } from "./decisions";
 describe("decision copy", () => {
   it.each(Object.entries(labels.actions))("labels the %s outcome and preserves the explanation", (action, copy) => {
     const explanation = "Source text.\nKeep spacing intact.";
-    expect(decisionCopy({ action, explanation })).toEqual({ ...copy, why: explanation });
+    expect(decisionCopy({ action, explanation, reason_code: "NEW_KNOWLEDGE" })).toEqual({ ...copy, why: explanation });
   });
 
   it.each(["FUTURE_ACTION", "constructor"])("uses a neutral label for %s", (action) => {
-    expect(decisionCopy({ action, explanation: "Future reason." }))
+    expect(decisionCopy({ action, explanation: "Future reason.", reason_code: "NEW_KNOWLEDGE" }))
+      .toEqual({ label: "Recorded outcome", changed: undefined, why: "Future reason." });
+  });
+
+  it("keeps the explanation for a recognized action with an unfamiliar reason", () => {
+    expect(decisionCopy({ action: "ACCEPT", explanation: "Future reason.", reason_code: "FUTURE_REASON" }))
       .toEqual({ label: "Recorded outcome", changed: undefined, why: "Future reason." });
   });
 

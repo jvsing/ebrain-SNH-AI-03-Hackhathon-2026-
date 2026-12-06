@@ -186,7 +186,8 @@ dialog::backdrop { background: rgb(0 0 0 / 45%); }
 .record-card, .quote-card { gap: 0.5rem; }
 .quote-card blockquote { margin: 0; }
 .record-warning { color: var(--warn); }
-.conflict-filters { margin: 0; }
+.field-row.conflict-filters { margin: 0; }
+.record-paste { max-width: 36rem; }
 .conflict-card { padding: 1.25rem; gap: 1rem; }
 .conflict-card header { gap: 0.45rem; }
 .conflict-context { font-size: 0.875rem; }

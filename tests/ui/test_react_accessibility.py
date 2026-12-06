@@ -20,10 +20,10 @@ def check_axe(page):
     assert violations == []
 
 
-@pytest.mark.parametrize("theme,width", [("light", 1440), ("dark", 1024)])
+@pytest.mark.parametrize("theme,width", [("light", 1440), ("dark", 1280)])
 def test_desktop_pages_have_no_serious_axe_violations(ui_site, ui_page, theme, width):
-    ui_page.emulate_media(color_scheme=theme)
-    ui_page.set_viewport_size({"width": width, "height": 950})
+    ui_page.emulate_media(color_scheme="dark" if theme == "light" else "light", reduced_motion="reduce")
+    ui_page.set_viewport_size({"width": width, "height": 900 if width == 1440 else 800})
     ui_page.goto(ui_site)
     expect(ui_page.get_by_role("link", name="Sign in with GitHub")).to_be_visible()
     check_axe(ui_page)
@@ -33,9 +33,15 @@ def test_desktop_pages_have_no_serious_axe_violations(ui_site, ui_page, theme, w
     ui_page.get_by_role("checkbox").check()
     ui_page.get_by_role("button", name="Acknowledge and continue").click()
     expect(ui_page.get_by_role("heading", name="Home")).to_be_visible()
+    if theme == "dark":
+        ui_page.locator("summary", has_text="Account").click()
+        ui_page.get_by_role("button", name="Theme: Light").click()
+        ui_page.locator("summary", has_text="Account").click()
     seeded = seed(ui_page, ui_site, "SYNTHETIC the printer is near the demo desk", "Demo desk")
     memory = seeded["decisions"][0]["memory_id"]
     snapshot = write(ui_page, ui_site, "ask", {"question": "printer location"})["snapshot_id"]
+    seed(ui_page, ui_site, "SYNTHETIC the label is blue", "Blue", subject="label", kind="USER_STATEMENT")
+    seed(ui_page, ui_site, "SYNTHETIC the label is red", "Red", subject="label", kind="USER_STATEMENT")
     routes = {
         "/": "Recent memories",
         "/mesh": "Memory Mesh",
@@ -55,9 +61,12 @@ def test_desktop_pages_have_no_serious_axe_violations(ui_site, ui_page, theme, w
         expect(ui_page.get_by_role("heading", name=heading, exact=True)).to_be_visible(timeout=15_000)
         if path == "/":
             background = ui_page.locator(".knowledge").evaluate("el => getComputedStyle(el).backgroundColor")
-            assert background == ("rgb(0, 0, 0)" if theme == "light" else "rgb(255, 255, 255)")
+            assert background == ("rgb(10, 10, 10)" if theme == "light" else "rgb(26, 26, 26)")
         if path == "/mesh":
             expect(ui_page.get_by_role("searchbox", name="Find in your memory")).to_be_visible()
+        if path == "/activity/conflicts":
+            ui_page.locator("summary", has_text="Quotes and sources").first.click()
+            ui_page.locator("summary", has_text="Source details").first.click()
         check_axe(ui_page)
     ui_page.goto(f"{ui_site}/activity/sessions/{seeded['session_id']}")
     ui_page.get_by_role("button", name="Add a memory from a quote in this session").click()

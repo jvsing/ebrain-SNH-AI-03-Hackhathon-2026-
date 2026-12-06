@@ -215,3 +215,4 @@ BG4-01 to BG4-05 are owner decisions (brief and the 6 Dec approvals); the rest a
 |---|---|
 | 6 Dec 2026 | Owner approved video Option A, PNG logo, light default with dark toggle, original headline with named integrations (BG4-02 to BG4-04, BG4-09). Plan updated, nothing implemented |
 | 6 Dec 2026 | Planning only: before_g4/plan.md written; G4 paused (BG4-01). Nothing implemented, merged or deployed. Video format and content not inspected (no media tool) |
+| 6 Dec 2026 | BG4-02 through BG4-09 implemented in PR #26. The approved Option A media files were copied unchanged and the notice gate uses the workspace theme. BG4-01 remains in force pending owner review, a new approved deployment window and G4 re-checks. |

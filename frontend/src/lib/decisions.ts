@@ -1,8 +1,11 @@
 import labels from "../content/decision-labels.json";
+import reasons from "../content/decision-reasons.json";
 import type { Schema } from "./api/types";
 
-export function decisionCopy(decision: Pick<Schema<"DecisionView">, "explanation"> & { action: string }) {
-  const copy = Object.hasOwn(labels.actions, decision.action)
+const knownReasons = new Set(reasons);
+
+export function decisionCopy(decision: Pick<Schema<"DecisionView">, "explanation" | "reason_code"> & { action: string }) {
+  const copy = knownReasons.has(decision.reason_code) && Object.hasOwn(labels.actions, decision.action)
     ? labels.actions[decision.action as keyof typeof labels.actions]
     : { label: "Recorded outcome", changed: undefined };
   return { ...copy, why: decision.explanation };

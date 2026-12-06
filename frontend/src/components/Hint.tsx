@@ -14,7 +14,7 @@ const descriptions = {
 export default function Hint({ term }: { term: keyof typeof descriptions }) {
   const id = useId();
   return <Tooltip.Provider delayDuration={250}>
-    <span className="sr-only" id={id}>{descriptions[term]}</span>
+    <span hidden id={id}>{descriptions[term]}</span>
     <Tooltip.Root>
       <Tooltip.Trigger asChild>
         <button type="button" className="hint" aria-label={`About ${term.toLowerCase()}`} aria-describedby={id}>

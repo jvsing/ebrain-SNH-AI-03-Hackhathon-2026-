@@ -95,15 +95,26 @@ Do not start while someone is using the site: a deploy signs everyone out.
 **Rollback:** Render → your service → Events → the deploy of `2c6abae` → Rollback (this can switch auto-deploy off;
 switching it on again is your decision). Then the agent reverts the merge on `main` with your approval.
 
+## BG4 review
+
+G4 stays paused. Review the sign-in, light and dark workspace, and conflict states at both desktop sizes after the PR checks pass. Approve the screenshots, then approve the merge and a new deployment window separately. The earlier window has passed. [PR #26](https://github.com/jvsing/ebrain/pull/26) · [Screenshot review](before_g4/screenshots/README.md)
+
+Before the window, run the affected walkthrough below on the local React build with synthetic records and stand-in auth. The owner completes real GitHub sign-in by hand in the live walkthrough. Approve the affected G4 re-checks before resuming the gate.
+
 ## G4 · Verify the deploy (say "G4 approved")
 
 The agent checks the deployed commit, preflight, headers, anonymous refusal, installer scripts and package.
 
+Repeat the affected checks on the updated deployment after BG4 review and the approved window. The earlier 27/27 read-only checks and 17 owner-reported browser checks apply to `9cb09b6`.
+
 | You do | Expected | YES/NO |
 |---|---|---|
 | Open https://ebrain-uplb.onrender.com | Streamlit, now with the newer pages | |
-| Open https://ebrain-uplb.onrender.com/new/ and sign in | React Home | |
-| F5, then walk Home, Connect, Mesh, Sources, Conflicts, History, Evidence | All load; reload keeps you signed in | |
+| Open https://ebrain-uplb.onrender.com/new/ and sign in with GitHub by hand. If the account has already acknowledged the notice, use an approved eligible test account for the notice gate | Pre-sign-in notice and dates visible. The acknowledgement gate appears when required. Home opens afterward | |
+| Press F5, then open Home, Connect and Mesh | Reload keeps you signed in. Home shows the light default and the Account theme choice persists. Connect retains all steps. Find in Mesh opens evidence | |
+| Open Sources, Conflicts, History and Evidence | Sources shows quotes. Conflicts exposes the values and recorded reasons. History shows earlier versions. Evidence links show the corresponding records | |
+| Open a memory and answer-snapshot deep link, including through sign-in | Each link restores the intended record for its owner | |
+| Sign out, then use Back and reopen a private link | The signed-out screen appears and private content stays hidden | |
 | Sources → open a session → "Add a memory from a quote in this session" → **Preview** only | Decisions shown, nothing stored | |
 
 Then, with your separate yes (it writes synthetic data and forgets only its own):

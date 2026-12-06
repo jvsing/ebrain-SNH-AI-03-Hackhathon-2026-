@@ -1,7 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 import DecisionExplainer from "../../components/DecisionExplainer";
+import PageHeader from "../../components/PageHeader";
 import { RequestError, RequestPending } from "../../components/RequestState";
+import { PAGE_HELP } from "../../content/page-help";
 import { type Prefill, useAddContext } from "../../lib/add-context";
 import { api, ApiFailure, responseData, safeMessage } from "../../lib/api/client";
 import type { Schema } from "../../lib/api/types";
@@ -196,7 +198,7 @@ function DraftForm({ prefill }: { prefill: Prefill }) {
 export default function AddMemory() {
   const { prefill } = useAddContext();
   return <div className="stack page-stack">
-    <header><h1>Add Memory</h1><p className="muted">One source and the claims it supports · submitting is not the same as acceptance.</p></header>
+    <PageHeader title="Add Memory" help={PAGE_HELP.add} />
     {prefill ? <DraftForm prefill={prefill} /> : <p>Ask your connected agent to save memory with the <code>submit</code> tool.
       Open a conflict or a stored session to add evidence on the website.</p>}
   </div>;

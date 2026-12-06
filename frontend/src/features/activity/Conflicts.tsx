@@ -29,7 +29,7 @@ export default function Conflicts() {
       {query.isPending && <RequestPending label="Loading conflicts" />}
       {query.isError && <RequestError error={query.error} retry={() => void query.refetch()} />}
       {query.isSuccess && (items.length > 0
-        ? <p className="muted" role="status">{counts.DISPUTED} disputed · {counts.QUARANTINED} held · {counts.NEEDS_REVIEW} need review</p>
+        ? <p className="muted" role="status">{counts.DISPUTED} disputed · {counts.QUARANTINED} held · {counts.NEEDS_REVIEW} {counts.NEEDS_REVIEW === 1 ? "needs" : "need"} review</p>
         : <p><strong>No conflicts or held claims are listed.</strong> Nothing in this view is awaiting more evidence.</p>)}
     </div>
     {items.map((item) => <ConflictCard key={item.sides.map((side) => side.memory.memory_id).join("-")} item={item} onAdd={() => {
