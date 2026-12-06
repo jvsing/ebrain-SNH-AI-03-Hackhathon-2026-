@@ -89,7 +89,13 @@ dialog::backdrop { background: rgb(0 0 0 / 45%); }
   padding: 1.25rem 1rem;
   background: var(--background);
 }
-.brand { color: var(--text); text-decoration: none; font-weight: 700; font-size: 1.15rem; padding: 0.5rem; }
+.brand {
+  width: fit-content;
+  padding: 0.45rem 0.55rem;
+  border-radius: var(--radius);
+  background: var(--ink);
+}
+.brand-logo { display: block; height: 32px; width: auto; }
 .sidebar nav, .sidebar footer, .subnav { display: grid; gap: 0.25rem; }
 .sidebar nav { margin-top: 2rem; }
 .sidebar footer { margin-top: auto; padding-top: 2rem; }

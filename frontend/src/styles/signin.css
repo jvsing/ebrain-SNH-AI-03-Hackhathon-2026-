@@ -26,7 +26,6 @@
   align-items: start;
 }
 .signin-left { min-height: calc(100vh - 48px); display: grid; grid-template-rows: auto 1fr; }
-.signin-logo { display: block; height: 32px; width: auto; }
 .signin-content { width: min(100%, 28rem); margin-inline: auto; align-self: center; padding-block: 1rem; }
 .signin h1 { font-size: clamp(2rem, 3.45vw, 3rem); font-weight: 600; line-height: 1.08; letter-spacing: -0.035em; }
 .signin-content > p { margin-block: 0.8rem 1rem; }

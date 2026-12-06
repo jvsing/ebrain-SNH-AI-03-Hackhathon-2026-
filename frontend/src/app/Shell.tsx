@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from "react-router";
 import { Box, House, ListTree, Plug } from "lucide-react";
 import { ForgetResult } from "../components/ForgetDialog";
+import Logo from "../components/Logo";
 import Modal from "../components/Modal";
 import { RequestPending } from "../components/RequestState";
 import type { Schema } from "../lib/api/types";
@@ -39,7 +40,7 @@ export default function Shell({ me }: { me: Schema<"Me"> }) {
   return <div className="application">
     <a className="skip-link" href="#main-content">Skip to content</a>
     <aside className="sidebar">
-      <Link className="brand" to="/">◈ E-BRAIN</Link>
+      <Link className="brand" to="/"><Logo /></Link>
       <nav aria-label="Main navigation">
         <NavLink to="/" end><House size={18} aria-hidden="true" /> Home</NavLink>
         <NavLink to="/mesh"><Box size={18} aria-hidden="true" /> Mesh</NavLink>

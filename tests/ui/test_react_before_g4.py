@@ -116,6 +116,12 @@ def test_light_is_default_and_explicit_dark_persists(signed_in, os_theme):
     signed_in.emulate_media(color_scheme=os_theme)
     signed_in.reload()
     expect(signed_in.get_by_role("heading", name="Home", exact=True)).to_be_visible()
+    brand = signed_in.get_by_role("link", name="E-BRAIN", exact=True)
+    expect(brand).to_have_attribute("href", "/")
+    logo = brand.get_by_role("img", name="E-BRAIN", exact=True)
+    expect(logo).to_have_attribute("src", re.compile(r"/assets/ebrain-logo-[\w-]+\.png$"))
+    logo.evaluate("img => img.decode()")
+    expect(brand).to_have_css("background-color", "rgb(10, 10, 10)")
     assert signed_in.locator(".sidebar").evaluate("el => getComputedStyle(el).backgroundColor") == "rgb(255, 255, 255)"
     assert signed_in.locator("body").evaluate("el => getComputedStyle(el).backgroundColor") == "rgb(255, 255, 255)"
     for surface in signed_in.locator(".knowledge, .card.ink").all():
@@ -126,6 +132,8 @@ def test_light_is_default_and_explicit_dark_persists(signed_in, os_theme):
     expect(signed_in.locator("html")).to_have_attribute("data-theme", "dark")
     signed_in.reload()
     expect(signed_in.locator("html")).to_have_attribute("data-theme", "dark")
+    expect(logo).to_be_visible()
+    expect(brand).to_have_css("background-color", "rgb(26, 26, 26)")
     account.click()
     signed_in.get_by_role("button", name="Theme: Dark").click()
     expect(signed_in.locator("html")).to_have_attribute("data-theme", "light")
