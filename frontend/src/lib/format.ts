@@ -50,8 +50,8 @@ export function fmtRange(start?: string | null, end?: string | null) {
   return `${fmtTime(start)} → ${fmtTime(end, "no end recorded")}`;
 }
 
-export function fmtScope(scope: Record<string, string>) {
-  return Object.keys(scope).sort().map((key) => `${key}=${scope[key]}`).join(", ") || "none";
+export function fmtScope(scope: Record<string, string>, unknown = "none") {
+  return Object.keys(scope).sort().map((key) => `${key}=${scope[key]}`).join(", ") || unknown;
 }
 
 export function clock(day: string, time: string) {

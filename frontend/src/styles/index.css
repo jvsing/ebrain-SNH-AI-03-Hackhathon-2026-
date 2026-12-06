@@ -182,6 +182,19 @@ dialog::backdrop { background: rgb(0 0 0 / 45%); }
 .hint-content { z-index: 2; max-width: 15rem; padding: 0.5rem 0.75rem; border-radius: var(--radius); font-size: 0.875rem; background: var(--primary); color: var(--on-primary); }
 .answer-list { display: grid; gap: 0.3rem; }
 .verbatim { white-space: pre-wrap; }
+.confidence { display: inline-flex; align-items: center; gap: 0.3rem; }
+.record-card, .quote-card { gap: 0.5rem; }
+.quote-card blockquote { margin: 0; }
+.record-warning { color: var(--warn); }
+.conflict-filters { margin: 0; }
+.conflict-card { padding: 1.25rem; gap: 1rem; }
+.conflict-card header { gap: 0.45rem; }
+.conflict-context { font-size: 0.875rem; }
+.conflict-card .answer-list { max-width: 56rem; }
+.conflict-side { min-width: 0; align-content: start; gap: 0.4rem; padding: 0.85rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--background); }
+.conflict-side > .plain-text { font-size: 1.125rem; font-weight: 600; }
+.conflict-side > p, .conflict-side > a, .conflict-side > details { font-size: 0.875rem; }
+.card .conflict-side > details + details { margin-top: 0; }
 .eyebrow { text-transform: uppercase; letter-spacing: 0.08em; font-weight: 500; font-size: 0.75rem; margin-top: 0; }
 .code-block {
   position: relative;

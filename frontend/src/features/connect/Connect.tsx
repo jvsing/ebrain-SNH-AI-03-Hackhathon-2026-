@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import CodeBlock from "../../components/CodeBlock";
+import PageHeader from "../../components/PageHeader";
+import { PAGE_HELP } from "../../content/page-help";
 import { RequestError, RequestPending } from "../../components/RequestState";
 import { api, ApiFailure, responseData } from "../../lib/api/client";
 import type { Schema } from "../../lib/api/types";
@@ -168,8 +170,8 @@ export default function Connect() {
     queryKey: ["setup"], queryFn: async ({ signal }) => responseData(await api.GET("/api/v1/setup", { signal })),
   });
   return <div className="stack page-stack">
-    <header><h1>Connect your AI agents</h1><p className="muted">One command connects Claude Code or Codex to your memory</p>
-      <p>Four steps, about five minutes. Connecting an agent creates no memory by itself.</p></header>
+    <PageHeader title="Connect your AI agents" help={PAGE_HELP.connect} />
+    <p>Four steps, about five minutes. Connecting an agent creates no memory by itself.</p>
     {setup.isPending && <RequestPending label="Loading setup commands" />}
     {setup.isError && <RequestError error={setup.error} retry={() => void setup.refetch()} />}
     {setup.isSuccess && <ConnectSteps setup={setup.data} />}
