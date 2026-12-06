@@ -29,15 +29,17 @@ export default function SignIn({ reason, message }: { reason?: "not-eligible" | 
 
   return (
     <main className={preview ? "signin signin-layout signin-preview" : "signin signin-layout"}>
-      <div className="signin-left">
+      <header className="signin-hero">
         <Logo />
+        {message && <p role="status" className="notice">{message}</p>}
+        {error && <p role="alert" className="notice notice-error">{MESSAGES[error]}</p>}
+        <h1>Your knowledge.<br /> Across every agent.</h1>
+        {preview && <p className="signin-intro">A persistent memory layer for your AI agents, without requiring a separate API key.</p>}
+        <p className="muted">Private pilot · a personal memory with evidence. Currently supported integrations:
+          Claude Code and Codex.</p>
+      </header>
+      <div className="signin-left">
         <div className="signin-content">
-          {message && <p role="status" className="notice">{message}</p>}
-          {error && <p role="alert" className="notice notice-error">{MESSAGES[error]}</p>}
-          <h1>Your knowledge.<br /> Across every agent.</h1>
-          {preview && <p className="signin-intro">A persistent memory layer for your AI agents, without requiring a separate API key.</p>}
-          <p className="muted">Private pilot · a personal memory with evidence. Currently supported integrations:
-            Claude Code and Codex.</p>
           <section className="signin-card" aria-labelledby="signin-notice">
             <h2 className="eyebrow" id="signin-notice">Pilot notice</h2>
             <p>
@@ -62,15 +64,15 @@ export default function SignIn({ reason, message }: { reason?: "not-eligible" | 
             <p className="muted">A sign-in cookie lasts up to 7 days. The server holds the session in memory. You will need
               to sign in again when it sleeps, restarts or is redeployed.</p>
           </section>
-          <details className="signin-status">
-            <summary>System status</summary>
-            {ready.isPending && <RequestPending label="Checking system status" />}
-            {ready.isError && <RequestError error={ready.error} retry={() => void ready.refetch()} message="The API did not answer." />}
-            {ready.data && <p>Sign-in: {ready.data.sign_in} · Database: {ready.data.database}</p>}
-          </details>
         </div>
       </div>
       <SignInMedia {...SIGNIN_MEDIA} />
+      <details className="signin-status">
+          <summary>System status</summary>
+          {ready.isPending && <RequestPending label="Checking system status" />}
+          {ready.isError && <RequestError error={ready.error} retry={() => void ready.refetch()} message="The API did not answer." />}
+          {ready.data && <p>Sign-in: {ready.data.sign_in} · Database: {ready.data.database}</p>}
+        </details>
     </main>
   );
 }
