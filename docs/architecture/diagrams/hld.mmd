@@ -1,0 +1,57 @@
+%% E-BRAIN high-level design: C4 level 1 (context) and level 2 (containers) in one view.
+%% Source of truth for the README. Keep in step with docs/architecture/01-master-architecture.md.
+flowchart TB
+  person(["Person: developer or reviewer"])
+
+  subgraph local["User's computer"]
+    agents["Coding agents<br/>Claude Code, Codex"]
+    bridge["ebrain command line<br/>and local MCP bridge"]
+  end
+
+  browser["Web browser"]
+
+  subgraph service["E-BRAIN service: one process on Render"]
+    react["React website<br/>/new/ today, / after gate G6"]
+    streamlit["Streamlit website<br/>/ by default, rollback path"]
+    installer["Installer and client download"]
+    api["HTTP API /api/v1<br/>FastAPI"]
+    engine["Memory engine<br/>rule set mvp-1, in-process library"]
+  end
+
+  subgraph supabase["Supabase"]
+    auth["Supabase Auth"]
+    db[("PostgreSQL<br/>row-level security")]
+  end
+
+  github["GitHub<br/>identity provider"]
+
+  webassist["Claude Web, ChatGPT Web<br/>remote MCP connectors"]
+  org["Organization workspaces"]
+  vector["Semantic vector search"]
+
+  person --> agents
+  person --> browser
+  agents -- "MCP over stdio" --> bridge
+  bridge -- "HTTPS" --> api
+  browser -- "HTTPS" --> react
+  browser -- "HTTPS" --> streamlit
+  browser -. "one command" .-> installer
+  react -- "HTTPS" --> api
+  streamlit -- "in process" --> api
+  api -- "Python call" --> engine
+  api -- "scoped SQL" --> db
+  api -- "live session check" --> auth
+  auth -- "OAuth" --> github
+
+  webassist -.-> api
+  org -.-> db
+  vector -.-> db
+
+  classDef implemented fill:#ffffff,stroke:#111111,color:#111111,stroke-width:1.5px
+  classDef unverified fill:#f2f2f2,stroke:#555555,color:#111111,stroke-dasharray:2 3,stroke-width:1.5px
+  classDef planned fill:#ffffff,stroke:#8a8a8a,color:#666666,stroke-dasharray:6 4
+  classDef actor fill:#111111,stroke:#111111,color:#ffffff
+  class person actor
+  class agents,bridge,browser,react,installer,api,engine,auth,db,github implemented
+  class streamlit unverified
+  class webassist,org,vector planned

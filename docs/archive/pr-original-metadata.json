@@ -1,0 +1,391 @@
+[
+  {
+    "number": 1,
+    "state": "CLOSED",
+    "original_title": "S00 walking skeleton + C0 contract (integration checkpoint)",
+    "original_body": "Integrates the two parallel starts of SCR-024.\n\n**C0:** shared vocabulary, submission input, memory-engine boundary, API contract (`docs/contracts/openapi-mvp.yaml`), 3D Mesh payload, migrations (restricted role; MVP schema with forced row-level security).\n\n**S00:** one service for web, sign-in and API; browser-bound single-use PKCE; live-session check on every call; exactly one verified GitHub identity; Docker, Render blueprint, CI, deployment instructions.\n\nVerified locally: 70+ unit and integration tests; 17/17 end-to-end checks on the container at 512 MB / 0.1 CPU against the real auth server and Postgres with a mock GitHub upstream. **Not verified: the hosted deployment.**\n\n![Generated with ⌬ Agent-Chitti](https://img.shields.io/badge/Generated%20with-%E2%8C%AC%20Agent--Chitti-6f42c1)",
+    "original_labels": [
+      "wontfix"
+    ],
+    "head": "task/s00-walking-skeleton",
+    "base": "main",
+    "created_at": "2026-12-03T15:06:45Z",
+    "merged_at": null,
+    "closed_at": "2026-12-03T15:07:53Z",
+    "merge_commit": null
+  },
+  {
+    "number": 2,
+    "state": "MERGED",
+    "original_title": "S00 walking skeleton + C0 contract (integration checkpoint)",
+    "original_body": "Replaces #1 without force-pushing: #1 was flagged for the fixed password of CI's disposable test database; this branch uses no password there at all.\n\n**C0:** shared vocabulary, submission input, memory-engine boundary, API contract (`docs/contracts/openapi-mvp.yaml`), 3D Mesh payload, migrations (restricted role; MVP schema with forced row-level security).\n\n**S00:** one service for web, sign-in and API; browser-bound single-use PKCE; live-session check on every call; exactly one verified GitHub identity; Docker, Render blueprint, CI, deployment instructions.\n\nVerified locally: 70 unit and integration tests; 17/17 end-to-end checks on the container at 512 MB / 0.1 CPU against the real auth server and Postgres with a mock GitHub upstream. **Not verified: the hosted deployment.**\n\n![Generated with ⌬ Agent-Chitti](https://img.shields.io/badge/Generated%20with-%E2%8C%AC%20Agent--Chitti-6f42c1)",
+    "original_labels": [
+      "enhancement"
+    ],
+    "head": "task/s00-integration",
+    "base": "main",
+    "created_at": "2026-12-03T15:07:44Z",
+    "merged_at": "2026-12-03T15:54:59Z",
+    "closed_at": "2026-12-03T15:54:59Z",
+    "merge_commit": "c799ee0bc31ad1fcdb273be2a88e3d76f88d82c5"
+  },
+  {
+    "number": 3,
+    "state": "MERGED",
+    "original_title": "fix(s00): keep local secrets outside OneDrive and the repository",
+    "original_body": "Local scripts read and write secrets in `<home>/.ebrain` and refuse synchronized or in-repository folders. No runtime code changes.\n\n![Generated with ⌬ Agent-Chitti](https://img.shields.io/badge/Generated%20with-%E2%8C%AC%20Agent--Chitti-6f42c1)",
+    "original_labels": [
+      "help wanted"
+    ],
+    "head": "task/s00-local-secrets",
+    "base": "main",
+    "created_at": "2026-12-03T16:02:40Z",
+    "merged_at": "2026-12-03T16:04:50Z",
+    "closed_at": "2026-12-03T16:04:50Z",
+    "merge_commit": "8fdae77b5dc3f751949ace0320d5493d43e3dad4"
+  },
+  {
+    "number": 4,
+    "state": "MERGED",
+    "original_title": "6/6: pre-deploy fixes and progress notes (merge after parts 1-5)",
+    "original_body": "**Part 6 of 6.** Merge only after parts 1–5, with a **merge commit**. Until they are merged, this page also shows their changes.\n\nPre-deploy fixes and progress notes: a record link opened while signed out is returned to after sign-in; a memory not in effect is no longer labelled \"Accepted · current\" (`MemorySummary.in_effect`); licence texts for the 34 bundled packages.\n\n**Prerequisites (confirmed by the owner, 4 Dec):** database baseline 0002; `EBRAIN_FINGERPRINT_KEY` exists on Render.\n\n**Checked locally:** `main` as it will be after all six parts: ruff, format, mypy and the contract check pass; **380 tests passed** with PostgreSQL 17; the file tree equals this branch.\n\n**Not verified:** anything on the hosted service; real Claude Code and Codex round trips. Licence limits: bundled versions are resolved from registry metadata, not read from the build, and build-tool helper code is not identified.\n\n![Generated with ⌬ Agent-Chitti](https://img.shields.io/badge/Generated%20with-%E2%8C%AC%20Agent--Chitti-6f42c1)\n",
+    "original_labels": [
+      "documentation"
+    ],
+    "head": "task/s03-api",
+    "base": "main",
+    "created_at": "2026-12-03T18:04:07Z",
+    "merged_at": "2026-12-04T03:45:48Z",
+    "closed_at": "2026-12-04T03:45:48Z",
+    "merge_commit": "f084bd0ec1ca3646f21275643ee37744f25a1597"
+  },
+  {
+    "number": 5,
+    "state": "MERGED",
+    "original_title": "docs: progress checkpoint and handoff",
+    "original_body": "Adds PROGRESS.md and one pointer line in SCR-024. No code changes.\n\n![Generated with ⌬ Agent-Chitti](https://img.shields.io/badge/Generated%20with-%E2%8C%AC%20Agent--Chitti-6f42c1)",
+    "original_labels": [
+      "documentation"
+    ],
+    "head": "task/checkpoint-progress",
+    "base": "main",
+    "created_at": "2026-12-03T18:53:20Z",
+    "merged_at": "2026-12-03T18:55:10Z",
+    "closed_at": "2026-12-03T18:55:10Z",
+    "merge_commit": "19707cc8326cd1aeb151e3f7404681fa61f7b722"
+  },
+  {
+    "number": 6,
+    "state": "MERGED",
+    "original_title": "1/6: S02 deterministic memory engine",
+    "original_body": "**Part 1 of 6** of the deadline MVP application, split from #4. Merge in order, each with a **merge commit** (no squash or rebase). Merging to `main` deploys.\n\nS02: the deterministic memory engine (rule set mvp-1) with fixture tests. A library only; nothing calls it yet.\n\n**Checked locally:** `main` as it will be after this part is merged: ruff, format, mypy and the contract check pass; **147 tests passed** with PostgreSQL 17.\n\n**Not verified:** anything on the hosted service. Until part 6 is merged the application is incomplete; verify the live service only after that.\n\n![Generated with ⌬ Agent-Chitti](https://img.shields.io/badge/Generated%20with-%E2%8C%AC%20Agent--Chitti-6f42c1)\n",
+    "original_labels": [
+      "enhancement"
+    ],
+    "head": "split/1-engine",
+    "base": "main",
+    "created_at": "2026-12-04T02:48:34Z",
+    "merged_at": "2026-12-04T03:36:16Z",
+    "closed_at": "2026-12-04T03:36:16Z",
+    "merge_commit": "7f33ae5115a121316df4ada27a6645dd3fdeafc7"
+  },
+  {
+    "number": 7,
+    "state": "MERGED",
+    "original_title": "2/6: S05 web pages and Coming Soon",
+    "original_body": "**Part 2 of 6** of the deadline MVP application, split from #4. Merge in order, each with a **merge commit** (no squash or rebase). Merging to `main` deploys.\n\nS05: web pages over the HTTP contract, with the Coming Soon component. The API operations they call arrive in part 4.\n\n**Checked locally:** `main` as it will be after this part is merged: ruff, format, mypy and the contract check pass; **237 tests passed** with PostgreSQL 17.\n\n**Not verified:** anything on the hosted service. Until part 6 is merged the application is incomplete; verify the live service only after that.\n\n![Generated with ⌬ Agent-Chitti](https://img.shields.io/badge/Generated%20with-%E2%8C%AC%20Agent--Chitti-6f42c1)\n",
+    "original_labels": [
+      "documentation",
+      "enhancement"
+    ],
+    "head": "split/2-web",
+    "base": "main",
+    "created_at": "2026-12-04T02:48:40Z",
+    "merged_at": "2026-12-04T03:41:18Z",
+    "closed_at": "2026-12-04T03:41:18Z",
+    "merge_commit": "dd4b94026ba0dd4d0a16a818dfd8eb4577000c98"
+  },
+  {
+    "number": 8,
+    "state": "MERGED",
+    "original_title": "3/6: S06 3D Memory Mesh and integration fixes",
+    "original_body": "**Part 3 of 6** of the deadline MVP application, split from #4. Merge in order, each with a **merge commit** (no squash or rebase). Merging to `main` deploys.\n\nS06: the interactive 3D Memory Mesh component, and integration fixes (Mesh links keep the session, `app_meta` policy, third-party list). The licence texts of the bundled packages arrive in part 6.\n\n**Checked locally:** `main` as it will be after this part is merged: ruff, format, mypy and the contract check pass; **286 tests passed** with PostgreSQL 17.\n\n**Not verified:** anything on the hosted service. Until part 6 is merged the application is incomplete; verify the live service only after that.\n\n![Generated with ⌬ Agent-Chitti](https://img.shields.io/badge/Generated%20with-%E2%8C%AC%20Agent--Chitti-6f42c1)\n",
+    "original_labels": [
+      "enhancement"
+    ],
+    "head": "split/3-mesh",
+    "base": "main",
+    "created_at": "2026-12-04T02:48:45Z",
+    "merged_at": "2026-12-04T03:41:52Z",
+    "closed_at": "2026-12-04T03:41:52Z",
+    "merge_commit": "bc46114735d1b2c1369ec931c20079b0fb3aeb93"
+  },
+  {
+    "number": 9,
+    "state": "MERGED",
+    "original_title": "4/6: S01 data access and S03 API",
+    "original_body": "**Part 4 of 6** of the deadline MVP application, split from #4. Merge in order, each with a **merge commit** (no squash or rebase). Merging to `main` deploys.\n\nS01 and S03: scoped data access, notice acknowledgment, Personal workspace, persistence under the workspace lock, and the memory, retrieval, evidence, Forget, graph and demo operations. Needs database baseline 0002 and `EBRAIN_FINGERPRINT_KEY` (both confirmed by the owner on 4 Dec).\n\n**Checked locally:** `main` as it will be after this part is merged: ruff, format, mypy and the contract check pass; **308 tests passed** with PostgreSQL 17.\n\n**Not verified:** anything on the hosted service. Until part 6 is merged the application is incomplete; verify the live service only after that.\n\n![Generated with ⌬ Agent-Chitti](https://img.shields.io/badge/Generated%20with-%E2%8C%AC%20Agent--Chitti-6f42c1)\n",
+    "original_labels": [
+      "enhancement"
+    ],
+    "head": "split/4-api",
+    "base": "main",
+    "created_at": "2026-12-04T02:48:51Z",
+    "merged_at": "2026-12-04T03:42:05Z",
+    "closed_at": "2026-12-04T03:42:05Z",
+    "merge_commit": "3cd3c6c7aa53c0e65a3d5f358fc1758589155bf2"
+  },
+  {
+    "number": 10,
+    "state": "MERGED",
+    "original_title": "5/6: S04 command-line sign-in and MCP bridge",
+    "original_body": "**Part 5 of 6** of the deadline MVP application, split from #4. Merge in order, each with a **merge commit** (no squash or rebase). Merging to `main` deploys.\n\nS04: command-line sign-in and the local stdio MCP bridge. Real Claude Code and Codex round trips are not yet verified.\n\n**Checked locally:** `main` as it will be after this part is merged: ruff, format, mypy and the contract check pass; **362 tests passed** with PostgreSQL 17.\n\n**Not verified:** anything on the hosted service. Until part 6 is merged the application is incomplete; verify the live service only after that.\n\n![Generated with ⌬ Agent-Chitti](https://img.shields.io/badge/Generated%20with-%E2%8C%AC%20Agent--Chitti-6f42c1)\n",
+    "original_labels": [
+      "enhancement",
+      "help wanted",
+      "good first issue"
+    ],
+    "head": "split/5-cli",
+    "base": "main",
+    "created_at": "2026-12-04T02:48:57Z",
+    "merged_at": "2026-12-04T03:42:19Z",
+    "closed_at": "2026-12-04T03:42:19Z",
+    "merge_commit": "cdd3a739d22d58294d285e3f0802c6e4ed378f9d"
+  },
+  {
+    "number": 11,
+    "state": "MERGED",
+    "original_title": "docs: T2 checkpoint, full application deployed",
+    "original_body": "Updates PROGRESS.md only: PRs #6-#10 and #4 merged, one deploy of `f084bd0`, hosted preflight 10/10 with database baseline `0002`. Signed-in behaviour of the new code is not yet verified on the live service.\n\n**If merged, put `[skip render]` in the merge commit subject** so documentation does not trigger a deploy.\n\n![Generated with ⌬ Agent-Chitti](https://img.shields.io/badge/Generated%20with-%E2%8C%AC%20Agent--Chitti-6f42c1)",
+    "original_labels": [
+      "documentation"
+    ],
+    "head": "task/t2-checkpoint",
+    "base": "main",
+    "created_at": "2026-12-04T03:52:36Z",
+    "merged_at": "2026-12-04T04:13:39Z",
+    "closed_at": "2026-12-04T04:13:39Z",
+    "merge_commit": "2ff70e63d129e8c40c29d8e42f16c3fd92de12ca"
+  },
+  {
+    "number": 12,
+    "state": "MERGED",
+    "original_title": "docs+test: T3 live walkthrough results and live check scripts",
+    "original_body": "T3 walkthrough of the deployed application (`f084bd0`), synthetic data only. No application code changes.\n\n- `tests/local/live_acceptance.py`: 65/65 passed on live; forgets what it stores.\n- `tests/local/live_signin_checks.py`: 12/12 passed on live.\n- Command-line sign-out 3/3; owner manual tests 1-10 passed.\n- PROGRESS.md: results and revised estimate (overall about 79%).\n\n**Not verified:** second-account isolation, deleted and (on the new code) banned accounts, any MCP tool call, Claude Code and Codex round trips, rollback.\n\n**If merged, put `[skip render]` in the merge commit subject.**\n\n![Generated with ⌬ Agent-Chitti](https://img.shields.io/badge/Generated%20with-%E2%8C%AC%20Agent--Chitti-6f42c1)",
+    "original_labels": [],
+    "head": "task/t3-walkthrough",
+    "base": "main",
+    "created_at": "2026-12-04T05:09:58Z",
+    "merged_at": "2026-12-04T05:17:47Z",
+    "closed_at": "2026-12-04T05:17:47Z",
+    "merge_commit": "20a2ea5e9d4515cf6a29e864c027f2e0a64b03d6"
+  },
+  {
+    "number": 13,
+    "state": "MERGED",
+    "original_title": "docs: T4 real agent continuity, transcripts and progress",
+    "original_body": "Documentation only. Real Claude Code and Codex round trips in both directions on the deployed service (`f084bd0`), invented data only; transcripts in `docs/evidence/t4-agent-continuity.md`. Agents ran as headless command-line sessions; the interactive chat panels were not tried.\n\nStill not verified: second-account isolation, deleted and (on the current version) banned accounts, the one-GitHub-identity rule, rollback, startup after sleep, Mesh speed and server memory. Known gap: Ask Memory scope choices in the web.\n\n**If merged, put `[skip render]` in the merge commit subject.**\n\n![Generated with ⌬ Agent-Chitti](https://img.shields.io/badge/Generated%20with-%E2%8C%AC%20Agent--Chitti-6f42c1)",
+    "original_labels": [],
+    "head": "task/t4-continuity",
+    "base": "main",
+    "created_at": "2026-12-04T05:36:45Z",
+    "merged_at": "2026-12-04T05:47:57Z",
+    "closed_at": "2026-12-04T05:47:58Z",
+    "merge_commit": "6b3e38dce97cde6f7348b0da451a12d01e64366b"
+  },
+  {
+    "number": 14,
+    "state": "MERGED",
+    "original_title": "docs+test: T5 account isolation and security results",
+    "original_body": "No application code changes. T5 on the deployed service (`f084bd0`) with a designated second account, since deleted.\n\n- Isolation through API and agent bridge: 26/26; through web: passed (owner).\n- Identity rule (unverified e-mail, two identities), banned and deleted account: refused. The first unverified-e-mail attempt did not refuse; a new sign-in had likely rewritten the value (not proven); the repeat refused.\n- Findings: sessions issued before a ban work again after an unban; deleting an auth account does not delete its E-BRAIN data.\n- `tests/local/live_isolation.py` added.\n\n**Not verified:** confirmation e-mail with Email off, rollback, startup after sleep, Mesh speed and server memory.\n\n**If merged, put `[skip render]` in the merge commit subject.**\n\n![Generated with ⌬ Agent-Chitti](https://img.shields.io/badge/Generated%20with-%E2%8C%AC%20Agent--Chitti-6f42c1)",
+    "original_labels": [],
+    "head": "task/t5-isolation",
+    "base": "main",
+    "created_at": "2026-12-04T06:20:08Z",
+    "merged_at": "2026-12-04T06:28:59Z",
+    "closed_at": "2026-12-04T06:28:59Z",
+    "merge_commit": "1d961aa2cc3cc939653b57bcaabcdf7af2910348"
+  },
+  {
+    "number": 15,
+    "state": "MERGED",
+    "original_title": "fix(ask): make the Ask Memory scope choices work (B9)",
+    "original_body": "When a question has different answers in different contexts, Ask offered choices such as `environment=production`, but the web put them into the project label and the request had no scope field.\n\n- `AskRequest.scope` (optional, up to 8 entries): answers come only from records holding every entry; the usual scope aliases apply.\n- Web: a scope box; a project choice fills the project label, a scope choice fills the box.\n- The agents' `ask` tool is unchanged (it takes no scope).\n\nChecked locally: 383 tests with PostgreSQL 17, ruff, mypy, contract check; acceptance run 71/71 against a local database. Not yet verified live. Merging deploys.\n\n![Generated with ⌬ Agent-Chitti](https://img.shields.io/badge/Generated%20with-%E2%8C%AC%20Agent--Chitti-6f42c1)",
+    "original_labels": [],
+    "head": "task/b9-ask-scope",
+    "base": "main",
+    "created_at": "2026-12-04T06:33:26Z",
+    "merged_at": "2026-12-04T06:36:22Z",
+    "closed_at": "2026-12-04T06:36:22Z",
+    "merge_commit": "eafb7fed62c5a18d3af3e1273c90cd15d755b1de"
+  },
+  {
+    "number": 16,
+    "state": "MERGED",
+    "original_title": "docs: B9 checkpoint and known security and retention limitations",
+    "original_body": "Documentation only. B9 (Ask Memory scope choices) is fixed, deployed as `eafb7fe` and checked on the live service (acceptance run 71/71). `docs/known-limitations.md` records F1 (unbanning restores earlier sessions) and F2 (deleting a sign-in account keeps its data), with mitigations marked tested or not tested.\n\n**If merged, put `[skip render]` in the merge commit subject.**\n\n![Generated with ⌬ Agent-Chitti](https://img.shields.io/badge/Generated%20with-%E2%8C%AC%20Agent--Chitti-6f42c1)",
+    "original_labels": [],
+    "head": "task/b9-checkpoint",
+    "base": "main",
+    "created_at": "2026-12-04T06:46:45Z",
+    "merged_at": "2026-12-04T06:51:09Z",
+    "closed_at": "2026-12-04T06:51:09Z",
+    "merge_commit": "107d05e432b9d2723bbb69accf5b2e074833734f"
+  },
+  {
+    "number": 17,
+    "state": "MERGED",
+    "original_title": "Memory Mesh V2, stage 1: source clusters, semantic levels, evidence view and Focus",
+    "original_body": "## Memory Mesh V2, stage 1\n\nReplaces the force-graph Mesh with our own canvas renderer, approved as a prototype by the owner (gate G0).\n\n- Source clusters with a Shared centre (`GET /graph?grouping=source`, `pin`); the default grouping is unchanged.\n- Four semantic levels: universe, collections, memories with verified relations, and an evidence view.\n- Focus, find in view, a side panel, the safe in-session evidence link.\n- Positions depend only on ids. Only stored records, clusters and relations are drawn.\n- Vendored 3d-force-graph removed. No new runtime dependency, no third-party request, no migration.\n\n### Checks\n- Local, with PostgreSQL 17: ruff, ruff format, mypy, contract check; full pytest (result in the merge comment).\n- 11 real-browser tests (local only; they skip in CI).\n- Frame rate, synthetic data, one laptop: median about 60 fps at 1,000 records; at 5,000, 30 to 60 fps. Occasional single slow frames (up to about 300 ms in some runs) were seen and **accepted by the owner** for this release; the cause was traced to frame presentation and not isolated.\n\n### Not in this pull request\nAsk-powered Find and evidence detail with quotes and history (stage 2).\n\n### Rollback\nNo migration. Roll back to the `eafb7fe` deploy, then revert the merge commit on `main`.\n\n![Generated with ⌬ Agent-Chitti](https://img.shields.io/badge/Generated%20with-%E2%8C%AC%20Agent--Chitti-6f42c1)\n",
+    "original_labels": [],
+    "head": "task/mesh-v2",
+    "base": "main",
+    "created_at": "2026-12-04T10:18:46Z",
+    "merged_at": "2026-12-04T10:26:42Z",
+    "closed_at": "2026-12-04T10:26:42Z",
+    "merge_commit": "af1ff55c8740b2ea6760c162866843a78001f696"
+  },
+  {
+    "number": 18,
+    "state": "MERGED",
+    "original_title": "Memory Mesh V2, stage 2: Find through Ask and record history",
+    "original_body": "## Memory Mesh V2, stage 2: Find through Ask, and a record's quotes and history\n\n- Enter in the Mesh search box asks the existing keyword Ask. Supporting records light up; the panel is composed only from stored fields and quotes. No new retrieval and no generated text.\n- Selecting a memory reads it under the caller's own database rules: quotes, history, relations. Unknown, foreign and forgotten ids read the same.\n- A search or record is dropped when memory has changed or something behind it is gone. The session keeps only ids, the user's own question and scope, and context names.\n- Browser triggers are shape-checked; links must be among those offered now.\n- A notice under the search box and under every answer says this is keyword search and not reasoning (owner's request).\n- No change to the engine, migrations, sign-in, authorization or the CLI. No new response field for anything the CLI parses.\n\n### Checks\n- Local, with PostgreSQL 17, browser tests included: 482 passed, 0 skipped; ruff, ruff format, mypy, contract check pass. One earlier run had a single CLI test fail on a local database connection timeout; it passed on rerun.\n- Browser tests run search, history, context choices, Forget, a hostile quote and the answer link through the mounted component against the real API on a disposable database.\n\n### Rollback\nNo migration. Roll back to the stage 1 deploy (`af1ff55`), then revert this merge commit on `main`.\n\n![Generated with ⌬ Agent-Chitti](https://img.shields.io/badge/Generated%20with-%E2%8C%AC%20Agent--Chitti-6f42c1)\n",
+    "original_labels": [],
+    "head": "task/mesh-v2-find",
+    "base": "main",
+    "created_at": "2026-12-04T11:02:18Z",
+    "merged_at": "2026-12-04T11:04:43Z",
+    "closed_at": "2026-12-04T11:04:43Z",
+    "merge_commit": "c832eba98da424a633c2fef0657558787bc7e4eb"
+  },
+  {
+    "number": 19,
+    "state": "MERGED",
+    "original_title": "Download the command-line tool from the Agent setup page",
+    "original_body": "## Download the command-line tool from the Agent setup page\n\nInstalling the CLI needed a copy of this private repository, so a reviewer could not follow the Mesh's \"ask your coding agent\". The signed-in Agent setup page now offers a wheel with a download button and install commands for it. Approved by the owner.\n\n- The wheel is assembled in memory from 20 listed files: the CLI and MCP bridge, the sign-in helper, the settings loader and the message formats. No API server, engine, database or web code. A test keeps the list equal to what the CLI imports.\n- No change to the CLI, sign-in, authorization, engine or database. No new dependency.\n- Distribution: sign-ups are open, so anyone with a GitHub account can obtain this client code. Streamlit serves the file from an unlisted media address that does not itself require a sign-in.\n\n### Checks\n- Clean install of the wheel into a new virtual environment: `--version`, `setup`, `whoami` (separate data folder) and the MCP bridge listing its four tools.\n- Real browser: the download saves exactly the built bytes and does not reload the page.\n- Full local suite result is in the merge comment.\n- Not verified: signing in from an installation made this way; macOS or Linux.\n\n### Rollback\nNo migration. Roll back to the stage 2 deploy (`c832eba`), then revert this merge commit on `main`.\n\nAlso records the stage 2 release and the owner's browser check in `PROGRESS.md`.\n\n![Generated with ⌬ Agent-Chitti](https://img.shields.io/badge/Generated%20with-%E2%8C%AC%20Agent--Chitti-6f42c1)\n",
+    "original_labels": [],
+    "head": "task/cli-download",
+    "base": "main",
+    "created_at": "2026-12-04T11:27:56Z",
+    "merged_at": "2026-12-04T11:38:07Z",
+    "closed_at": "2026-12-04T11:38:07Z",
+    "merge_commit": "ec39b3cfdb3029a34c1def600042eddfaa44f45e"
+  },
+  {
+    "number": 20,
+    "state": "MERGED",
+    "original_title": "Connect a coding agent with one command; minimal Agent setup page",
+    "original_body": "## Connect a coding agent with one command; minimal Agent setup page (SCR-026)\n\nThe owner holds frictionless onboarding to be part of E-BRAIN's value. Setting up an agent needed developer work.\n\n- Agent setup now shows one command per system; manual steps, what it does, tools and disconnect are folded away.\n- New `ebrain connect`: finds Claude Code and Codex (PATH or editor extension), shows the notice once, signs each in through the existing `login` (own session each), keeps a working session, registers with the agents' own `mcp add`.\n- Public routes `/connect.ps1`, `/connect.sh`, `/download/<wheel>`: client code only. Only the configured service address enters a script; it is validated and never taken from a request.\n- No change to web sign-in, authorization, engine or database. No new runtime dependency.\n- Install time fetches `uv` (pinned version, astral.sh), Python and libraries from third parties. Accepted by the owner.\n\n### Checks\n- Real `claude` and `codex` register, replace and list in throwaway settings; real settings unchanged.\n- The real script on Linux without Python, and on Windows without Python or uv in a throwaway user folder, with a stand-in agent, up to the sign-in request against a static test server.\n- A real sign-in through `connect` against the real API and the stand-in auth server; the session is kept on a second run.\n- Full local suite result in the merge comment.\n- Not verified: browser sign-in after a one-command install on the hosted service; macOS.\n\n### Rollback\nNo migration. Roll back to the `ec39b3c` deploy, then revert this merge commit on `main`.\n\n![Generated with ⌬ Agent-Chitti](https://img.shields.io/badge/Generated%20with-%E2%8C%AC%20Agent--Chitti-6f42c1)\n",
+    "original_labels": [],
+    "head": "task/one-command-connect",
+    "base": "main",
+    "created_at": "2026-12-04T12:21:37Z",
+    "merged_at": "2026-12-04T12:33:03Z",
+    "closed_at": "2026-12-04T12:33:03Z",
+    "merge_commit": "60918a405967e66cacd6fa1b8eb26fb77604f57c"
+  },
+  {
+    "number": 21,
+    "state": "MERGED",
+    "original_title": "Honest first use, opt-in session capture and approved restore of earlier sessions",
+    "original_body": "**Do not merge without the owner's approval.** The 4 Dec feature freeze has passed; no deploys after 5 Dec 06:00 IST.\n\n## Why\nBoth agents answered \"nothing stored\" for project `ebrain`. All sign-ins reached the same account and workspace; nothing had ever been submitted under that label. The product did not say that connecting creates no memory.\n\n## What changes (client and web page only)\n- Agent instructions: read before working, save before finishing, update and dependency rules; an empty context says so and names other project labels.\n- Automatic capture for **Claude Code**, off by default: at session end, unsaved typed messages and final answers are stored as **evidence only**. No Codex capture.\n- Restore earlier sessions: local preview, typed `yes`, the connected agent extracts bounded parts; the bridge supplies the evidence.\n- Agent setup page: start fresh or restore, one command, what the server has actually received, a demonstration with invented data.\n- Turning capture on adds one `SessionEnd` entry to Claude Code's `settings.json` (a copy is kept; `capture off` removes it).\n- No engine, database, API contract or server route change.\n\n## Checked\n- Local: ruff, format, mypy, contract check; **539 tests passed, 0 skipped** (PostgreSQL 17, browser tests included).\n- Real Claude Code and Codex against the live service with synthetic data and a scratch install: capture without save, explicit save without duplicate, Codex saves and a fresh Claude Code retrieves with an evidence link, approved restore, start fresh.\n\n## Not verified\nCodex capture; session end from the VS Code panel; the final OrchidDB prompts with real agents; the new page on the live service; macOS.\n\nLimits: `docs/known-limitations.md` R1–R10. Walkthrough: `docs/onboarding.md`. Decisions: `docs/scr/SCR-027-capture-and-restore.md`.\n\n![Generated with ⌬ Agent-Chitti](https://img.shields.io/badge/Generated%20with-%E2%8C%AC%20Agent--Chitti-6f42c1)\n",
+    "original_labels": [],
+    "head": "task/capture-safety",
+    "base": "main",
+    "created_at": "2026-12-04T17:14:43Z",
+    "merged_at": "2026-12-04T17:28:30Z",
+    "closed_at": "2026-12-04T17:28:30Z",
+    "merge_commit": "a1e3eb5d88fe29de3794c799b115de097f957503"
+  },
+  {
+    "number": 22,
+    "state": "MERGED",
+    "original_title": "Pin opentelemetry-api 1.45.3 (release blocker)",
+    "original_body": "Needed to release PR #21 (approved by the owner on 4 Dec). The `main` run after the merge failed: `opentelemetry-api` 1.46.0, an unpinned dependency of fastapi and mcp, appeared between the passing PR run (1.45.3) and that run, and every API request returned 500. The checks gate stopped the deploy. This pins the version PR #21 was tested with. One line, no code change.\n\n![Generated with ⌬ Agent-Chitti](https://img.shields.io/badge/Generated%20with-%E2%8C%AC%20Agent--Chitti-6f42c1)\n",
+    "original_labels": [],
+    "head": "task/pin-opentelemetry",
+    "base": "main",
+    "created_at": "2026-12-04T17:39:31Z",
+    "merged_at": "2026-12-04T17:42:33Z",
+    "closed_at": "2026-12-04T17:42:33Z",
+    "merge_commit": "2c6abaec4a451a8cc851cf62322fbc2b7ede5792"
+  },
+  {
+    "number": 23,
+    "state": "MERGED",
+    "original_title": "docs: SCR-027 release record and testing manual",
+    "original_body": "Documentation only: release record, limits heading and the owner's testing manual.\n\n![Generated with ⌬ Agent-Chitti](https://img.shields.io/badge/Generated%20with-%E2%8C%AC%20Agent--Chitti-6f42c1)\n",
+    "original_labels": [],
+    "head": "task/capture-release-notes",
+    "base": "main",
+    "created_at": "2026-12-04T17:51:14Z",
+    "merged_at": "2026-12-04T17:54:15Z",
+    "closed_at": "2026-12-04T17:54:15Z",
+    "merge_commit": "f368dad5f015918af498249d21bd0ca584b8a985"
+  },
+  {
+    "number": 24,
+    "state": "MERGED",
+    "original_title": "Final refinement, repository standardization and release audit",
+    "original_body": "## Final refinement, repository standardization and release audit\n\n**Merging deploys to production** unless the merge commit subject contains `[skip render]`. Needs the owner's\nexplicit approval. Use a merge commit.\n\n### Website\n- Agent setup is four guided steps (starting point, one command, installer answers, check).\n- Add Memory and Ask Memory are locked on Home with copyable agent prompts and hidden from the menu; adding stays\n  reachable from a conflict or a stored session. APIs and MCP tools are unchanged.\n- Includes the `website-frontend-renewal` design work, merged with SCR-027 behaviour kept.\n- Fixed from that branch: the Home panel was invisible and had no artwork; the Mesh synthetic label was unreadable\n  on a light page.\n\n### Repository\n- MCP server moved to `ebrain/mcp/`. CLI commands and agent registrations are unchanged.\n- `requirements.lock` and `requirements-dev.lock` pin every package with hashes; image and CI install from them.\n- Old prototype and stale local end-to-end script removed; historical documents moved to `docs/archive/`.\n- New: README, development, structure, API/MCP, architecture and demo guides; PROGRESS rewritten.\n\nEngine, database, migrations, API contract and sign-in code are unchanged.\n\n### Verification\n- Fresh clone, new environment from the lock, PostgreSQL 17 and real browser: **580 passed, 0 skipped**.\n- Local API acceptance **84/84**; image boots at 512 MB / 0.1 CPU; clean client install lists six MCP tools;\n  gitleaks over 87 commits: no leaks.\n- After the last small text change: web, Mesh and packaging tests 280 passed.\n- New: Mesh-against-records test and a test proving both demonstration payloads.\n\n### Not verified\nThis website on the live service; live agents running the demonstrations; macOS; GitHub sign-in on this build;\nrollback. Rollback target if deployed: the `2c6abae` deploy.\n\n![Generated with ⌬ Agent-Chitti](https://img.shields.io/badge/Generated%20with-%E2%8C%AC%20Agent--Chitti-6f42c1)\n",
+    "original_labels": [],
+    "head": "release/handoff",
+    "base": "main",
+    "created_at": "2026-12-05T13:04:00Z",
+    "merged_at": "2026-12-05T14:02:25Z",
+    "closed_at": "2026-12-05T14:02:25Z",
+    "merge_commit": "18053eb7c76c01d063c2224123971f3851878588"
+  },
+  {
+    "number": 25,
+    "state": "MERGED",
+    "original_title": "Migrate E-BRAIN to React with a Streamlit rollback switch",
+    "original_body": "Draft release PR for stages R1–R6. Baseline reproduction is in progress. Production merge, deploy and cutover require owner approval.",
+    "original_labels": [],
+    "head": "frontend/react-release",
+    "base": "main",
+    "created_at": "2026-12-05T16:46:36Z",
+    "merged_at": "2026-12-05T20:19:50Z",
+    "closed_at": "2026-12-05T20:19:50Z",
+    "merge_commit": "9cb09b657a096f6cde14e226811e17bb230692f0"
+  },
+  {
+    "number": 26,
+    "state": "MERGED",
+    "original_title": "Before G4: sign-in, light theme and plain-language conflicts",
+    "original_body": "## Summary\n\n- Added the approved split sign-in with the supplied transparent logo, the original headline and explicit Claude Code and Codex support. GitHub remains the only sign-in method. BG4-03 and BG4-09.\n- Bundled the byte-identical, silent Option A video and poster at 2,281,636 and 56,225 bytes. The media panel has keyboard controls, a reduced-motion poster and a graph fallback. BG4-04.\n- Made the workspace light by default, with a persistent Account dark toggle and dark Home cards. The post-sign-in notice gate follows the workspace theme. BG4-02.\n- Added page help, decision outcomes, and a Conflicts overview with both values, the engine’s verbatim explanation, quotes, a lazy timeline and the existing Add evidence action.\n\n## Screenshot review\n\nThe 88 images compare the `9cb09b6` baseline and the updated build at 1280 × 800 and 1440 × 900. Both builds used Windows Chromium, synthetic records and stand-in auth. [Full comparison index](https://github.com/jvsing/ebrain/blob/b8ec0c078b7e53a2d51055dae6dabfb7afaa7c81/docs/frontend-migration/before_g4/screenshots/README.md)\n\n- [Sign-in](https://github.com/jvsing/ebrain/blob/b8ec0c078b7e53a2d51055dae6dabfb7afaa7c81/docs/frontend-migration/before_g4/screenshots/after/01-sign-in-1440x900-after.png) · [Reduced motion](https://github.com/jvsing/ebrain/blob/b8ec0c078b7e53a2d51055dae6dabfb7afaa7c81/docs/frontend-migration/before_g4/screenshots/after/14-sign-in-reduced-motion-1280x800-after.png) · [Media fallback](https://github.com/jvsing/ebrain/blob/b8ec0c078b7e53a2d51055dae6dabfb7afaa7c81/docs/frontend-migration/before_g4/screenshots/after/14-sign-in-no-video-1280x800-after.png)\n- [Light Home](https://github.com/jvsing/ebrain/blob/b8ec0c078b7e53a2d51055dae6dabfb7afaa7c81/docs/frontend-migration/before_g4/screenshots/after/04-home-data-1440x900-after.png) · [Dark Home](https://github.com/jvsing/ebrain/blob/b8ec0c078b7e53a2d51055dae6dabfb7afaa7c81/docs/frontend-migration/before_g4/screenshots/after/15-home-dark-1440x900-after.png)\n- [Disputed with both quotes](https://github.com/jvsing/ebrain/blob/b8ec0c078b7e53a2d51055dae6dabfb7afaa7c81/docs/frontend-migration/before_g4/screenshots/after/07-conflict-disputed-expanded-1440x900-after.png) · [Quarantined](https://github.com/jvsing/ebrain/blob/b8ec0c078b7e53a2d51055dae6dabfb7afaa7c81/docs/frontend-migration/before_g4/screenshots/after/08-conflict-quarantined-1440x900-after.png) · [Needs review](https://github.com/jvsing/ebrain/blob/b8ec0c078b7e53a2d51055dae6dabfb7afaa7c81/docs/frontend-migration/before_g4/screenshots/after/09-conflict-needs-review-1440x900-after.png)\n- [Add preview](https://github.com/jvsing/ebrain/blob/b8ec0c078b7e53a2d51055dae6dabfb7afaa7c81/docs/frontend-migration/before_g4/screenshots/after/13-add-preview-1440x900-after.png)\n\n## Verification\n\n| Check | Result |\n|---|---|\n| Windows pytest with PostgreSQL 17.12, Chromium and `EBRAIN_REQUIRE_UI=1` | 684 passed, 0 failed, 0 skipped |\n| New and updated Windows Playwright cases | 28 passed, 0 failed, 0 skipped across the targeted runs |\n| Vitest | 35 passed in 8 files |\n| `tests/local/live_acceptance.py --local` | 84 passed, 0 failed |\n| Ruff lint, CI-scoped Ruff format, mypy and API contract | Passed. 176 files passed formatting. mypy checked 91 files |\n| Whole-tree `ruff format --check .` | 272 files formatted. The existing `docs/archive/playbook.md` would be reformatted |\n| npm typecheck, lint, api:check, build and Mesh harness build | Passed. The frontend also builds with both optional media files absent |\n| npm audit | 0 vulnerabilities |\n| Gitleaks | 115 commits scanned, 0 leaks |\n| `docker build -t ebrain:ci .` | Passed |\n| GitHub CI | `checks`, `frontend`, `image`, `secrets` and GitGuardian passed. The frontend job passed 66 Playwright cases. [CI run](https://github.com/jvsing/ebrain/actions/runs/47610937538) |\n\n## Limits and release gate\n\nSubmission actions are available in submission results. Stored records and versions carry status and reason. History and Evidence display those fields.\n\nLive GitHub sign-in on the revised UI, macOS and the live deployment remain unverified. G4 stays paused pending owner review of the screenshots, approval of a new deployment window and the affected re-checks. The earlier live evidence and pending synthetic write and ID checks are preserved. [Owner release manual](https://github.com/jvsing/ebrain/blob/b8ec0c078b7e53a2d51055dae6dabfb7afaa7c81/docs/frontend-migration/owner-release-manual.md#bg4-review)\n\n⌬ Codex\nCo-Authored-By: Codex <codex@openai.com>\n",
+    "original_labels": [],
+    "head": "frontend/before-g4-ux",
+    "base": "main",
+    "created_at": "2026-12-06T04:35:57Z",
+    "merged_at": "2026-12-06T05:25:49Z",
+    "closed_at": "2026-12-06T05:25:49Z",
+    "merge_commit": "12b8c2840ffb797b55bc9e1cc8323b10d7367462"
+  },
+  {
+    "number": 27,
+    "state": "MERGED",
+    "original_title": "Refine E-BRAIN sign-in and workspace UI",
+    "original_body": "## Changes\n\n- Give the `/new/` sign-in equal-width columns, wider copy, and larger type.\n- Show the complete video and poster at their original 16:9 ratio, with the playback control below the image.\n- Add “A persistent memory layer for your AI agents, without requiring a separate API key.” The pilot notice and GitHub sign-in flow are preserved.\n\n- Use the supplied E-BRAIN logo in the sidebar with a compact dark background for contrast in both themes.\n\n- Offer explicit Light and Dark controls. Light uses a pure white workspace with black cards and white card text.\n- Replace the Home illustration with a rotating 3D graph, with a pause control and reduced-motion support.\n\n## Screenshots\n\nBoth sets use Windows Chromium, local stand-in authentication, and the same video frame.\n\n| Viewport | Before | After |\n|---|---|---|\n| 1280 × 800 | [Before](https://github.com/jvsing/ebrain/blob/frontend/preview-signin-balance/docs/frontend-migration/before_g4/screenshots/signin-balance/signin-1280x800-before.png) | [After](https://github.com/jvsing/ebrain/blob/frontend/preview-signin-balance/docs/frontend-migration/before_g4/screenshots/signin-balance/signin-1280x800-after.png) |\n| 1440 × 900 | [Before](https://github.com/jvsing/ebrain/blob/frontend/preview-signin-balance/docs/frontend-migration/before_g4/screenshots/signin-balance/signin-1440x900-before.png) | [After](https://github.com/jvsing/ebrain/blob/frontend/preview-signin-balance/docs/frontend-migration/before_g4/screenshots/signin-balance/signin-1440x900-after.png) |\n\nSidebar logo · [Light theme](https://github.com/jvsing/ebrain/blob/frontend/preview-signin-balance/docs/frontend-migration/before_g4/screenshots/signin-balance/sidebar-logo-light.png) · [Dark theme](https://github.com/jvsing/ebrain/blob/frontend/preview-signin-balance/docs/frontend-migration/before_g4/screenshots/signin-balance/sidebar-logo-dark.png)\n\nLight workspace · [Home and 3D graph](https://github.com/jvsing/ebrain/blob/frontend/preview-signin-balance/docs/frontend-migration/before_g4/screenshots/signin-balance/workspace-light-home.png) · [Memory Mesh](https://github.com/jvsing/ebrain/blob/frontend/preview-signin-balance/docs/frontend-migration/before_g4/screenshots/signin-balance/workspace-light-mesh.png) · [Connect cards](https://github.com/jvsing/ebrain/blob/frontend/preview-signin-balance/docs/frontend-migration/before_g4/screenshots/signin-balance/workspace-light-connect.png)\n\n## Verification\n\nThe two targeted sign-in cases and two sidebar theme cases passed. Coverage includes column widths, the full video frame, pilot notice visibility, the GitHub link, playback controls, and the loaded sidebar logo in both themes. Build, typecheck, and lint for the changed files passed.\n\nFive affected theme, graph-motion and accessibility Playwright cases passed after the workspace update.\n\n⌬ Codex\nCo-Authored-By: Codex <codex@openai.com>\n",
+    "original_labels": [],
+    "head": "frontend/preview-signin-balance",
+    "base": "main",
+    "created_at": "2026-12-06T06:00:54Z",
+    "merged_at": "2026-12-06T06:41:36Z",
+    "closed_at": "2026-12-06T06:41:36Z",
+    "merge_commit": "5df0864671c25e91b1a073ec947719339935c10c"
+  },
+  {
+    "number": 28,
+    "state": "MERGED",
+    "original_title": "Sign-in hero layout and clean video",
+    "original_body": "Full-width hero on top; sign-in card and video side by side at equal width and height; sparkle mark removed from the video and poster.\n\n![Generated with ⌬ Agent-Chitti](https://img.shields.io/badge/Generated%20with-%E2%8C%AC%20Agent--Chitti-6f42c1)",
+    "original_labels": [],
+    "head": "frontend/signin-hero-layout",
+    "base": "main",
+    "created_at": "2026-12-06T07:07:58Z",
+    "merged_at": "2026-12-06T08:33:25Z",
+    "closed_at": "2026-12-06T08:33:25Z",
+    "merge_commit": "66ad7c98b5768b01b47e4dccd646dbd4d1218804"
+  }
+]
