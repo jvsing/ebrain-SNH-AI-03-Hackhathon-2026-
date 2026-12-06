@@ -35,7 +35,7 @@ def test_desktop_pages_have_no_serious_axe_violations(ui_site, ui_page, theme, w
     expect(ui_page.get_by_role("heading", name="Home")).to_be_visible()
     if theme == "dark":
         ui_page.locator("summary", has_text="Account").click()
-        ui_page.get_by_role("button", name="Theme: Light").click()
+        ui_page.get_by_role("group", name="Theme").get_by_role("button", name="Dark", exact=True).click()
         ui_page.locator("summary", has_text="Account").click()
     seeded = seed(ui_page, ui_site, "SYNTHETIC the printer is near the demo desk", "Demo desk")
     memory = seeded["decisions"][0]["memory_id"]

@@ -14,6 +14,11 @@ def test_preview_signin_keeps_the_notice_and_github_link_in_view(ui_preview_site
     assert response and "default-src 'self'" in response.headers["content-security-policy"]
     assert "media-src" not in response.headers["content-security-policy"]
     expect(ui_page.get_by_role("heading", name="Your knowledge. Across every agent.")).to_be_in_viewport()
+    expect(
+        ui_page.get_by_text(
+            "A persistent memory layer for your AI agents, without requiring a separate API key.", exact=True
+        )
+    ).to_be_in_viewport()
     expect(ui_page.get_by_text("Claude Code and Codex.", exact=False)).to_be_visible()
     notice = ui_page.get_by_role("region", name="Pilot notice")
     for text in ("26 Dec 2026, 08:00 IST", "9 Jan 2027, 08:00 IST", "This build offers no export."):
@@ -28,6 +33,17 @@ def test_preview_signin_keeps_the_notice_and_github_link_in_view(ui_preview_site
     video = ui_page.locator("video")
     expect(video).to_have_class("media-ready")
     assert video.evaluate("(el) => el.paused && el.muted")
+    panel_widths = ui_page.locator(".signin-layout").evaluate(
+        "(el) => [...el.children].map(panel => panel.getBoundingClientRect().width)"
+    )
+    assert panel_widths[0] == pytest.approx(panel_widths[1])
+    ratios = video.evaluate("(el) => [el.clientWidth / el.clientHeight, el.videoWidth / el.videoHeight]")
+    assert ratios[0] == pytest.approx(ratios[1], abs=0.01)
+    expect(video).to_have_css("object-fit", "contain")
+    expect(ui_page.locator(".signin-poster")).to_have_css("object-fit", "contain")
+    video_box, control_box = video.bounding_box(), control.bounding_box()
+    assert video_box and control_box
+    assert control_box["y"] >= video_box["y"] + video_box["height"]
     control.focus()
     control.press("Enter")
     expect(ui_page.get_by_role("button", name="Pause video")).to_have_attribute("aria-pressed", "true")
@@ -100,19 +116,66 @@ def test_light_is_default_and_explicit_dark_persists(signed_in, os_theme):
     signed_in.emulate_media(color_scheme=os_theme)
     signed_in.reload()
     expect(signed_in.get_by_role("heading", name="Home", exact=True)).to_be_visible()
+    brand = signed_in.get_by_role("link", name="E-BRAIN", exact=True)
+    expect(brand).to_have_attribute("href", "/")
+    logo = brand.get_by_role("img", name="E-BRAIN", exact=True)
+    expect(logo).to_have_attribute("src", re.compile(r"/assets/ebrain-logo-[\w-]+\.png$"))
+    logo.evaluate("img => img.decode()")
+    expect(brand).to_have_css("background-color", "rgb(10, 10, 10)")
     assert signed_in.locator(".sidebar").evaluate("el => getComputedStyle(el).backgroundColor") == "rgb(255, 255, 255)"
     assert signed_in.locator("body").evaluate("el => getComputedStyle(el).backgroundColor") == "rgb(255, 255, 255)"
     for surface in signed_in.locator(".knowledge, .card.ink").all():
         assert surface.evaluate("el => getComputedStyle(el).backgroundColor") == "rgb(10, 10, 10)"
+    surface = signed_in.get_by_role("heading", name="See it working with synthetic data").locator("..")
+    expect(surface).to_have_css("background-color", "rgb(10, 10, 10)")
+    expect(surface).to_have_css("color", "rgb(255, 255, 255)")
     account = signed_in.locator("summary", has_text="Account")
     account.click()
-    signed_in.get_by_role("button", name="Theme: Light").click()
+    theme = signed_in.get_by_role("group", name="Theme", exact=True)
+    light = theme.get_by_role("button", name="Light", exact=True)
+    dark = theme.get_by_role("button", name="Dark", exact=True)
+    expect(light).to_have_attribute("aria-pressed", "true")
+    dark.click()
     expect(signed_in.locator("html")).to_have_attribute("data-theme", "dark")
     signed_in.reload()
     expect(signed_in.locator("html")).to_have_attribute("data-theme", "dark")
+    expect(logo).to_be_visible()
+    expect(brand).to_have_css("background-color", "rgb(26, 26, 26)")
     account.click()
-    signed_in.get_by_role("button", name="Theme: Dark").click()
+    expect(dark).to_have_attribute("aria-pressed", "true")
+    light.click()
     expect(signed_in.locator("html")).to_have_attribute("data-theme", "light")
+    expect(signed_in.locator(".application")).to_have_css("background-color", "rgb(255, 255, 255)")
+    expect(surface).to_have_css("background-color", "rgb(10, 10, 10)")
+    expect(surface).to_have_css("color", "rgb(255, 255, 255)")
+
+
+def test_home_graph_rotates_by_default_and_respects_motion_preferences(signed_in):
+    signed_in.emulate_media(reduced_motion="no-preference")
+    signed_in.reload()
+    canvas = signed_in.locator(".knowledge canvas")
+    pause = signed_in.get_by_role("button", name="Pause graph rotation")
+    start = signed_in.get_by_role("button", name="Start graph rotation")
+    expect(pause).to_be_visible()
+    first_frame = canvas.evaluate("el => el.toDataURL()")
+    signed_in.wait_for_function(
+        "frame => document.querySelector('.knowledge canvas').toDataURL() !== frame", arg=first_frame
+    )
+    pause.click()
+    expect(start).to_be_visible()
+    next_frames_match = """el => new Promise(resolve => requestAnimationFrame(() => {
+        const frame = el.toDataURL();
+        requestAnimationFrame(() => resolve(el.toDataURL() === frame));
+    }))"""
+    assert canvas.evaluate(next_frames_match)
+    start.click()
+    expect(pause).to_be_visible()
+    signed_in.emulate_media(reduced_motion="reduce")
+    expect(start).to_be_visible()
+    assert canvas.evaluate(next_frames_match)
+    signed_in.reload()
+    expect(start).to_be_visible()
+    assert canvas.evaluate(next_frames_match)
 
 
 def test_conflicts_show_the_engine_reason_quotes_and_keyboard_disclosures(ui_site, signed_in):

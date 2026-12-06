@@ -76,7 +76,7 @@ dialog {
   padding: 1.5rem;
 }
 dialog::backdrop { background: rgb(0 0 0 / 45%); }
-.application { display: grid; grid-template-columns: 14rem minmax(0, 1fr); min-height: 100vh; }
+.application { display: grid; grid-template-columns: 14rem minmax(0, 1fr); min-height: 100vh; background: var(--background); }
 .sidebar {
   position: sticky;
   top: 0;
@@ -89,7 +89,13 @@ dialog::backdrop { background: rgb(0 0 0 / 45%); }
   padding: 1.25rem 1rem;
   background: var(--background);
 }
-.brand { color: var(--text); text-decoration: none; font-weight: 700; font-size: 1.15rem; padding: 0.5rem; }
+.brand {
+  width: fit-content;
+  padding: 0.45rem 0.55rem;
+  border-radius: var(--radius);
+  background: var(--ink);
+}
+.brand-logo { display: block; height: 32px; width: auto; }
 .sidebar nav, .sidebar footer, .subnav { display: grid; gap: 0.25rem; }
 .sidebar nav { margin-top: 2rem; }
 .sidebar footer { margin-top: auto; padding-top: 2rem; }
@@ -110,6 +116,11 @@ dialog::backdrop { background: rgb(0 0 0 / 45%); }
 .subnav { padding: 0.35rem 0 0.35rem 1.2rem; }
 .account { border-top: 1px solid var(--border); padding-top: 0.35rem; }
 .account > button { display: flex; margin-block: 0.3rem; width: 100%; text-align: start; justify-content: start; }
+.theme-picker { margin-block-end: 0.75rem; }
+.theme-picker legend { padding-inline: 0; margin-block-end: 0.3rem; font-size: 0.875rem; }
+.theme-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.35rem; }
+.theme-options button { width: 100%; }
+.theme-options button[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
 .page { margin-inline: auto; padding: 2.5rem clamp(1.25rem, 4vw, 4rem); width: min(100%, 72rem); }
 .page:focus { outline: none; }
 .skip-link { position: fixed; top: 0.5rem; left: 0.5rem; transform: translateY(-200%); z-index: 1; }
@@ -118,6 +129,27 @@ dialog::backdrop { background: rgb(0 0 0 / 45%); }
 .page-stack { gap: 1.5rem; }
 .stack > p { margin: 0; }
 .card { min-width: 0; border: 1px solid var(--border); border-radius: 12px; padding: 1rem; background: var(--surface); font-size: 0.9375rem; }
+:root[data-theme="light"] .application :is(.card, .notice, .help-panel, .scroll-table, dialog) {
+  color-scheme: dark;
+  --background: var(--ink);
+  --surface: var(--ink);
+  --surface-2: var(--ink-surface);
+  --text: var(--on-ink);
+  --muted: #bdbdbd;
+  --border: var(--ink-border);
+  --border-strong: #737373;
+  --control-border: #858585;
+  --link: var(--on-ink);
+  --focus: var(--on-ink);
+  --primary: var(--on-ink);
+  --on-primary: var(--ink);
+  --code-background: var(--ink-surface);
+  --code-text: #e5e5e5;
+  --warn: #fcd34d;
+  --error: #fca5a5;
+  background: var(--background);
+  color: var(--text);
+}
 .card > :last-child { margin-bottom: 0; }
 .card details + details, .card .card { margin-top: 0.75rem; }
 .row, .actions { display: flex; align-items: center; gap: 0.8rem; }
@@ -146,7 +178,16 @@ dialog::backdrop { background: rgb(0 0 0 / 45%); }
   justify-content: space-between;
   gap: 1rem;
 }
-.knowledge .graph-art { width: min(34%, 240px); height: auto; flex-shrink: 0; }
+.knowledge-visual { position: relative; flex: 0 0 min(36%, 240px); min-width: 0; }
+.knowledge-visual canvas { display: block; width: 100%; height: auto; }
+.knowledge-visual .graph-motion {
+  position: absolute;
+  inset: auto 0 0 auto;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border-radius: 50%;
+}
 .knowledge h2 { font-size: 1.75rem; }
 .chip {
   display: inline-flex;
