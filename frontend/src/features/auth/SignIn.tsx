@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useLocation } from "react-router";
+import { useHref, useLocation } from "react-router";
 import { RequestError, RequestPending } from "../../components/RequestState";
 import Logo from "../../components/Logo";
 import SignInMedia from "../../components/SignInMedia";
@@ -16,6 +16,7 @@ export const MESSAGES = {
 
 export default function SignIn({ reason, message }: { reason?: "not-eligible" | "ended"; message?: string }) {
   const location = useLocation();
+  const preview = useHref("/") === "/new";
   const target = recordTarget(location.pathname, location.search);
   const query = target ? `?${target.kind}=${target.id}` : "";
   const code = new URLSearchParams(location.search).get("error");
@@ -27,13 +28,14 @@ export default function SignIn({ reason, message }: { reason?: "not-eligible" | 
   const unavailable = ready.data?.sign_in === "not_configured";
 
   return (
-    <main className="signin signin-layout">
+    <main className={preview ? "signin signin-layout signin-preview" : "signin signin-layout"}>
       <div className="signin-left">
         <Logo />
         <div className="signin-content">
           {message && <p role="status" className="notice">{message}</p>}
           {error && <p role="alert" className="notice notice-error">{MESSAGES[error]}</p>}
           <h1>Your knowledge.<br /> Across every agent.</h1>
+          {preview && <p className="signin-intro">A persistent memory layer for your AI agents, without requiring a separate API key.</p>}
           <p className="muted">Private pilot · a personal memory with evidence. Currently supported integrations:
             Claude Code and Codex.</p>
           <section className="signin-card" aria-labelledby="signin-notice">

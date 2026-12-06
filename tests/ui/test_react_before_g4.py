@@ -14,6 +14,11 @@ def test_preview_signin_keeps_the_notice_and_github_link_in_view(ui_preview_site
     assert response and "default-src 'self'" in response.headers["content-security-policy"]
     assert "media-src" not in response.headers["content-security-policy"]
     expect(ui_page.get_by_role("heading", name="Your knowledge. Across every agent.")).to_be_in_viewport()
+    expect(
+        ui_page.get_by_text(
+            "A persistent memory layer for your AI agents, without requiring a separate API key.", exact=True
+        )
+    ).to_be_in_viewport()
     expect(ui_page.get_by_text("Claude Code and Codex.", exact=False)).to_be_visible()
     notice = ui_page.get_by_role("region", name="Pilot notice")
     for text in ("26 Dec 2026, 08:00 IST", "9 Jan 2027, 08:00 IST", "This build offers no export."):
@@ -28,6 +33,17 @@ def test_preview_signin_keeps_the_notice_and_github_link_in_view(ui_preview_site
     video = ui_page.locator("video")
     expect(video).to_have_class("media-ready")
     assert video.evaluate("(el) => el.paused && el.muted")
+    panel_widths = ui_page.locator(".signin-layout").evaluate(
+        "(el) => [...el.children].map(panel => panel.getBoundingClientRect().width)"
+    )
+    assert panel_widths[0] == pytest.approx(panel_widths[1])
+    ratios = video.evaluate("(el) => [el.clientWidth / el.clientHeight, el.videoWidth / el.videoHeight]")
+    assert ratios[0] == pytest.approx(ratios[1], abs=0.01)
+    expect(video).to_have_css("object-fit", "contain")
+    expect(ui_page.locator(".signin-poster")).to_have_css("object-fit", "contain")
+    video_box, control_box = video.bounding_box(), control.bounding_box()
+    assert video_box and control_box
+    assert control_box["y"] >= video_box["y"] + video_box["height"]
     control.focus()
     control.press("Enter")
     expect(ui_page.get_by_role("button", name="Pause video")).to_have_attribute("aria-pressed", "true")
