@@ -1,0 +1,24 @@
+%% Read path and Evidence on Demand. Mirrors ebrain/engine/query.py, ebrain/api/service.py and ebrain/api/present.py.
+sequenceDiagram
+  autonumber
+  participant AG as Coding agent
+  participant BR as Local MCP bridge
+  participant API as API and service
+  participant EN as Memory engine
+  participant DB as PostgreSQL
+  participant UI as Website
+
+  AG->>BR: ask(question, project?, valid_at?, known_at?)
+  BR->>API: POST /api/v1/ask with the agent's own session
+  API->>API: take user and workspace from the verified session, never from the request
+  API->>DB: one scoped read transaction under row-level security
+  DB-->>API: workspace state
+  API->>EN: query(state, question, clocks)
+  EN->>EN: keyword match with aliases, status policy and ranking
+  EN-->>API: answers with status, confidence, scope and needs_context
+  API->>DB: store an evidence snapshot of what was returned
+  API-->>BR: answers and an evidence link
+  BR-->>AG: labelled context for the agent's own reasoning
+  UI->>API: GET /api/v1/evidence/{snapshot_id} with the viewer's session
+  API->>DB: re-check the viewer's scope and forgotten records
+  API-->>UI: stored quotes, sources and versions, or Unavailable
