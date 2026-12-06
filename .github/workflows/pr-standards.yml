@@ -1,0 +1,68 @@
+name: pr-standards
+
+# Enforces CONTRIBUTING.md: title, branch name, promotion flow, commit subjects, description sections.
+# Also adds labels and the owner as assignee. Rules live in scripts/check_pr_standards.py (tested in tests/test_pr_standards.py).
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  standards:
+    name: pr-standards
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      # Untrusted text goes through environment variables and is always quoted below.
+      PR_TITLE: ${{ github.event.pull_request.title }}
+      PR_BODY: ${{ github.event.pull_request.body }}
+      BASE_REF: ${{ github.base_ref }}
+      HEAD_REF: ${{ github.head_ref }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Title
+        run: python scripts/check_pr_standards.py title "$PR_TITLE"
+      - name: Description
+        run: python scripts/check_pr_standards.py body "$PR_BODY"
+      - name: Branch name
+        run: python scripts/check_pr_standards.py branch "$HEAD_REF"
+      - name: Promotion flow
+        run: python scripts/check_pr_standards.py flow "$BASE_REF" "$HEAD_REF"
+      - name: Commit subjects
+        run: python scripts/check_pr_standards.py commits "origin/${BASE_REF}..${HEAD_SHA}"
+
+  organize:
+    # Labels and ownership are conveniences, not gates: a failure here never blocks a merge.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR_TITLE: ${{ github.event.pull_request.title }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+      OWNER: ${{ github.repository_owner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Add labels
+        run: |
+          gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files" --jq '.[].filename' > changed-files.txt
+          labels="$(python scripts/check_pr_standards.py labels "$PR_TITLE" changed-files.txt)"
+          if [ -n "$labels" ]; then gh pr edit "$PR_NUMBER" --add-label "$labels"; fi
+      - name: Assign the owner of the change
+        if: env.PR_AUTHOR == env.OWNER
+        run: gh pr edit "$PR_NUMBER" --add-assignee "$PR_AUTHOR"

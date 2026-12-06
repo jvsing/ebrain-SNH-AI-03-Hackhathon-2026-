@@ -6,6 +6,7 @@ computer. Sign-in is GitHub through Supabase Auth; data is in Supabase PostgreSQ
 
 | Read | For |
 |---|---|
+| [diagrams/](diagrams/README.md) | Editable high-level and low-level diagrams (C4 and UML, Mermaid), the ones shown in the README |
 | [01-master-architecture.md](01-master-architecture.md) | Containers, stack choices and their costs |
 | [02-memory-intelligence.md](02-memory-intelligence.md) | Conflicts, trust, confidence, time, self-healing |
 | [03-data-architecture.md](03-data-architecture.md) | Tables and what each answers |

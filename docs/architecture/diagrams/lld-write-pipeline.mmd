@@ -1,0 +1,34 @@
+%% Write path: one submission from an agent to a committed memory. Mirrors ebrain/mcp, ebrain/api/service.py,
+%% ebrain/engine/submit.py and ebrain/db/store.py.
+sequenceDiagram
+  autonumber
+  participant AG as Coding agent
+  participant BR as Local MCP bridge
+  participant API as API and service
+  participant EN as Memory engine
+  participant DB as PostgreSQL
+
+  AG->>BR: submit(session, evidence[], candidates[]) over stdio
+  BR->>API: POST /api/v1/submissions with the agent's own session
+  API->>API: check the live session, resolve user and workspace, require the notice
+  API->>DB: begin one transaction, set scope, lock the workspace
+  API->>DB: read the workspace state and the idempotency receipt
+  alt the same submission was received before
+    DB-->>API: stored receipt
+    API-->>BR: replay the stored receipt
+  else new submission
+    API->>EN: submit(state, input) with injected clock and ids
+    EN->>EN: screen evidence for secrets and injection, check forgotten fingerprints
+    EN->>EN: verify each excerpt occurs in the cited evidence
+    EN->>EN: normalize subject, predicate, value and scope, then resolve identity
+    EN->>EN: decide per claim with rule set mvp-1, confidence and valid and known time
+    EN-->>API: change set with a decision and reason code per claim
+    alt dry run
+      API-->>BR: preview only, nothing stored
+    else commit
+      API->>DB: write evidence, claims, versions, relations, event, receipt and audit rows
+      DB-->>API: committed revision
+      API-->>BR: receipt with status, reason and evidence references
+    end
+  end
+  BR-->>AG: accepted, quarantined, disputed or rejected, with the reason
