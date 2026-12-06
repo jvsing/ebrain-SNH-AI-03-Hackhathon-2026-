@@ -28,7 +28,7 @@ export default function SignIn({ reason, message }: { reason?: "not-eligible" | 
   const unavailable = ready.data?.sign_in === "not_configured";
 
   return (
-    <main className={preview ? "signin signin-layout signin-preview" : "signin signin-layout"}>
+    <main className="signin signin-layout signin-preview">
       <header className="signin-hero">
         <Logo />
         {message && <p role="status" className="notice">{message}</p>}
