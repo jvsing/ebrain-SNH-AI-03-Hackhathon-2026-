@@ -7,6 +7,7 @@ import { RequestPending } from "../components/RequestState";
 import type { Schema } from "../lib/api/types";
 import { AddContext, type Prefill } from "../lib/add-context";
 import { recordTarget } from "../lib/links";
+import { currentTheme, setTheme } from "../lib/theme";
 import { useSession } from "./SessionProvider";
 
 const Home = lazy(() => import("../features/home/Home"));
@@ -29,6 +30,7 @@ export default function Shell({ me }: { me: Schema<"Me"> }) {
   const location = useLocation();
   const navigate = useNavigate();
   const [confirm, setConfirm] = useState(false);
+  const [theme, updateTheme] = useState(currentTheme);
   const [prefill, setPrefill] = useState<Prefill>();
   useEffect(() => {
     if (location.pathname !== "/add") setPrefill(undefined);
@@ -57,6 +59,11 @@ export default function Shell({ me }: { me: Schema<"Me"> }) {
         <details className="account">
           <summary>Account</summary>
           <p>Signed in as {me.github_login}</p>
+          <button type="button" onClick={() => {
+            const next = theme === "light" ? "dark" : "light";
+            setTheme(next);
+            updateTheme(next);
+          }}>Theme: {theme === "light" ? "Light" : "Dark"}</button>
           <button onClick={() => void check()}>Check session again</button>
           <button onClick={() => void signOut(false)}>Sign out</button>
           <button onClick={() => setConfirm(true)}>Sign out everywhere</button>

@@ -1,45 +1,91 @@
 import { Link } from "react-router";
 import type { Schema } from "../lib/api/types";
-import { CONFIDENCE_LABELS, fmtRange, fmtScope, fmtTime, STATUS_LABELS, statusLabel, words } from "../lib/format";
+import { statusDescription } from "../lib/decisions";
+import { CONFIDENCE_LABELS, fmtRange, fmtScope, fmtTime, words } from "../lib/format";
+import Hint from "./Hint";
+import StatusChip from "./StatusChip";
+import TechnicalDetails, { type Detail } from "./TechnicalDetails";
+
+export function ConfidenceChip({ confidence }: { confidence: Schema<"Confidence"> }) {
+  return <span className="confidence"><span className="chip">{CONFIDENCE_LABELS[confidence]}</span><Hint term="Confidence" /></span>;
+}
+
+export function memoryDetails(memory: Schema<"MemorySummary">): Detail[] {
+  return [
+    { label: "Memory ID", value: memory.memory_id },
+    { label: "Reason code", value: memory.reason_code },
+    { label: "Layer", value: <>{words(memory.layer)} <Hint term="Layer" /></> },
+    { label: "Scope", value: <>{fmtScope(memory.scope, "Not specified")} <Hint term="Scope" /></> },
+    { label: "Valid from", value: memory.valid_from ?? "Unknown" },
+    { label: "Valid to", value: memory.valid_to ?? "Unknown" },
+  ];
+}
 
 export function MemoryCard({ memory, historical = false, link = true }: {
   memory: Schema<"MemorySummary">;
   historical?: boolean;
   link?: boolean;
 }) {
-  return <article className="card">
-    <p><strong>{statusLabel(memory.status, memory.stale, historical, memory.in_effect)}</strong> · {CONFIDENCE_LABELS[memory.confidence]}</p>
-    <p>{memory.subject} · {memory.predicate}</p>
+  return <article className="card stack record-card">
+    <div className="actions">
+      <StatusChip status={memory.status} stale={memory.stale} historical={historical} inEffect={memory.in_effect ?? true} />
+      <ConfidenceChip confidence={memory.confidence} />
+    </div>
+    <p><strong>{memory.subject} · {memory.predicate}</strong></p>
     <pre className="plain-text">{memory.value}</pre>
-    <p>Project label: {memory.project}<br />Scope: {fmtScope(memory.scope)}<br />Layer: {words(memory.layer)}
-      <br />Valid: {fmtRange(memory.valid_from, memory.valid_to)}<br />Why: {memory.explanation} [{memory.reason_code}]</p>
+    <p className="muted">{memory.project}{Object.keys(memory.scope).length > 0 && ` · ${fmtScope(memory.scope)}`}</p>
+    <TechnicalDetails title="Details" items={[
+      { label: "Status", value: statusDescription(memory.status) },
+      { label: "Why", value: <span className="verbatim">{memory.explanation}</span> },
+      { label: "Valid range", value: <>{fmtRange(memory.valid_from, memory.valid_to)} <Hint term="Valid" /></> },
+      ...memoryDetails(memory),
+    ]} />
     {link && <Link to={`/records/memory/${memory.memory_id}`}>Open record, evidence and history</Link>}
   </article>;
 }
 
 export function EvidenceCard({ item }: { item: Schema<"EvidenceView"> }) {
-  return <article className="card">
-    <p><strong>{item.role === "SUPPORTS" ? "Supports" : "Opposes"}</strong> · Trust: {words(item.trust_class)}
-      {item.independent ? " · independent" : " · not independent"}</p>
-    {item.is_ebrain_echo && <p>◌ Echo of E-BRAIN's own text: it never counts as support.</p>}
-    <p>Source: {item.source_label} ({words(item.source_kind)})<br />Submitted via: {words(item.agent_kind)}
-      <br />Author label: {item.author_label || "not given"}<br />Origin: {item.origin_ref || "not given"}
-      <br />Observed: {fmtTime(item.observed_at)}<br />Evidence ID: {item.evidence_id}</p>
+  return <article className="card stack quote-card">
     <blockquote className="plain-text">{item.excerpt}</blockquote>
+    <p className="muted"><strong>{item.role === "SUPPORTS" ? "Supports" : "Opposes"}</strong> · {item.source_label}</p>
+    {item.is_ebrain_echo && <p>◌ Echo of E-BRAIN’s own text. It never counts as support.</p>}
+    <TechnicalDetails title="Source details" items={[
+      { label: "Source kind", value: words(item.source_kind) },
+      { label: "Trust", value: <>{words(item.trust_class)} <Hint term="Trust" /></> },
+      { label: "Independence", value: item.independent ? "Independent" : "Not independent" },
+      { label: "Submitted via", value: words(item.agent_kind) },
+      { label: "Author label", value: item.author_label || "Not given" },
+      { label: "Origin", value: item.origin_ref || "Not given" },
+      { label: "Observed", value: fmtTime(item.observed_at) },
+      { label: "Observed timestamp", value: item.observed_at },
+      { label: "Evidence ID", value: item.evidence_id },
+      { label: "Session ID", value: item.session_id },
+    ]} />
     <Link to={`/activity/sessions/${item.session_id}`}>Open source session</Link>
   </article>;
 }
 
 export function Versions({ items }: { items: Schema<"MemoryVersionView">[] }) {
   return <section className="stack" aria-label="Recorded versions">
-    <h2>Recorded versions</h2>
-    <p className="muted">Valid = true in the world. Known = when E-BRAIN held this. History is read-only.</p>
+    <h3>Recorded versions</h3>
     {!items.length && <p>No versions were returned.</p>}
-    {[...items].sort((left, right) => Date.parse(right.known_from) - Date.parse(left.known_from)).map((item, index) => <article className="card" key={index}>
-      <p><strong>{STATUS_LABELS[item.status]} · {item.known_to == null ? "latest recorded version" : "earlier version"}</strong>
-        {` · ${CONFIDENCE_LABELS[item.confidence]}`}</p>
-      <p>Known: {fmtTime(item.known_from)} → {fmtTime(item.known_to, "still known")}
-        <br />Valid: {fmtRange(item.valid_from, item.valid_to)}<br />Why: {item.explanation} [{item.reason_code}]</p>
+    {[...items].sort((left, right) => Date.parse(right.known_from) - Date.parse(left.known_from)).map((item, index) => <article className="card stack record-card" key={index}>
+      <div className="actions">
+        <StatusChip status={item.status} />
+        <strong>{item.known_to == null ? "Latest recorded version" : "Earlier version"}</strong>
+        <ConfidenceChip confidence={item.confidence} />
+      </div>
+      <p className="verbatim">{item.explanation}</p>
+      <TechnicalDetails items={[
+        { label: "Status", value: statusDescription(item.status) },
+        { label: "Known", value: <>{fmtTime(item.known_from)} → {fmtTime(item.known_to, "still known")} <Hint term="Known" /></> },
+        { label: "Valid", value: <>{fmtRange(item.valid_from, item.valid_to)} <Hint term="Valid" /></> },
+        { label: "Known from", value: item.known_from },
+        { label: "Known to", value: item.known_to ?? "Still known" },
+        { label: "Valid from", value: item.valid_from ?? "Unknown" },
+        { label: "Valid to", value: item.valid_to ?? "Unknown" },
+        { label: "Reason code", value: item.reason_code },
+      ]} />
     </article>)}
   </section>;
 }

@@ -79,7 +79,7 @@ export default function ForgetDialog({ kind, id, label }: { kind: Schema<"Forget
         <p>Sessions affected: {state.data.sessions}<br />Evidence items affected: {state.data.evidence_items}
           <br />Memories affected: {state.data.memories}<br />Dependent memories to re-evaluate: {state.data.dependents}</p>
         {state.data.warnings?.map((warning) => <p key={warning}>Warning: {warning}</p>)}
-        <p><strong>This is irreversible.</strong> There is no undo or restore. Copies that already left E-BRAIN, for example
+        <p className="notice record-warning"><strong>This is irreversible.</strong> There is no undo or restore. Copies that already left E-BRAIN, for example
           in an agent’s conversation, are not recalled. Detection of re-submitted content has limits: a reworded copy may not be recognised.</p>
         <p><label><input type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} />
           {" "}I understand this cannot be undone</label></p>

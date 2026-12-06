@@ -1,8 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router";
+import Disclosure from "../../components/Disclosure";
+import PageHeader from "../../components/PageHeader";
 import { MemoryCard, Versions } from "../../components/RecordCards";
 import { RequestError, RequestPending } from "../../components/RequestState";
+import { PAGE_HELP } from "../../content/page-help";
 import { api, ApiFailure, responseData } from "../../lib/api/client";
 import type { Schema } from "../../lib/api/types";
 import { clock, fmtTime, STATUS_LABELS } from "../../lib/format";
@@ -64,11 +67,9 @@ export default function History() {
   });
 
   return <div className="stack page-stack">
-    <header><h1>History</h1><p className="muted">What was valid in the world, and what E-BRAIN knew · Read-only</p>
-      <p><strong>Valid at</strong> asks about the real world. <strong>Known at</strong> asks what E-BRAIN had recorded by then.</p>
+    <PageHeader title="History" badge="Read-only" help={PAGE_HELP.history} />
+    <section className="stack" aria-label="History filters">
       <Link to="/records">Open an evidence link</Link>
-    </header>
-    <section aria-label="History filters">
       <div className="field-row">
         <label>Search words (optional)<input type="search" maxLength={200} value={text} onChange={(event) => setText(event.target.value)} /></label>
         <label>Project label (optional)<input maxLength={200} value={project} onChange={(event) => setProject(event.target.value)} /></label>
@@ -77,9 +78,11 @@ export default function History() {
           {Object.entries(STATUS_LABELS).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
         </select></label>
       </div>
-      <ClockFields title="Valid at" value={valid} onChange={setValid} />
-      <ClockFields title="Known at" value={known} onChange={setKnown} />
-      <button onClick={() => { setValid(NOW); setKnown(NOW); setSelected(undefined); }}>Reset to current</button>
+      <Disclosure title="Look at a past time" defaultOpen={Boolean(valid.day || valid.time || known.day || known.time)}>
+        <ClockFields title="Valid at" value={valid} onChange={setValid} />
+        <ClockFields title="Known at" value={known} onChange={setKnown} />
+        <button onClick={() => { setValid(NOW); setKnown(NOW); setSelected(undefined); }}>Reset to current</button>
+      </Disclosure>
     </section>
     {historical && <p className="notice"><strong>Historical view · read-only.</strong> This is not necessarily what is true now.</p>}
     {selected && <HistoryDetail id={selected} key={selected} close={() => setSelected(undefined)} />}

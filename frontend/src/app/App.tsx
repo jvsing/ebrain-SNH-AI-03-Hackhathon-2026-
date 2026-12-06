@@ -1,6 +1,7 @@
 import { useSession } from "./SessionProvider";
 import Shell, { DesktopNotice } from "./Shell";
 import { RequestError, RequestPending } from "../components/RequestState";
+import Logo from "../components/Logo";
 import SignIn from "../features/auth/SignIn";
 import PilotNotice from "../features/notice/PilotNotice";
 
@@ -11,12 +12,15 @@ export default function App() {
 function Gates() {
   const { view, check, signOut, privateVersion } = useSession();
 
-  if (view.kind === "loading") return <main className="gate"><h1>E-BRAIN</h1><RequestPending label="Checking session" /></main>;
+  if (view.kind === "loading") return <main className="signin signin-gate" aria-label="E-BRAIN">
+    <Logo /><div className="gate"><RequestPending label="Checking session" /></div>
+  </main>;
   if (view.kind === "unconfirmed") return (
-    <main className="gate">
-      <h1>E-BRAIN</h1>
-      <RequestError error={view.error} retry={() => void check()}
-        message="Your session could not be confirmed. Nothing is shown until it can be." />
+    <main className="signin signin-gate" aria-label="E-BRAIN">
+      <Logo /><div className="gate">
+        <RequestError error={view.error} retry={() => void check()}
+          message="Your session could not be confirmed. Nothing is shown until it can be." />
+      </div>
     </main>
   );
   if (view.kind === "signed-out") return <SignIn reason={view.reason} message={view.message} />;

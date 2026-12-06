@@ -64,5 +64,8 @@ Thumbs.db
 .idea/
 .vscode/
 
+# Original local sign-in video
+/gemini_generated_video_*.mp4
+
 # Mesh V2 prototype build output
 prototypes/mesh-v2/dist/

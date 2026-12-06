@@ -2,6 +2,8 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { RequestError, RequestPending } from "../../components/RequestState";
+import PageHeader from "../../components/PageHeader";
+import { PAGE_HELP } from "../../content/page-help";
 import { api, ApiFailure, responseData } from "../../lib/api/client";
 import type { Schema } from "../../lib/api/types";
 import { fmtTime, statusLabel } from "../../lib/format";
@@ -157,7 +159,7 @@ export default function MeshPage() {
 
   const count = graph?.nodes.filter((node) => node.kind === "MEMORY").length ?? 0;
   return <div className="stack page-stack">
-    <header><h1>Memory Mesh</h1><p className="muted">Read-only</p></header>
+    <PageHeader title="Memory Mesh" badge="Read-only" help={PAGE_HELP.mesh} />
     {graphQuery.isPending && <RequestPending label="Loading the graph" />}
     {graphQuery.isError && <RequestError error={graphQuery.error} retry={refresh} />}
     {graph && view && !graph.nodes.length && <div>

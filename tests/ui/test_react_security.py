@@ -19,7 +19,8 @@ def test_signed_out_routes_and_notice_never_fetch_private_records(ui_site, ui_pa
     urls = []
     ui_page.on("request", lambda request: urls.append(request.url))
     ui_page.goto(f"{ui_site}/activity/history")
-    expect(ui_page.get_by_text("Private pilot: a personal memory with evidence.")).to_be_visible()
+    expect(ui_page.get_by_role("heading", name="Your knowledge. Across every agent.")).to_be_visible()
+    expect(ui_page.get_by_role("region", name="Pilot notice")).to_be_visible()
     expect(ui_page.get_by_role("navigation")).to_have_count(0)
     assert not [url for url in urls if "/api/v1/" in url and not url.endswith("/api/v1/session")]
     assert all(url.startswith(ui_site) for url in urls)

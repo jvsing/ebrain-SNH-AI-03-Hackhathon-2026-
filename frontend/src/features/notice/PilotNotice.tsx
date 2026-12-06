@@ -22,7 +22,7 @@ export default function PilotNotice({ onAcknowledged, onSignOut }: {
   });
   const data = notice.data;
   return (
-    <main className="gate">
+    <main className="gate card pilot-notice">
       <h1>E-BRAIN pilot notice</h1>
       {notice.isPending && <RequestPending label="Loading notice" />}
       {notice.isError && <RequestError error={notice.error} retry={() => void notice.refetch()} />}

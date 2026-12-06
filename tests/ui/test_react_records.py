@@ -48,6 +48,7 @@ def test_history_uses_both_ist_clocks_and_separates_recorded_versions(ui_site, s
     )
     signed_in.goto(f"{ui_site}/activity/history")
     expect(signed_in.get_by_text("Downstairs", exact=True)).to_be_visible()
+    signed_in.locator("summary", has_text="Look at a past time").click()
     signed_in.get_by_label("Known at: time, IST (empty = 00:00)").fill("18:00")
     expect(signed_in.get_by_text("Known at: a time without a date is ignored.")).to_be_visible()
     signed_in.get_by_label("Valid at: date (empty = current)").fill("2026-06-01")
@@ -70,8 +71,8 @@ def test_conflict_shows_both_sides_and_contextual_add_reuses_key_after_a_lost_re
         signed_in, ui_site, right, "Downstairs", kind="USER_STATEMENT", agent="CLAUDE_CODE", scope={"building": "north"}
     )
     signed_in.goto(f"{ui_site}/activity/conflicts")
-    expect(signed_in.get_by_role("heading", name="◐ Disputed")).to_be_visible()
-    for disclosure in signed_in.locator("summary", has_text="Evidence for this side").all():
+    expect(signed_in.get_by_text("◐ Disputed", exact=True)).to_be_visible()
+    for disclosure in signed_in.locator("summary", has_text="Quotes and sources").all():
         disclosure.click()
     expect(signed_in.get_by_text(left, exact=True).first).to_be_visible()
     expect(signed_in.get_by_text(right, exact=True).first).to_be_visible()

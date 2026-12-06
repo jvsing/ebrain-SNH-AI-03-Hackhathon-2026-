@@ -2,7 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 import ForgetDialog from "../../components/ForgetDialog";
+import PageHeader from "../../components/PageHeader";
 import { RequestError, RequestPending } from "../../components/RequestState";
+import { PAGE_HELP } from "../../content/page-help";
 import { useAddContext } from "../../lib/add-context";
 import { api, ApiFailure, responseData } from "../../lib/api/client";
 import { fmtTime, words } from "../../lib/format";
@@ -79,9 +81,8 @@ function Detail({ id }: { id: string }) {
 export default function Sources() {
   const { id } = useParams();
   return <div className="stack page-stack">
-    <header><h1>Sources and sessions</h1><p className="muted">Original submissions and their evidence · forgetting is irreversible.</p>
-      <p>A stored session is evidence, not yet memory. It appears in Memory Mesh and in your agents’ answers only after something from it was extracted and accepted.</p>
-    </header>
+    <PageHeader title="Sources and sessions" help={PAGE_HELP.sources} />
+    <p className="record-warning"><strong>Forgetting is irreversible.</strong></p>
     {id ? <Detail id={id} key={id} /> : <List />}
   </div>;
 }

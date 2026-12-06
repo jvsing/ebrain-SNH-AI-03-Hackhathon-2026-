@@ -2,13 +2,15 @@ import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/rea
 import { useRef, useState } from "react";
 import { Link } from "react-router";
 import CodeBlock from "../../components/CodeBlock";
-import Decisions from "../../components/Decisions";
+import DecisionExplainer from "../../components/DecisionExplainer";
+import GraphArt from "../../components/GraphArt";
+import PageHeader from "../../components/PageHeader";
 import { RequestError, RequestPending } from "../../components/RequestState";
+import { PAGE_HELP } from "../../content/page-help";
 import { api, ApiFailure, getReadiness, responseData } from "../../lib/api/client";
 import type { Schema } from "../../lib/api/types";
 import { CONFIDENCE_LABELS, fmtTime, statusLabel, words } from "../../lib/format";
 
-const ART_POINTS = [[18, 22], [60, 12], [122, 18], [146, 54], [124, 92], [60, 100], [16, 78]];
 const LOCKED = [
   {
     name: "Add Memory",
@@ -23,24 +25,14 @@ const LOCKED = [
 ];
 
 function KnowledgeMap() {
-  return <section className="knowledge" aria-labelledby="knowledge-heading">
+  return <section className="knowledge ink" aria-labelledby="knowledge-heading">
     <div>
       <p className="eyebrow">Knowledge Map</p>
       <h2 id="knowledge-heading">Explore your memory.</h2>
       <p>Discover connections and trace evidence.</p>
-      <Link to="/mesh">Open Memory Mesh →</Link>
+      <Link className="button" to="/mesh">Open Memory Mesh →</Link>
     </div>
-    <svg width="160" height="110" viewBox="0 0 160 110" aria-hidden="true" focusable="false">
-      <g stroke="currentColor" opacity="0.5">
-        {ART_POINTS.map(([x, y]) => <line key={x} x1="80" y1="55" x2={x} y2={y} />)}
-        <line x1="18" y1="22" x2="60" y2="12" />
-        <line x1="122" y1="18" x2="146" y2="54" />
-      </g>
-      <g fill="currentColor">
-        <circle cx="80" cy="55" r="7" />
-        {ART_POINTS.map(([x, y]) => <circle key={x} cx={x} cy={y} r="5" />)}
-      </g>
-    </svg>
+    <GraphArt />
   </section>;
 }
 
@@ -73,7 +65,7 @@ function Demo() {
     {demo.data && <div>
       <p role="status">The server processed the <strong>synthetic</strong> dataset.</p>
       <p>Sessions submitted: {demo.data.sessions_submitted}</p>
-      <Decisions items={demo.data.decisions} links />
+      <DecisionExplainer items={demo.data.decisions} links />
     </div>}
   </div>;
 }
@@ -113,12 +105,12 @@ export default function Home({ me }: { me: Schema<"Me"> }) {
   const dashboard = ready && agents.data?.items.some((item) => item.session_count > 0);
 
   return <div className="stack page-stack">
-    <header><h1>Home</h1><p className="muted">Your personal memory workspace.</p></header>
+    <PageHeader title="Home" help={PAGE_HELP.home} />
     <KnowledgeMap />
     <div className="two-columns">
-      {LOCKED.map(({ name, guidance, prompt }) => <section key={name} className="card">
+      {LOCKED.map(({ name, guidance, prompt }) => <section key={name} className="card ink">
         <h2>{name}</h2>
-        <p className="muted">Coming soon on the website</p>
+        <p><span className="chip muted">Coming soon on the website</span></p>
         <p>{guidance}</p>
         <CodeBlock text={prompt} label={`${name} prompt`} />
       </section>)}
