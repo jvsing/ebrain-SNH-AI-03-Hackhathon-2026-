@@ -33,17 +33,21 @@ def test_preview_signin_keeps_the_notice_and_github_link_in_view(ui_preview_site
     video = ui_page.locator("video")
     expect(video).to_have_class("media-ready")
     assert video.evaluate("(el) => el.paused && el.muted")
-    panel_widths = ui_page.locator(".signin-layout").evaluate(
-        "(el) => [...el.children].map(panel => panel.getBoundingClientRect().width)"
+    panels = ui_page.evaluate(
+        "() => ['.signin-left', '.signin-media'].map(q => {"
+        " const r = document.querySelector(q).getBoundingClientRect();"
+        " return [r.x, r.y, r.width, r.height]; })"
     )
-    assert panel_widths[0] == pytest.approx(panel_widths[1])
-    ratios = video.evaluate("(el) => [el.clientWidth / el.clientHeight, el.videoWidth / el.videoHeight]")
-    assert ratios[0] == pytest.approx(ratios[1], abs=0.01)
-    expect(video).to_have_css("object-fit", "contain")
-    expect(ui_page.locator(".signin-poster")).to_have_css("object-fit", "contain")
+    assert panels[0][2] == pytest.approx(panels[1][2])
+    assert panels[0][1] == pytest.approx(panels[1][1], abs=1)
+    assert panels[0][3] == pytest.approx(panels[1][3], abs=1)
+    hero = ui_page.locator(".signin-hero").bounding_box()
+    assert hero and hero["y"] + hero["height"] <= panels[0][1] and hero["width"] > panels[0][2] * 1.8
+    expect(video).to_have_css("object-fit", "cover")
+    expect(ui_page.locator(".signin-poster")).to_have_css("object-fit", "cover")
     video_box, control_box = video.bounding_box(), control.bounding_box()
     assert video_box and control_box
-    assert control_box["y"] >= video_box["y"] + video_box["height"]
+    assert control_box["y"] + control_box["height"] <= video_box["y"] + video_box["height"]
     control.focus()
     control.press("Enter")
     expect(ui_page.get_by_role("button", name="Pause video")).to_have_attribute("aria-pressed", "true")
