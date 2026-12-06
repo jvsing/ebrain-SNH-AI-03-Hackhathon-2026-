@@ -1,0 +1,30 @@
+%% Sign-in for the command line and the website, and how every request is confined to one user.
+%% Mirrors ebrain/cli/loopback.py, ebrain/auth/*.py and ebrain/db/access.py.
+sequenceDiagram
+  autonumber
+  participant P as Person
+  participant CLI as ebrain command line
+  participant B as Browser
+  participant SB as Supabase Auth
+  participant GH as GitHub
+  participant API as API
+  participant DB as PostgreSQL
+
+  P->>CLI: ebrain login (after reading and accepting the pilot notice)
+  CLI->>CLI: start a loopback listener on 127.0.0.1 and make a PKCE verifier
+  CLI->>B: open the authorize address
+  B->>SB: authorize with the PKCE challenge
+  SB->>GH: OAuth
+  GH-->>SB: identity with a verified e-mail
+  SB-->>B: redirect to the loopback callback with a one-time code
+  B->>CLI: one-time code
+  CLI->>SB: exchange the code with the verifier
+  SB-->>CLI: session, stored for that agent only
+  Note over CLI,API: the website uses the same PKCE flow with a browser-bound state and an opaque, process-local session
+  CLI->>API: request with the session as bearer
+  API->>SB: is this session still live?
+  SB-->>API: user id and identity
+  API->>DB: begin a transaction on the restricted role
+  API->>DB: set app.user_id and app.workspace_id for this transaction only
+  DB-->>API: rows visible to that user only (forced row-level security)
+  Note over API,DB: a superuser or bypass-RLS role is refused at start, and queries also filter by workspace

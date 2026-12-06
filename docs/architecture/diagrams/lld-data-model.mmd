@@ -1,0 +1,55 @@
+%% Logical data model: the relationships declared in ebrain/db/migrations/versions/0002_mvp_memory.py (foreign keys).
+%% Every table is under forced row-level security. Columns shown are the ones that explain the model, not all of them.
+erDiagram
+  user_profile ||--o| workspace : "owns one personal"
+  workspace ||--o{ memory_session : "contains"
+  memory_session ||--o{ evidence_item : "holds"
+  evidence_item ||--o{ assertion : "quotes"
+  workspace ||--o{ claim : "contains"
+  claim ||--o{ claim_version : "versioned by"
+  claim ||--o{ claim_support : "backed by"
+  assertion ||--o{ claim_support : "supports"
+  claim ||--o{ claim_relation : "relates through"
+  assertion ||--o{ claim_relation : "justifies"
+  workspace ||--o{ memory_event : "ordered log"
+  workspace ||--o{ submission_receipt : "idempotency"
+  workspace ||--o{ evidence_snapshot : "answers"
+  evidence_snapshot ||--o{ evidence_snapshot_item : "lists"
+  workspace ||--o{ forget_operation : "records"
+  workspace ||--o{ forget_exclusion : "keyed stubs"
+  workspace ||--o{ audit_event : "audited by"
+
+  workspace {
+    uuid workspace_id
+    uuid owner_user_id
+    bigint event_head_seq
+  }
+  claim {
+    uuid id
+    text project
+    text subject_norm
+    text predicate
+    text scope
+    text value
+    text layer
+  }
+  claim_version {
+    uuid id
+    uuid claim_id
+    text status
+    text confidence
+    text reason_code
+    timestamptz valid_from
+    timestamptz valid_to
+    timestamptz known_from
+    timestamptz known_to
+  }
+  evidence_item {
+    uuid id
+    uuid session_id
+    text source_kind
+    text trust_class
+    text content_hash
+    boolean is_ebrain_echo
+    boolean injection_flagged
+  }

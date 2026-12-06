@@ -1,0 +1,74 @@
+%% E-BRAIN low-level design: C4 level 3 (components) of the service and its clients.
+%% Derived from ebrain/ (api, auth, db, engine, mcp, cli, web) at the time of writing.
+flowchart TB
+  subgraph clients["Clients"]
+    direction LR
+    mcp["ebrain/mcp<br/>get_context, ask, get_evidence,<br/>submit, restore_history, save_history"]
+    cli["ebrain/cli<br/>connect, login, capture, hook,<br/>history, loopback sign-in"]
+    spa["frontend (React)<br/>Home, Mesh, Activity, Connect"]
+  end
+
+  subgraph svc["ebrain service: uvicorn ebrain.server:app"]
+    direction TB
+    server["server.py<br/>security headers, routes,<br/>UI mode switch"]
+    subgraph apilayer["ebrain/api"]
+      direction LR
+      routes["app.py<br/>operations of the OpenAPI contract"]
+      guard["errors.py<br/>problem responses, request guard"]
+      service["service.py<br/>submit, retrieve, evidence, Forget"]
+      present["present.py, mesh.py<br/>views, graph payload"]
+    end
+    subgraph authlayer["ebrain/auth"]
+      direction LR
+      live["supabase.py<br/>live session check, one GitHub identity"]
+      pkce["browser.py, web_session.py<br/>single-use PKCE, opaque sessions"]
+    end
+    subgraph enginelayer["ebrain/engine: pure, deterministic"]
+      direction LR
+      submit["submit.py<br/>validate, screen, resolve"]
+      screening["screening.py, evidence.py<br/>secrets, injection, trust, independence"]
+      rules["rules.py, identity.py, normalize.py<br/>rule set mvp-1, subjects, scopes"]
+      project["projection.py, intervals.py<br/>valid time, known time"]
+      commit["commit.py, apply.py<br/>relations, self-healing, events"]
+      query["query.py<br/>keyword ranking, evidence"]
+      forget["forget.py, exclusions.py<br/>purge, keyed fingerprints"]
+    end
+    subgraph datalayer["ebrain/db"]
+      direction LR
+      access["access.py<br/>restricted role, per-request scope"]
+      store["store.py<br/>persist change sets under workspace lock"]
+    end
+  end
+
+  subgraph pg["Supabase PostgreSQL, schema ebrain"]
+    direction LR
+    tables[("17 tables<br/>forced row-level security")]
+  end
+
+  authsrv["Supabase Auth<br/>GitHub"]
+
+  mcp --> cli
+  cli -- "HTTPS, per-agent session" --> server
+  spa -- "HTTPS, browser session" --> server
+  server --> routes
+  routes --> guard
+  routes --> live
+  routes --> pkce
+  routes --> service
+  routes --> present
+  live --> authsrv
+  service --> submit
+  service --> query
+  service --> forget
+  submit --> screening
+  submit --> rules
+  submit --> project
+  submit --> commit
+  service --> access
+  access --> store
+  store --> tables
+
+  classDef implemented fill:#ffffff,stroke:#111111,color:#111111,stroke-width:1.5px
+  classDef external fill:#f2f2f2,stroke:#555555,color:#111111
+  class mcp,cli,spa,server,routes,guard,service,present,live,pkce,submit,screening,rules,project,commit,query,forget,access,store,tables implemented
+  class authsrv external
