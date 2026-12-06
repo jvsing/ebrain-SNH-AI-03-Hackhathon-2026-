@@ -33,7 +33,7 @@ jobs:
       - run: ruff format --check ebrain scripts tests
       - run: mypy
       - run: python scripts/export_contract.py --check
-      - run: pytest
+      - run: pytest -v -o faulthandler_timeout=90
         env:
           EBRAIN_TEST_DB_URL: postgresql://postgres@127.0.0.1:5432/postgres
 
