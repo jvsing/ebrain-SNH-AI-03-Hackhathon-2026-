@@ -191,3 +191,27 @@ database, setting `EBRAIN_SESSION_KEY`, each deploy, the switch to the new site,
 | 5 Dec 2026 | One independent review without project history: 20 findings, all addressed in plan.md. Added E-16, E-17, A-06; staging moved to owner task S0 after PR-03; PR-16 moved before the page PRs. Not re-reviewed |
 | 5 Dec 2026 | The session-table and trigger SQL of plan.md section 6.1 ran as specified on a disposable PostgreSQL 17; A-02 on hosted Supabase stays open |
 | 5 Dec 2026, evening | **OWNER approved C1 to C5** of release-checklist.md: sessions in server memory with no database change (replaces D-12 and the storage part of D-11; D-13 postponed); staging is local plus `/new` on production (replaces E-14); Mesh restyle postponed (D-15); performance project postponed (D-17 work); organizations suspended (D-14, PR-16). One pull request, six stages. Deadline: morning of 6 Dec. Execution brief: execution-prompt.md |
+
+## Part 6: Before G4 UX refinement (6 Dec 2026)
+
+Owner-approved brief: [before_g4/owner-brief.md](before_g4/owner-brief.md). Plan: [before_g4/plan.md](before_g4/plan.md).
+BG4-01 to BG4-05 are owner decisions (brief and the 6 Dec approvals); the rest are engineering recommendations awaiting owner veto.
+
+| ID | Label | Decision | Why / alternative |
+|---|---|---|---|
+| BG4-01 | OWNER | G4 closure and its pending synthetic write test are **paused** until the UX PR is implemented, approved, deployed in a new owner-approved window and the affected checks re-run. Earlier G4 evidence (27/27 read-only, 17 owner-reported browser checks) is kept as evidence for the old UI at `9cb09b6` only | Old results cannot prove the new UI |
+| BG4-02 | OWNER (approved 6 Dec) | Light is the default theme for everyone; the old OS-dark switch is removed. Dark mode stays only as an opt-in Account toggle (`localStorage["ebrain-theme"]`) | The owner's "black workspace" was OS dark mode; following the OS would keep it. Alternative: drop dark mode |
+| BG4-03 | OWNER (approved 6 Dec) | Keep the headline "Your knowledge. Across every agent."; the sub-line explicitly names Claude Code and Codex as the currently supported integrations; GitHub stays the only method | "Every agent" is broader than the two supported ones |
+| BG4-04 | OWNER (approved 6 Dec) | Sign-in video **Option A**: a silent, optimized, same-origin video of at most 3 MB, bundled through Vite; committing the optimized file is approved, **committing the original 11.9 MB file is not**. Prepared 6 Dec: 2.28 MB, 40 s, no audio, plus a 56 KB poster, stored in `before_g4/assets/`. If compression is unavailable, ship the fallback panel. No CSP change (Option B rejected) | Same-origin works with the existing CSP; large binaries stay out of git |
+| BG4-05 | OWNER | Only the React sign-in changes. Streamlit's sign-in is separate code and stays as the fallback; `SignIn.tsx` serves `/new/` and the future React root | Smallest safe change |
+| BG4-06 | ENG | The pre-sign-in notice also shows "This build offers no export." (verbatim from the authoritative notice). The notice text and version `mvp-1-2026-12-03` are unchanged | A new version would force everyone to re-acknowledge |
+| BG4-07 | ENG | Engine actions (REPLACE, MODIFY, …) are explained only where the API returns them (submission preview, receipt, demo load). Stored records and versions show status + backend `explanation` + reason code, never an inferred action. Labels live in `decision-labels.json`, guarded by a pytest against `ResolutionAction`, `ClaimStatus`, `RelationType`. Limitation: the action of a past submission is not stored; no backend change in this PR | Avoid fabricating outcomes; UX-only scope |
+| BG4-08 | ENG | "Why" text is always the backend `explanation` verbatim; the "what happens next" sentences are product rules to be verified against `tests/engine/` before use | No invented reasoning |
+| BG4-09 | OWNER (approved 6 Dec) | Logo: a transparent PNG derived from the supplied 458×204 reference, not redrawn or upscaled; shell sidebar keeps its monochrome text brand. Owner may later supply an SVG | No vector source exists |
+
+### Record of changes (Part 6)
+
+| Date | Change |
+|---|---|
+| 6 Dec 2026 | Owner approved video Option A, PNG logo, light default with dark toggle, original headline with named integrations (BG4-02 to BG4-04, BG4-09). Plan updated, nothing implemented |
+| 6 Dec 2026 | Planning only: before_g4/plan.md written; G4 paused (BG4-01). Nothing implemented, merged or deployed. Video format and content not inspected (no media tool) |
