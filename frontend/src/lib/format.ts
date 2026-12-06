@@ -9,11 +9,6 @@ export const CONFIDENCE_LABELS: Record<Schema<"Confidence">, string> = {
   HIGH: "Confidence: High", MEDIUM: "Confidence: Medium", LOW: "Confidence: Low", UNKNOWN: "Confidence: Unknown",
 };
 
-export const ACTION_LABELS: Record<Schema<"ResolutionAction">, string> = {
-  ACCEPT: "● Accept", REPLACE: "↻ Replace", MODIFY: "✎ Modify", COEXIST: "‖ Coexist",
-  CORROBORATE: "＋ Corroborate", REJECT: "⊘ Reject", QUARANTINE: "▢ Quarantine", DISPUTE: "◐ Dispute",
-};
-
 export const SOURCE_LABELS: Record<Schema<"SourceKind">, string> = {
   DOCUMENT: "Authoritative document or record", LOG: "Deployment, test or system log", USER_STATEMENT: "My own statement",
   AGENT_OBSERVATION: "Agent observation", TOOL_OUTPUT: "Tool output", CHAT_SUMMARY: "Chat summary",

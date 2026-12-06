@@ -2,7 +2,7 @@ import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/rea
 import { useRef, useState } from "react";
 import { Link } from "react-router";
 import CodeBlock from "../../components/CodeBlock";
-import Decisions from "../../components/Decisions";
+import DecisionExplainer from "../../components/DecisionExplainer";
 import { RequestError, RequestPending } from "../../components/RequestState";
 import { api, ApiFailure, getReadiness, responseData } from "../../lib/api/client";
 import type { Schema } from "../../lib/api/types";
@@ -73,7 +73,7 @@ function Demo() {
     {demo.data && <div>
       <p role="status">The server processed the <strong>synthetic</strong> dataset.</p>
       <p>Sessions submitted: {demo.data.sessions_submitted}</p>
-      <Decisions items={demo.data.decisions} links />
+      <DecisionExplainer items={demo.data.decisions} links />
     </div>}
   </div>;
 }
