@@ -60,11 +60,16 @@ export default function Shell({ me }: { me: Schema<"Me"> }) {
         <details className="account">
           <summary>Account</summary>
           <p>Signed in as {me.github_login}</p>
-          <button type="button" onClick={() => {
-            const next = theme === "light" ? "dark" : "light";
-            setTheme(next);
-            updateTheme(next);
-          }}>Theme: {theme === "light" ? "Light" : "Dark"}</button>
+          <fieldset className="theme-picker">
+            <legend>Theme</legend>
+            <div className="theme-options">
+              {(["light", "dark"] as const).map((option) => <button key={option} type="button"
+                aria-pressed={option === theme}
+                onClick={() => { setTheme(option); updateTheme(option); }}>
+                {option === "light" ? "Light" : "Dark"}
+              </button>)}
+            </div>
+          </fieldset>
           <button onClick={() => void check()}>Check session again</button>
           <button onClick={() => void signOut(false)}>Sign out</button>
           <button onClick={() => setConfirm(true)}>Sign out everywhere</button>

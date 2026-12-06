@@ -3,13 +3,13 @@ import { useRef, useState } from "react";
 import { Link } from "react-router";
 import CodeBlock from "../../components/CodeBlock";
 import DecisionExplainer from "../../components/DecisionExplainer";
-import GraphArt from "../../components/GraphArt";
 import PageHeader from "../../components/PageHeader";
 import { RequestError, RequestPending } from "../../components/RequestState";
 import { PAGE_HELP } from "../../content/page-help";
 import { api, ApiFailure, getReadiness, responseData } from "../../lib/api/client";
 import type { Schema } from "../../lib/api/types";
 import { CONFIDENCE_LABELS, fmtTime, statusLabel, words } from "../../lib/format";
+import KnowledgeGraph from "./KnowledgeGraph";
 
 const LOCKED = [
   {
@@ -32,7 +32,7 @@ function KnowledgeMap() {
       <p>Discover connections and trace evidence.</p>
       <Link className="button" to="/mesh">Open Memory Mesh →</Link>
     </div>
-    <GraphArt />
+    <KnowledgeGraph />
   </section>;
 }
 

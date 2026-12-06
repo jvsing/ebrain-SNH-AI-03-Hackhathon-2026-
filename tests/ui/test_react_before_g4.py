@@ -126,17 +126,56 @@ def test_light_is_default_and_explicit_dark_persists(signed_in, os_theme):
     assert signed_in.locator("body").evaluate("el => getComputedStyle(el).backgroundColor") == "rgb(255, 255, 255)"
     for surface in signed_in.locator(".knowledge, .card.ink").all():
         assert surface.evaluate("el => getComputedStyle(el).backgroundColor") == "rgb(10, 10, 10)"
+    surface = signed_in.get_by_role("heading", name="See it working with synthetic data").locator("..")
+    expect(surface).to_have_css("background-color", "rgb(10, 10, 10)")
+    expect(surface).to_have_css("color", "rgb(255, 255, 255)")
     account = signed_in.locator("summary", has_text="Account")
     account.click()
-    signed_in.get_by_role("button", name="Theme: Light").click()
+    theme = signed_in.get_by_role("group", name="Theme", exact=True)
+    light = theme.get_by_role("button", name="Light", exact=True)
+    dark = theme.get_by_role("button", name="Dark", exact=True)
+    expect(light).to_have_attribute("aria-pressed", "true")
+    dark.click()
     expect(signed_in.locator("html")).to_have_attribute("data-theme", "dark")
     signed_in.reload()
     expect(signed_in.locator("html")).to_have_attribute("data-theme", "dark")
     expect(logo).to_be_visible()
     expect(brand).to_have_css("background-color", "rgb(26, 26, 26)")
     account.click()
-    signed_in.get_by_role("button", name="Theme: Dark").click()
+    expect(dark).to_have_attribute("aria-pressed", "true")
+    light.click()
     expect(signed_in.locator("html")).to_have_attribute("data-theme", "light")
+    expect(signed_in.locator(".application")).to_have_css("background-color", "rgb(255, 255, 255)")
+    expect(surface).to_have_css("background-color", "rgb(10, 10, 10)")
+    expect(surface).to_have_css("color", "rgb(255, 255, 255)")
+
+
+def test_home_graph_rotates_by_default_and_respects_motion_preferences(signed_in):
+    signed_in.emulate_media(reduced_motion="no-preference")
+    signed_in.reload()
+    canvas = signed_in.locator(".knowledge canvas")
+    pause = signed_in.get_by_role("button", name="Pause graph rotation")
+    start = signed_in.get_by_role("button", name="Start graph rotation")
+    expect(pause).to_be_visible()
+    first_frame = canvas.evaluate("el => el.toDataURL()")
+    signed_in.wait_for_function(
+        "frame => document.querySelector('.knowledge canvas').toDataURL() !== frame", arg=first_frame
+    )
+    pause.click()
+    expect(start).to_be_visible()
+    next_frames_match = """el => new Promise(resolve => requestAnimationFrame(() => {
+        const frame = el.toDataURL();
+        requestAnimationFrame(() => resolve(el.toDataURL() === frame));
+    }))"""
+    assert canvas.evaluate(next_frames_match)
+    start.click()
+    expect(pause).to_be_visible()
+    signed_in.emulate_media(reduced_motion="reduce")
+    expect(start).to_be_visible()
+    assert canvas.evaluate(next_frames_match)
+    signed_in.reload()
+    expect(start).to_be_visible()
+    assert canvas.evaluate(next_frames_match)
 
 
 def test_conflicts_show_the_engine_reason_quotes_and_keyboard_disclosures(ui_site, signed_in):
