@@ -3,7 +3,7 @@ name: ci
 # Deterministic gates (playbook §8). Render deploys main only when these pass (render.yaml: checksPass).
 on:
   push:
-    branches: [main]
+    branches: [main, staging, develop]
   pull_request:
 
 permissions:
