@@ -16,11 +16,13 @@ database is at baseline `0002`.
 
 1. Request your ChatGPT export (Settings → Data controls → Export) and your Claude export (Settings → Privacy →
    Export). The email can take hours.
-2. On this computer, in the repository: `git switch develop`, `git pull`, and set up the environment as in the
+2. On this computer, in the repository: if `docs/ebrain_ingestionspec.md` or
+   `docs/ebrain_ingestion_implementation_plan.md` are untracked there, move them out of the folder first (`develop`
+   now holds both). Then `git switch develop`, `git pull`, and set up the environment as in the
    [development guide](development.md).
 3. In GitHub, check that CI on the latest `develop` commit is green.
-4. If pull request #33 (conflict screens) is still open, decide now whether it joins this release. If you merge it,
-   wait for green CI on `develop` again.
+4. Pull request #33 (conflict screens) is **not** part of this release and now conflicts with `develop`. To include
+   it, have its author or an agent merge `develop` into it, regenerate the API files and pass CI before step 3.
 
 ## 1. Hosted security verification (before production)
 
