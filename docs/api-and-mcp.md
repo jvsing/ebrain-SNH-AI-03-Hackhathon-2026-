@@ -34,6 +34,14 @@ Using E-BRAIN, what do we know about <topic> in the project <name>? Use ask or g
 to show the supporting quotes and the evidence link.
 ```
 
+## Deciding a conflict
+
+On the website the owner can keep one claim, write their own answer or reject a held claim. The server copies the
+project, subject, property and scope from the conflict, takes the answer exactly as given and stores the free text as
+evidence; no text is interpreted. The competing claims recorded before the decision are set aside and kept. Claims
+supported afterwards are judged normally, so newer evidence can reopen a conflict. Agents cannot decide: a bearer
+request is refused, and an `origin_ref` starting with `ebrain:` is refused on submissions.
+
 ## Command line
 
 | Command | Does |
@@ -65,6 +73,7 @@ principal verified on the request.
 | Connect | `GET /api/v1/setup`, `GET /api/v1/agents/status` |
 | write | `POST /api/v1/submissions` (`dry_run` previews) |
 | read | `GET /api/v1/memories`, `/memories/{id}`, `/context`, `/conflicts`, `/sessions`, `/sessions/{id}` |
+| decide a conflict (website only) | `POST /api/v1/conflicts/resolve` |
 | retrieval | `POST /api/v1/ask`, `GET /api/v1/evidence/{snapshot_id}` |
 | mesh | `GET /api/v1/graph` |
 | forget | `POST /api/v1/forget/preview`, `POST /api/v1/forget/confirm` |

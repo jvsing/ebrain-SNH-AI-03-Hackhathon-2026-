@@ -536,11 +536,31 @@ export interface paths {
         };
         /**
          * List Conflicts
-         * @description There is no "pick a winner" operation; conflicts resolve through evidence (BR-009).
+         * @description E-BRAIN never picks a winner by itself (BR-009); the owner can, with resolveConflict.
          */
         get: operations["listConflicts"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conflicts/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resolve Conflict
+         * @description Records the owner's decision as evidence. Website sessions only: an agent is refused.
+         */
+        post: operations["resolveConflict"];
         delete?: never;
         options?: never;
         head?: never;
@@ -908,6 +928,8 @@ export interface components {
         ConflictList: {
             /** Items */
             items: components["schemas"]["Conflict"][];
+            /** Resolved */
+            resolved?: components["schemas"]["ResolvedConflict"][];
         };
         /** ConflictSide */
         ConflictSide: {
@@ -1549,6 +1571,13 @@ export interface components {
             /** Items */
             items: components["schemas"]["MemorySummary"][];
             /**
+             * Origins
+             * @description Keyed by memory ID.
+             */
+            origins?: {
+                [key: string]: components["schemas"]["Origin"];
+            };
+            /**
              * Valid At
              * Format: date-time
              */
@@ -1637,6 +1666,27 @@ export interface components {
             /** Text */
             text: string;
         };
+        /**
+         * Origin
+         * @description Where a memory last got its support, so that a list can say what a value is about.
+         */
+        Origin: {
+            /** Quote */
+            quote: string;
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
+            /** Session Title */
+            session_title: string | null;
+            agent_kind: components["schemas"]["AgentKind"];
+            /**
+             * Observed At
+             * Format: date-time
+             */
+            observed_at: string;
+        };
         /** PlatformCommands */
         PlatformCommands: {
             /** Windows */
@@ -1709,6 +1759,101 @@ export interface components {
          * @enum {string}
          */
         ResolutionAction: "ACCEPT" | "REPLACE" | "MODIFY" | "COEXIST" | "CORROBORATE" | "REJECT" | "QUARANTINE" | "DISPUTE";
+        /**
+         * ResolveRequest
+         * @description The owner's decision about one conflict. Only the answer changes memory; the note is stored as text.
+         */
+        ResolveRequest: {
+            /**
+             * Memory Id
+             * Format: uuid
+             * @description The claim chosen or rejected, or any claim of the conflict for an own answer.
+             */
+            memory_id: string;
+            /**
+             * Choice
+             * @enum {string}
+             */
+            choice: "KEEP" | "OWN_ANSWER" | "REJECT";
+            /** Value */
+            value?: string | null;
+            /**
+             * Evidence
+             * @default
+             */
+            evidence: string;
+            /**
+             * Dry Run
+             * @default false
+             */
+            dry_run: boolean;
+            /** Idempotency Key */
+            idempotency_key: string;
+        };
+        /** ResolveResult */
+        ResolveResult: {
+            /** Dry Run */
+            dry_run: boolean;
+            /**
+             * Settled
+             * @description False when something on this topic is still unsettled afterwards.
+             */
+            settled: boolean;
+            /** Current */
+            current: string | null;
+            /** Set Aside */
+            set_aside: string[];
+            /**
+             * Problem
+             * @description Why the decision could not be recorded.
+             */
+            problem?: string | null;
+        };
+        /**
+         * ResolvedConflict
+         * @description A conflict the owner decided, as long as the decision still stands.
+         */
+        ResolvedConflict: {
+            /**
+             * Memory Id
+             * Format: uuid
+             */
+            memory_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "DISPUTED" | "QUARANTINED" | "NEEDS_REVIEW";
+            /** Project */
+            project: string;
+            /** Subject */
+            subject: string;
+            /** Predicate */
+            predicate: string;
+            /** Scope */
+            scope: {
+                [key: string]: string;
+            };
+            /**
+             * Chosen
+             * @description Null when the owner only rejected a claim.
+             */
+            chosen: string | null;
+            /** Set Aside */
+            set_aside: string[];
+            /** Note */
+            note: string;
+            /**
+             * Decided At
+             * Format: date-time
+             */
+            decided_at: string;
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
+        };
         /** SessionDetail */
         SessionDetail: {
             session: components["schemas"]["SessionSummary"];
@@ -1789,6 +1934,21 @@ export interface components {
             submitted_at: string;
             /** Evidence Count */
             evidence_count: number;
+            /**
+             * Highlights
+             * @description Up to three memories this session supports.
+             */
+            highlights?: string[];
+            /**
+             * Memory Count
+             * @default 0
+             */
+            memory_count: number;
+            /**
+             * Preview
+             * @description Start of the first evidence item.
+             */
+            preview?: string | null;
         };
         /** SessionView */
         SessionView: {
@@ -4325,6 +4485,102 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    resolveConflict: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResolveResult"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

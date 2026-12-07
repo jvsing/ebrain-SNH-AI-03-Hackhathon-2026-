@@ -50,7 +50,7 @@ function Waiting({ job, connected }: { job: Job; connected: boolean }) {
 
 export default function Import() {
   const queries = useQueryClient();
-  const { config, imports, enabled } = useImports(5000);
+  const { imports } = useImports(5000);
   const [undoing, setUndoing] = useState<Job>();
   const changed = () => queries.invalidateQueries({ queryKey: ["imports"] });
   const act = useMutation({
@@ -71,7 +71,6 @@ export default function Import() {
     <PageHeader title="Import" purpose="Bring chat history or your public repository into E-BRAIN." />
     <p>E-BRAIN is running on free hosting. To keep it fair for everyone, each account can store about 1,000 memories
       (about 5 MB of notes). This is a limit of our current free plan, not of the product.</p>
-    {config.isSuccess && !enabled && <p>Import is not switched on for this server.</p>}
     {imports.isLoading && <RequestPending label="Loading your imports" />}
     {imports.isError && <RequestError error={imports.error} retry={() => void imports.refetch()} />}
     {data && <>

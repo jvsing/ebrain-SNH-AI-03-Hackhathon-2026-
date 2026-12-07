@@ -141,6 +141,10 @@ React clears its local sessions even if the provider cannot confirm sign-out. Su
 at sign-out, and access JWTs can remain valid until expiry. E-BRAIN checks the provider before reporting that the
 old token was refused. [Supabase sign-out behavior](https://supabase.com/docs/guides/auth/signout)
 
+When the owner decides a conflict, only the answer changes memory. Other facts written in the reason are kept as text
+and do not become memories. A decision can be undone by a newer decision or by forgetting its session. The older
+Streamlit pages cannot decide conflicts.
+
 ## Universal Connect and Import (built 7 Dec 2026, not released)
 
 | ID | Limit |
@@ -156,4 +160,3 @@ old token was refused. [Supabase sign-out behavior](https://supabase.com/docs/gu
 | U9 | Expired staged text is deleted when the server next runs. While it sleeps, expired text remains stored but unreachable |
 | U10 | The Coming soon page still lists repository attachment and import as not built |
 | U11 | One import keeps at most 200 claims; import the same source again for the rest. At 1,000 claims, preview took over 20 seconds on a laptop. Timing on the free server is unmeasured, and slower with more stored memory |
-

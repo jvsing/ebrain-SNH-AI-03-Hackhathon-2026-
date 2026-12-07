@@ -367,7 +367,19 @@ def get_evidence(snapshot_id: UUID, agent_labels: bool = False) -> v.Snapshot:
     "/conflicts", operation_id="listConflicts", response_model=v.ConflictList, responses=ONBOARDED, tags=["memory"]
 )
 def list_conflicts(project: str | None = None) -> v.ConflictList:
-    """There is no "pick a winner" operation; conflicts resolve through evidence (BR-009)."""
+    """E-BRAIN never picks a winner by itself (BR-009); the owner can, with resolveConflict."""
+    _stub()
+
+
+@private.post(
+    "/conflicts/resolve",
+    operation_id="resolveConflict",
+    response_model=v.ResolveResult,
+    responses=ONBOARDED | _errors(404),
+    tags=["memory"],
+)
+def resolve_conflict(body: v.ResolveRequest) -> v.ResolveResult:
+    """Records the owner's decision as evidence. Website sessions only: an agent is refused."""
     _stub()
 
 

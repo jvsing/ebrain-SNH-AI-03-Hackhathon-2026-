@@ -33,10 +33,10 @@ export const PAGE_HELP = {
     means: "A session contributes knowledge to the Mesh and agent answers after E-BRAIN accepts a claim from it. Forgetting is irreversible.",
   },
   conflicts: {
-    purpose: "Where sources disagree, and what E-BRAIN did about it.",
-    what: "Compare disagreements and claims held out of current knowledge.",
-    how: "Read the quotes and use Add evidence to submit a source. The rest is read-only.",
-    means: "No one picks a winner. New qualifying evidence can change the outcome.",
+    purpose: "Where sources disagree. You decide.",
+    what: "Disputed, quarantined and needs-review items, each with its sources.",
+    how: "Open a kind, compare the cards, then choose one or write your own decision.",
+    means: "E-BRAIN never picks a winner by itself. Your decision stands until newer evidence appears.",
   },
   history: {
     purpose: "What was true, and what E-BRAIN knew, at any time.",

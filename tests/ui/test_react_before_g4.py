@@ -182,54 +182,38 @@ def test_home_graph_rotates_by_default_and_respects_motion_preferences(signed_in
     assert canvas.evaluate(next_frames_match)
 
 
-def test_conflicts_show_the_engine_reason_quotes_and_keyboard_disclosures(ui_site, signed_in):
-    left = "SYNTHETIC first witness: the printer is upstairs."
-    right = "SYNTHETIC second witness: the printer is downstairs."
-    seed(signed_in, ui_site, left, "Upstairs", kind="USER_STATEMENT")
-    seed(signed_in, ui_site, right, "Downstairs", kind="USER_STATEMENT", agent="CLAUDE_CODE")
-    item = signed_in.request.get(f"{ui_site}/api/v1/conflicts").json()["items"][0]
-    requests = []
-    signed_in.on(
-        "request", lambda request: requests.append(request.url) if "/api/v1/memories/" in request.url else None
-    )
+def test_a_dispute_is_explained_compared_with_its_sources_and_decided(ui_site, signed_in):
+    quotes = {
+        place: f"SYNTHETIC witness: the printer is {place.lower()}." for place in ("Upstairs", "Downstairs", "Outside")
+    }
+    for place, quote in quotes.items():
+        seed(signed_in, ui_site, quote, place, kind="USER_STATEMENT")
     signed_in.goto(f"{ui_site}/activity/conflicts")
-    card = signed_in.get_by_role("article", name="SYNTHETIC printer · location")
-    for text in ("What happened", "Why it is unresolved", "What happens next", "Upstairs", "Downstairs"):
-        expect(card.get_by_text(text, exact=True)).to_be_visible()
-    assert card.locator(".answer-list dd").nth(1).text_content() == item["sides"][0]["memory"]["explanation"]
-    assert requests == []
-    technical = card.locator(":scope > details").filter(has_text="Technical details")
-    details = technical.locator("summary")
-    code = technical.get_by_text("DISPUTED_EQUAL_STANDING", exact=True).first
-    expect(code).to_be_hidden()
+    signed_in.get_by_role("link", name=re.compile("^Disputed.*1 to solve")).click()
+    card = signed_in.get_by_role("article", name="Location of SYNTHETIC printer")
+    expect(card).to_be_visible()
+    expect(card.get_by_text("There are 3 different answers", exact=False)).to_be_visible()
+    boxes = [card.get_by_role("region", name=place).bounding_box() for place in quotes]
+    assert len({round(box["y"]) for box in boxes}) == 1  # side by side
+    for quote in quotes.values():
+        expect(card.get_by_text(quote, exact=True)).to_be_visible()
 
-    help_button = signed_in.get_by_role("button", name="How it works")
-    signed_in.locator("#main-content").focus()
-    signed_in.keyboard.press("Tab")
-    expect(help_button).to_be_focused()
-    help_button.press("Enter")
-    expect(help_button).to_have_attribute("aria-expanded", "true")
-    expect(signed_in.get_by_text("What results mean")).to_be_visible()
-    help_button.press("Space")
-    expect(help_button).to_have_attribute("aria-expanded", "false")
+    card.get_by_role("region", name="Downstairs").get_by_role("link", name="Sources (1)").click()
+    expect(signed_in.get_by_role("heading", name="Original evidence")).to_be_visible()
+    signed_in.get_by_role("link", name="← Back to this conflict").click()
 
-    hint = card.get_by_role("button", name="About confidence").first
-    hint.focus()
-    expect(signed_in.get_by_role("tooltip")).to_be_visible()
-    hint.press("Escape")
-    expect(signed_in.get_by_role("tooltip")).to_be_hidden()
-    quotes = card.locator("summary", has_text="Quotes and sources")
-    quotes.first.press("Enter")
-    quotes.last.press("Space")
-    expect(card.get_by_text(left, exact=True).first).to_be_visible()
-    expect(card.get_by_text(right, exact=True).last).to_be_visible()
-    assert requests == []
-    card.locator("summary", has_text="Timeline").first.click()
-    expect(card.get_by_role("heading", name="Recorded versions")).to_be_visible()
-    assert len(requests) == 1
-    details.press("Enter")
-    expect(code).to_be_visible()
-    expect(card.get_by_role("button", name=re.compile(r"pick winner|override|resolve", re.I))).to_have_count(0)
+    card.get_by_role("button", name="Write my own decision").click()
+    signed_in.get_by_label("Your answer", exact=False).fill("Basement")
+    signed_in.get_by_label("Why?", exact=False).fill("SYNTHETIC: I walked there today.")
+    signed_in.get_by_role("button", name="Check what changes").click()
+    expect(signed_in.get_by_role("status").filter(has_text="Current answer will be Basement")).to_be_visible()
+    signed_in.get_by_role("button", name="Save decision").click()
+
+    expect(signed_in.get_by_text("Nothing to solve here.")).to_be_visible()
+    expect(signed_in.get_by_text("✓ Solved")).to_be_visible()
+    expect(signed_in.get_by_text("SYNTHETIC: I walked there today.")).to_have_count(0)
+    signed_in.get_by_role("button", name="Click to know more").click()
+    expect(signed_in.get_by_text("SYNTHETIC: I walked there today.")).to_be_visible()
 
 
 def test_preview_explains_added_supported_and_rejected_claims(ui_site, signed_in):

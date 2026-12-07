@@ -84,6 +84,9 @@
     "GET /api/v1/conflicts": {
       "$ref": "#/components/schemas/ConflictList"
     },
+    "POST /api/v1/conflicts/resolve": {
+      "$ref": "#/components/schemas/ResolveResult"
+    },
     "GET /api/v1/sessions": {
       "$ref": "#/components/schemas/SessionList"
     },
@@ -525,6 +528,12 @@
           "type": "array",
           "items": {
             "$ref": "#/components/schemas/Conflict"
+          }
+        },
+        "resolved": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ResolvedConflict"
           }
         }
       },
@@ -1983,6 +1992,12 @@
             "$ref": "#/components/schemas/MemorySummary"
           }
         },
+        "origins": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/components/schemas/Origin"
+          }
+        },
         "valid_at": {
           "type": "string",
           "format": "date-time"
@@ -2185,6 +2200,43 @@
       },
       "additionalProperties": false
     },
+    "Origin": {
+      "type": "object",
+      "required": [
+        "quote",
+        "session_id",
+        "session_title",
+        "agent_kind",
+        "observed_at"
+      ],
+      "properties": {
+        "quote": {
+          "type": "string"
+        },
+        "session_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "session_title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "agent_kind": {
+          "$ref": "#/components/schemas/AgentKind"
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false
+    },
     "PlatformCommands": {
       "type": "object",
       "required": [
@@ -2351,6 +2403,165 @@
         "QUARANTINE",
         "DISPUTE"
       ]
+    },
+    "ResolveRequest": {
+      "type": "object",
+      "required": [
+        "memory_id",
+        "choice",
+        "idempotency_key"
+      ],
+      "properties": {
+        "memory_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "choice": {
+          "type": "string",
+          "enum": [
+            "KEEP",
+            "OWN_ANSWER",
+            "REJECT"
+          ]
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "evidence": {
+          "type": "string"
+        },
+        "dry_run": {
+          "type": "boolean"
+        },
+        "idempotency_key": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ResolveResult": {
+      "type": "object",
+      "required": [
+        "dry_run",
+        "settled",
+        "current",
+        "set_aside"
+      ],
+      "properties": {
+        "dry_run": {
+          "type": "boolean"
+        },
+        "settled": {
+          "type": "boolean"
+        },
+        "current": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "set_aside": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "problem": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "ResolvedConflict": {
+      "type": "object",
+      "required": [
+        "memory_id",
+        "kind",
+        "project",
+        "subject",
+        "predicate",
+        "scope",
+        "chosen",
+        "set_aside",
+        "note",
+        "decided_at",
+        "session_id"
+      ],
+      "properties": {
+        "memory_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "DISPUTED",
+            "QUARANTINED",
+            "NEEDS_REVIEW"
+          ]
+        },
+        "project": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "predicate": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "chosen": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "set_aside": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "note": {
+          "type": "string"
+        },
+        "decided_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "session_id": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "additionalProperties": false
     },
     "SessionDetail": {
       "type": "object",
@@ -2535,6 +2746,25 @@
         },
         "evidence_count": {
           "type": "integer"
+        },
+        "highlights": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "memory_count": {
+          "type": "integer"
+        },
+        "preview": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "additionalProperties": false
