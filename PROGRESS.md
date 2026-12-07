@@ -1,7 +1,9 @@
 # E-BRAIN: progress and handoff
 
 **7 Dec 2026: Universal Connect and Import built, not released.** Remote MCP (PR #32), the Connect page (PR #34) and
-import (the following PR) are merged into `develop`. `main`, Render and the hosted database (baseline `0002`) are
+import (PR #35) are merged into `develop` at `2a509fa`. Integrated run on it: CI green; local acceptance 100/100;
+full suite 780 passed, 2 failed, 0 skipped, both passing on rerun (one local server timeout under load; one test
+whose clock is fixed at load time and breaks when the suite runs longer than 5 minutes). `main`, Render and the hosted database (baseline `0002`) are
 unchanged. Next: the owner follows the [release manual](docs/universal-connect-release-manual.md) in one session.
 Open decision: [reconnecting after sleep](docs/decision-register.md#dr-4-reconnecting-after-sleep-or-restart). Real
 tool connections and real export formats are unverified.
