@@ -29,7 +29,7 @@ function SessionCard({ session }: { session: Schema<"SessionSummary"> }) {
       <strong className="verbatim">{first ?? title ?? session.preview ?? session.title ?? "(no title)"}</strong>
       {rest.length > 0 && <span className="verbatim">{rest.join(" · ")}{more > rest.length && ` · +${more - rest.length} more`}</span>}
       {!first && <span className="muted">Nothing was remembered from this session.</span>}
-      <span className="muted">{session.title && (first || !title) ? `${session.title} · ` : ""}{words(session.agent_kind)} · project {session.project} · {fmtTime(session.submitted_at).split(", ")[1]}
+      <span className="muted">{session.title && (first || !title) ? `${session.title} · ` : ""}{session.agent_label ?? words(session.agent_kind)} · project {session.project} · {fmtTime(session.submitted_at).split(", ")[1]}
         {` · ${session.evidence_count} evidence item${session.evidence_count === 1 ? "" : "s"}`}</span>
     </div>
     <Link to={`/activity/sessions/${session.session_id}`}>Open</Link>
@@ -83,7 +83,7 @@ function Detail({ id }: { id: string }) {
       <h2>Session</h2>
       <div className="card">
         <h3>{session.title || "(no title)"}</h3>
-        <p>Submitted via: {words(session.agent_kind)}<br />Project label: {session.project}
+        <p>Submitted via: {session.agent_label ?? words(session.agent_kind)}<br />Project label: {session.project}
           <br />Author label: {session.author_label || "not given"}<br />Submitted: {fmtTime(session.submitted_at)}
           <br />Evidence items: {session.evidence_count}<br />Session ID: {session.session_id}</p>
       </div>

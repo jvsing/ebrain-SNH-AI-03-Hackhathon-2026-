@@ -2,6 +2,7 @@
 
 import json
 from datetime import UTC, datetime, timedelta
+from uuid import uuid4
 
 import pytest
 import synthetic_sessions as s
@@ -59,7 +60,9 @@ def test_a_period_is_required(store):
 def test_parts_come_oldest_first_and_stop_at_what_was_approved(store, tmp_path):
     old_and_new(tmp_path, tmp_path / "synthetic-shop")
     run(store, approval=True)
-    later = json.dumps(s.person("SYNTHETIC said after approval", -5, tmp_path / "synthetic-shop"))
+    later = s.person("SYNTHETIC said after approval", 0, tmp_path / "synthetic-shop")
+    later["timestamp"] = (datetime.now(UTC) + timedelta(minutes=5)).isoformat()
+    later = json.dumps(later)
     with (tmp_path / "claude" / "projects" / "synthetic-folder" / "dddd-new.jsonl").open("a") as stream:
         print(later, file=stream)
     part = history.next_part(store.home)
@@ -119,3 +122,17 @@ def test_an_agent_restores_knowledge_with_exact_evidence_once(world, api, store,
     (listed,) = sessions.items
     assert listed.agent_kind == "CLAUDE_CODE" and listed.submitted_at > datetime.now(UTC) - timedelta(hours=1)
     assert listed.evidence_count <= 3  # the two messages, and at most the one that gained a candidate again
+
+
+def test_local_history_ends_normally_on_a_server_without_import(world, api, store, tmp_path):
+    """The Phase 1 and 2 release: the bridge asks the server for imports, gets none and reports the local result."""
+    signed_in(world, api, store, "claude-code")
+
+    async def conversation(client):
+        failed, text = await call(client, "restore_history")
+        assert not failed, text
+        assert json.loads(text)["status"] != "part"
+        failed, text = await call(client, "save_history", part_id=f"srv:{uuid4()}", candidates=[])
+        assert failed, text
+
+    talk("claude-code", store.home, conversation)

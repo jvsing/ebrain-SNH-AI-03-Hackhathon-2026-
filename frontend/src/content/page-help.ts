@@ -1,5 +1,5 @@
 export type PageHelp = { purpose: string; what: string; how: string; means: string };
-type RouteKey = "home" | "connect" | "mesh" | "sources" | "conflicts" | "history" | "evidence" | "add";
+type RouteKey = "home" | "connect" | "connectAny" | "mesh" | "sources" | "conflicts" | "history" | "evidence" | "add";
 
 export const PAGE_HELP = {
   home: {
@@ -13,6 +13,12 @@ export const PAGE_HELP = {
     what: "The installer connects your coding agents. Connecting creates no memory.",
     how: "Choose your starting point and follow the steps. Windows is tested. macOS is unverified.",
     means: "An empty workspace is normal until an agent saves something.",
+  },
+  connectAny: {
+    purpose: "Connect your AI tool to your memory.",
+    what: "Your tool gets an address and you allow it once. Connecting creates no memory.",
+    how: "Choose your tool, copy the address, press Allow, then say the test sentence.",
+    means: "A tool counts as working only after it has saved something.",
   },
   mesh: {
     purpose: "A map of what E-BRAIN knows and how it connects.",

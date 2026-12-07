@@ -197,6 +197,8 @@ def render(ctx: Context) -> None:
     server = runtime().settings.app_url
     header("Connect your AI agents", subtitle="One command connects Claude Code or Codex to your memory")
     st.markdown("Four steps, about five minutes. Connecting an agent creates no memory by itself.")
+    if runtime().settings.remote_mcp:
+        st.markdown(f"Using another AI tool? [Connect it with an address]({server}/new/connect). Gemini: coming soon.")
     with step(1, "Choose your starting point"):
         days = _choice()
     with step(2, "Run one command"):

@@ -30,8 +30,25 @@ class Unauthenticated(Exception):
     """No valid, live session."""
 
 
+class AccountDisabled(Unauthenticated):
+    """Supabase confirms the account itself is banned or deleted."""
+
+
 class NotEligible(Exception):
     """A live session on an account this delivery does not admit (D-59)."""
+
+
+def _refusal(response: httpx.Response, message: str) -> Unauthenticated:
+    try:
+        detail = response.json()
+    except ValueError:
+        detail = {}
+    if isinstance(detail, dict) and (detail.get("error_code") or detail.get("code")) in (
+        "user_banned",
+        "user_not_found",
+    ):
+        return AccountDisabled("account disabled")
+    return Unauthenticated(message)
 
 
 class AuthUnavailable(Exception):
@@ -108,7 +125,7 @@ class SupabaseAuth:
     def _session_tokens(self, grant: str, body: dict[str, str]) -> SessionTokens:
         response = self._send("POST", f"/token?grant_type={grant}", json=body)
         if response.status_code != 200:
-            raise Unauthenticated("session exchange refused")
+            raise _refusal(response, "session exchange refused")
         try:
             payload = response.json()
             access, refresh, lifetime = payload["access_token"], payload["refresh_token"], payload["expires_in"]
@@ -156,13 +173,13 @@ class SupabaseAuth:
         claims = self.verify_claims(token)
         response = self._send("GET", "/user", token)
         if response.status_code != 200:
-            raise Unauthenticated("no live session")
+            raise _refusal(response, "no live session")
         user = response.json()
         if user.get("id") != claims["sub"]:
             raise Unauthenticated("session does not match the token")
         banned = user.get("banned_until")
-        if banned and _epoch(banned) > time.time():
-            raise Unauthenticated("account disabled")  # the auth server still answers 200 for a banned account
+        if user.get("deleted_at") or (banned and _epoch(banned) > time.time()):
+            raise AccountDisabled("account disabled")
         signed_in = [m["timestamp"] for m in claims.get("amr", []) if m.get("method") == "oauth"]
         if not signed_in or user.get("is_anonymous"):
             raise Unauthenticated("not an OAuth sign-in")

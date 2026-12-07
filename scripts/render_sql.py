@@ -16,7 +16,7 @@ def render(revisions: str) -> str:
         text=True,
         check=True,
     )
-    return HEADER + result.stdout.replace("\r\n", "\n")
+    return HEADER + result.stdout.rstrip() + "\n"
 
 
 if __name__ == "__main__":

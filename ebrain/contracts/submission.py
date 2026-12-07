@@ -25,6 +25,9 @@ class Strict(BaseModel):
 
 class SessionInput(Strict):
     agent_kind: AgentKind
+    agent_label: Annotated[str, StringConstraints(min_length=1, max_length=60)] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     external_session_id: ShortText = Field(description="Stable per conversation. Reuse it to add to the same session.")
     title: ShortText | None = None
     project: ShortText = "general"

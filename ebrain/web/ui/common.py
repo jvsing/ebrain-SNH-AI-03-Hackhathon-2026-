@@ -165,7 +165,7 @@ def evidence_card(ctx: Context, item: v.EvidenceView, key: str) -> None:
             st.markdown("◌ Echo of E-BRAIN's own text: it never counts as support.")
         plain(
             f"Source: {item.source_label} ({logic.words(item.source_kind.value)})\n"
-            f"Submitted via: {logic.words(item.agent_kind.value)}\n"
+            f"Submitted via: {item.agent_label or logic.words(item.agent_kind.value)}\n"
             f"Author label: {item.author_label or 'not given'}\n"
             f"Origin: {item.origin_ref or 'not given'}\n"
             f"Observed: {logic.fmt_time(item.observed_at)}\n"

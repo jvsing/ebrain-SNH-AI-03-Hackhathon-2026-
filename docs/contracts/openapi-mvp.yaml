@@ -70,6 +70,14 @@ paths:
       summary: Get Client Config
       description: Public values the command-line tool needs to start its own sign-in (D-62). Never a secret.
       operationId: getClientConfig
+      parameters:
+      - name: include_features
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Include Features
       responses:
         '200':
           description: Successful Response
@@ -78,23 +86,29 @@ paths:
               schema:
                 $ref: '#/components/schemas/ClientConfig'
         '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
           description: Too Many Requests
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Problem'
         '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
           description: Internal Server Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Problem'
         '503':
-          description: Service Unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Problem'
+          description: Service Unavailable
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/me:
     get:
       tags:
@@ -245,6 +259,1030 @@ paths:
       security:
       - userSession: []
       - webSession: []
+  /api/v1/connections:
+    get:
+      tags:
+      - sources
+      summary: List Connections
+      description: Lists the current user's remote tool connections when remote MCP is enabled.
+      operationId: listConnections
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectionList'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - userSession: []
+      - webSession: []
+  /api/v1/connections/{grant_id}:
+    delete:
+      tags:
+      - sources
+      summary: Disconnect Connection
+      description: Revokes the current user's connection and its credentials.
+      operationId: disconnectConnection
+      security:
+      - userSession: []
+      - webSession: []
+        webCsrf: []
+      parameters:
+      - name: grant_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Grant Id
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Forbidden
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unprocessable Entity
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Too Many Requests
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Internal Server Error
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Service Unavailable
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Not Found
+  /api/v1/imports:
+    get:
+      tags:
+      - import
+      summary: List Imports
+      description: Available when import is switched on.
+      operationId: listImports
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportList'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - userSession: []
+      - webSession: []
+    post:
+      tags:
+      - import
+      summary: Create Import
+      description: Available when import is switched on.
+      operationId: createImport
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImportCreate'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportJobView'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - userSession: []
+      - webSession: []
+        webCsrf: []
+  /api/v1/imports/pending:
+    get:
+      tags:
+      - import
+      summary: Get Pending Import
+      description: Available when import is switched on.
+      operationId: getPendingImport
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportPending'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - userSession: []
+      - webSession: []
+  /api/v1/imports/next-part:
+    post:
+      tags:
+      - import
+      summary: Next Import Part
+      description: Available when import is switched on.
+      operationId: nextImportPart
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportNextPart'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - userSession: []
+      - webSession: []
+        webCsrf: []
+  /api/v1/imports/parts/{part_id}/extraction:
+    post:
+      tags:
+      - import
+      summary: Save Import Extraction
+      description: Available when import is switched on.
+      operationId: saveImportExtraction
+      security:
+      - userSession: []
+      - webSession: []
+        webCsrf: []
+      parameters:
+      - name: part_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Part Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImportExtraction'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportExtractionResult'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Forbidden
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unprocessable Entity
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Too Many Requests
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Internal Server Error
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Service Unavailable
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Not Found
+  /api/v1/imports/{import_id}/parts:
+    post:
+      tags:
+      - import
+      summary: Add Import Parts
+      description: Available when import is switched on.
+      operationId: addImportParts
+      security:
+      - userSession: []
+      - webSession: []
+        webCsrf: []
+      parameters:
+      - name: import_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Import Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImportParts'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportJobView'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Forbidden
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unprocessable Entity
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Too Many Requests
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Internal Server Error
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Service Unavailable
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Not Found
+  /api/v1/imports/{import_id}/github:
+    post:
+      tags:
+      - import
+      summary: Stage Repository
+      description: Available when import is switched on.
+      operationId: stageRepository
+      security:
+      - userSession: []
+      - webSession: []
+        webCsrf: []
+      parameters:
+      - name: import_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Import Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImportRepository'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportJobView'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Forbidden
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unprocessable Entity
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Too Many Requests
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Internal Server Error
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Service Unavailable
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Not Found
+  /api/v1/imports/{import_id}/ready:
+    post:
+      tags:
+      - import
+      summary: Finish Import Staging
+      description: Available when import is switched on.
+      operationId: finishImportStaging
+      security:
+      - userSession: []
+      - webSession: []
+        webCsrf: []
+      parameters:
+      - name: import_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Import Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportJobView'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Forbidden
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unprocessable Entity
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Too Many Requests
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Internal Server Error
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Service Unavailable
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Not Found
+  /api/v1/imports/{import_id}/preview:
+    post:
+      tags:
+      - import
+      summary: Preview Import
+      description: Available when import is switched on.
+      operationId: previewImport
+      security:
+      - userSession: []
+      - webSession: []
+        webCsrf: []
+      parameters:
+      - name: import_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Import Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImportSelection'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportPreview'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Forbidden
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unprocessable Entity
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Too Many Requests
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Internal Server Error
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Service Unavailable
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Not Found
+  /api/v1/imports/{import_id}/save:
+    post:
+      tags:
+      - import
+      summary: Save Import
+      description: Available when import is switched on.
+      operationId: saveImport
+      security:
+      - userSession: []
+      - webSession: []
+        webCsrf: []
+      parameters:
+      - name: import_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Import Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImportSelection'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportJobView'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Forbidden
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unprocessable Entity
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Too Many Requests
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Internal Server Error
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Service Unavailable
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Not Found
+  /api/v1/imports/{import_id}/discard:
+    post:
+      tags:
+      - import
+      summary: Discard Import
+      description: Available when import is switched on.
+      operationId: discardImport
+      security:
+      - userSession: []
+      - webSession: []
+        webCsrf: []
+      parameters:
+      - name: import_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Import Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportJobView'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Forbidden
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unprocessable Entity
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Too Many Requests
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Internal Server Error
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Service Unavailable
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Not Found
+  /api/v1/imports/{import_id}/undo:
+    post:
+      tags:
+      - import
+      summary: Undo Import
+      description: Available when import is switched on.
+      operationId: undoImport
+      security:
+      - userSession: []
+      - webSession: []
+        webCsrf: []
+      parameters:
+      - name: import_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Import Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportJobView'
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Forbidden
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unprocessable Entity
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Too Many Requests
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Internal Server Error
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Service Unavailable
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Not Found
   /api/v1/me/notice:
     post:
       tags:
@@ -721,6 +1759,13 @@ paths:
           type: string
           format: uuid
           title: Snapshot Id
+      - name: agent_labels
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Agent Labels
       responses:
         '200':
           description: Successful Response
@@ -1529,6 +2574,7 @@ components:
       - WEB
       - IMPORT
       - DEMO
+      - MCP
       title: AgentKind
     AgentStatus:
       properties:
@@ -1792,6 +2838,15 @@ components:
           type: string
           title: Publishable Key
           description: The publishable or legacy anon key. A privileged key is never returned.
+        features:
+          anyOf:
+          - $ref: '#/components/schemas/Features'
+          - type: 'null'
+        mcp_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Mcp Url
       additionalProperties: false
       type: object
       required:
@@ -1884,6 +2939,61 @@ components:
       - memory
       - evidence
       title: ConflictSide
+    ConnectionList:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/ConnectionView'
+          type: array
+          title: Items
+      additionalProperties: false
+      type: object
+      required:
+      - items
+      title: ConnectionList
+    ConnectionView:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        label:
+          type: string
+          title: Label
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        last_used_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Last Used At
+        last_write_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Last Write At
+        state:
+          type: string
+          enum:
+          - connected
+          - working
+          - reconnect
+          - disconnected
+          title: State
+      additionalProperties: false
+      type: object
+      required:
+      - id
+      - label
+      - created_at
+      - last_used_at
+      - last_write_at
+      - state
+      title: ConnectionView
     ContextPack:
       properties:
         project:
@@ -2051,6 +3161,11 @@ components:
           title: Session Id
         agent_kind:
           $ref: '#/components/schemas/AgentKind'
+        agent_label:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Agent Label
         source_kind:
           $ref: '#/components/schemas/SourceKind'
         source_label:
@@ -2100,6 +3215,26 @@ components:
       - independent
       - is_ebrain_echo
       title: EvidenceView
+    Features:
+      properties:
+        remote_mcp:
+          type: boolean
+          title: Remote Mcp
+        import:
+          type: boolean
+          title: Import
+          default: false
+        verified_tools:
+          items:
+            type: string
+          type: array
+          title: Verified Tools
+          description: Tools the operator has tested against this server.
+      additionalProperties: false
+      type: object
+      required:
+      - remote_mcp
+      title: Features
     ForgetConfirm:
       properties:
         target_kind:
@@ -2404,6 +3539,15 @@ components:
       - edges
       - clusters
       title: GraphPayload
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
     Health:
       properties:
         status:
@@ -2419,6 +3563,481 @@ components:
       - status
       - version
       title: Health
+    ImportBudget:
+      properties:
+        memories_used:
+          type: integer
+          title: Memories Used
+        memories_limit:
+          type: integer
+          title: Memories Limit
+        bytes_used:
+          type: integer
+          title: Bytes Used
+        bytes_limit:
+          type: integer
+          title: Bytes Limit
+      additionalProperties: false
+      type: object
+      required:
+      - memories_used
+      - memories_limit
+      - bytes_used
+      - bytes_limit
+      title: ImportBudget
+    ImportCreate:
+      properties:
+        kind:
+          type: string
+          enum:
+          - CHATGPT
+          - CLAUDE_AI
+          - GITHUB
+          title: Kind
+        label:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: Label
+        project:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: Project
+        parser_version:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: Parser Version
+      additionalProperties: false
+      type: object
+      required:
+      - kind
+      - label
+      - project
+      - parser_version
+      title: ImportCreate
+    ImportEvidence:
+      properties:
+        ref:
+          type: string
+          title: Ref
+        source_kind:
+          type: string
+          title: Source Kind
+        source_label:
+          type: string
+          title: Source Label
+        content:
+          type: string
+          title: Content
+      additionalProperties: false
+      type: object
+      required:
+      - ref
+      - source_kind
+      - source_label
+      - content
+      title: ImportEvidence
+    ImportExtraction:
+      properties:
+        candidates:
+          items:
+            $ref: '#/components/schemas/CandidateClaim'
+          type: array
+          maxItems: 50
+          title: Candidates
+        dry_run:
+          type: boolean
+          title: Dry Run
+          default: false
+      additionalProperties: false
+      type: object
+      required:
+      - candidates
+      title: ImportExtraction
+    ImportExtractionResult:
+      properties:
+        status:
+          type: string
+          enum:
+          - saved
+          - checked
+          - rejected
+          - already_saved
+          title: Status
+        accepted:
+          type: integer
+          title: Accepted
+        rejected:
+          type: integer
+          title: Rejected
+      additionalProperties: false
+      type: object
+      required:
+      - status
+      - accepted
+      - rejected
+      title: ImportExtractionResult
+    ImportJobView:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        kind:
+          type: string
+          enum:
+          - CHATGPT
+          - CLAUDE_AI
+          - GITHUB
+          title: Kind
+        label:
+          type: string
+          title: Label
+        project:
+          type: string
+          title: Project
+        status:
+          type: string
+          enum:
+          - STAGING
+          - WAITING_AGENT
+          - READY
+          - SAVED
+          - UNDONE
+          - DISCARDED
+          - EXPIRED
+          - FAILED
+          title: Status
+        reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reason
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        expires_at:
+          type: string
+          format: date-time
+          title: Expires At
+        parts_total:
+          type: integer
+          title: Parts Total
+        parts_done:
+          type: integer
+          title: Parts Done
+        skipped_injection:
+          type: integer
+          title: Skipped Injection
+        already_imported:
+          type: integer
+          title: Already Imported
+        already_imported_on:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Already Imported On
+        redactions:
+          type: integer
+          title: Redactions
+        over_limit:
+          type: integer
+          title: Over Limit
+        rejected_claims:
+          type: integer
+          title: Rejected Claims
+        skipped_files:
+          items:
+            type: string
+          type: array
+          title: Skipped Files
+        saved:
+          additionalProperties:
+            type: integer
+          type: object
+          title: Saved
+      additionalProperties: false
+      type: object
+      required:
+      - id
+      - kind
+      - label
+      - project
+      - status
+      - reason
+      - created_at
+      - expires_at
+      - parts_total
+      - parts_done
+      - skipped_injection
+      - already_imported
+      - already_imported_on
+      - redactions
+      - over_limit
+      - rejected_claims
+      - skipped_files
+      - saved
+      title: ImportJobView
+    ImportList:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/ImportJobView'
+          type: array
+          title: Items
+        paused:
+          type: boolean
+          title: Paused
+        has_connection:
+          type: boolean
+          title: Has Connection
+        budget:
+          $ref: '#/components/schemas/ImportBudget'
+      additionalProperties: false
+      type: object
+      required:
+      - items
+      - paused
+      - has_connection
+      - budget
+      title: ImportList
+    ImportNextPart:
+      properties:
+        status:
+          type: string
+          enum:
+          - part
+          - finished
+          - nothing_pending
+          - already_being_processed
+          title: Status
+        part_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Part Id
+        progress:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Progress
+        project:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Project
+        source_date:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Source Date
+        evidence:
+          items:
+            $ref: '#/components/schemas/ImportEvidence'
+          type: array
+          title: Evidence
+        existing_names:
+          items:
+            additionalProperties:
+              type: string
+            type: object
+          type: array
+          title: Existing Names
+        instructions:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Instructions
+        note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Note
+      additionalProperties: false
+      type: object
+      required:
+      - status
+      title: ImportNextPart
+    ImportPartInput:
+      properties:
+        source_label:
+          type: string
+          maxLength: 200
+          minLength: 1
+          title: Source Label
+        origin_ref:
+          anyOf:
+          - type: string
+            maxLength: 200
+            minLength: 1
+          - type: 'null'
+          title: Origin Ref
+        source_date:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Source Date
+        content:
+          type: string
+          maxLength: 20000
+          minLength: 1
+          title: Content
+      additionalProperties: false
+      type: object
+      required:
+      - source_label
+      - content
+      title: ImportPartInput
+    ImportParts:
+      properties:
+        parts:
+          items:
+            $ref: '#/components/schemas/ImportPartInput'
+          type: array
+          maxItems: 20
+          minItems: 1
+          title: Parts
+      additionalProperties: false
+      type: object
+      required:
+      - parts
+      title: ImportParts
+    ImportPending:
+      properties:
+        note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Note
+      additionalProperties: false
+      type: object
+      required:
+      - note
+      title: ImportPending
+    ImportPreview:
+      properties:
+        job:
+          $ref: '#/components/schemas/ImportJobView'
+        counts:
+          additionalProperties:
+            type: integer
+          type: object
+          title: Counts
+        items:
+          items:
+            $ref: '#/components/schemas/ImportPreviewItem'
+          type: array
+          title: Items
+        total:
+          type: integer
+          title: Total
+        page:
+          type: integer
+          title: Page
+        pages:
+          type: integer
+          title: Pages
+        before:
+          $ref: '#/components/schemas/ImportBudget'
+        after:
+          $ref: '#/components/schemas/ImportBudget'
+        fits:
+          type: boolean
+          title: Fits
+      additionalProperties: false
+      type: object
+      required:
+      - job
+      - counts
+      - items
+      - total
+      - page
+      - pages
+      - before
+      - after
+      - fits
+      title: ImportPreview
+    ImportPreviewItem:
+      properties:
+        key:
+          type: string
+          title: Key
+        subject:
+          type: string
+          title: Subject
+        predicate:
+          type: string
+          title: Predicate
+        value:
+          type: string
+          title: Value
+        quote:
+          type: string
+          title: Quote
+        source_label:
+          type: string
+          title: Source Label
+        group:
+          type: string
+          enum:
+          - new
+          - confirmed
+          - replaced
+          - conflict
+          - rejected
+          - excluded
+          title: Group
+        explanation:
+          type: string
+          title: Explanation
+      additionalProperties: false
+      type: object
+      required:
+      - key
+      - subject
+      - predicate
+      - value
+      - quote
+      - source_label
+      - group
+      - explanation
+      title: ImportPreviewItem
+    ImportRepository:
+      properties:
+        repository:
+          type: string
+          maxLength: 140
+          minLength: 3
+          title: Repository
+      additionalProperties: false
+      type: object
+      required:
+      - repository
+      title: ImportRepository
+    ImportSelection:
+      properties:
+        excluded:
+          items:
+            type: string
+            maxLength: 20
+          type: array
+          maxItems: 1000
+          title: Excluded
+        page:
+          type: integer
+          maximum: 1000.0
+          minimum: 1.0
+          title: Page
+          default: 1
+      additionalProperties: false
+      type: object
+      title: ImportSelection
     LogoutResult:
       properties:
         confirmed:
@@ -2783,6 +4402,17 @@ components:
           - type: string
           - type: 'null'
           title: Schema Baseline
+        storage:
+          anyOf:
+          - type: string
+            enum:
+            - ok
+            - paused
+            - warning
+            - full
+            - unavailable
+          - type: 'null'
+          title: Storage
       additionalProperties: false
       type: object
       required:
@@ -3038,6 +4668,13 @@ components:
       properties:
         agent_kind:
           $ref: '#/components/schemas/AgentKind'
+        agent_label:
+          anyOf:
+          - type: string
+            maxLength: 60
+            minLength: 1
+          - type: 'null'
+          title: Agent Label
         external_session_id:
           type: string
           maxLength: 200
@@ -3091,6 +4728,11 @@ components:
           title: Session Id
         agent_kind:
           $ref: '#/components/schemas/AgentKind'
+        agent_label:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Agent Label
         title:
           anyOf:
           - type: string
@@ -3451,6 +5093,32 @@ components:
       - UNVERIFIED
       title: TrustClass
       description: Policy input assigned by the rule set from the source kind; a submitter may only lower it.
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
   securitySchemes:
     userSession:
       type: http

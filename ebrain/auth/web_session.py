@@ -19,7 +19,16 @@ from starlette.responses import RedirectResponse, Response
 from starlette.routing import Route
 
 from .browser import FLOW_TTL, MAX_PENDING, record_link
-from .supabase import AuthUnavailable, NotEligible, Principal, SessionTokens, SupabaseAuth, Unauthenticated, pkce_pair
+from .supabase import (
+    AccountDisabled,
+    AuthUnavailable,
+    NotEligible,
+    Principal,
+    SessionTokens,
+    SupabaseAuth,
+    Unauthenticated,
+    pkce_pair,
+)
 
 COOKIE = "__Host-ebsid"
 FLOW_COOKIE = "__Host-ebwflow-"
@@ -29,6 +38,7 @@ ABSOLUTE_TTL = 7 * 24 * 60 * 60
 IDLE_TTL = 24 * 60 * 60
 REFRESH_WINDOW = 60
 MAX_SESSIONS = 4096
+CONSENT_REQUEST = re.compile(r"[A-Za-z0-9_-]{43}", re.ASCII)
 PURGE_INTERVAL = 60
 HEADERS = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"}
 log = logging.getLogger(__name__)
@@ -49,6 +59,7 @@ class Flow:
 @dataclass(repr=False)
 class Session:
     user_id: UUID
+    binding: bytes
     tokens: SessionTokens
     access_expires_at: float
     csrf: str
@@ -105,6 +116,9 @@ class WebSessions:
         verifier, challenge = pkce_pair()
         now = self.clock()
         target = record_link(request.query_params)
+        consent = request.query_params.getlist("consent")
+        if len(consent) == 1 and CONSENT_REQUEST.fullmatch(consent[0]):
+            target = f"/oauth/consent?req={consent[0]}"
         with self._lock:
             for key in [key for key, flow in self._flows.items() if flow.expires_at <= now]:
                 del self._flows[key]
@@ -148,10 +162,14 @@ class WebSessions:
             else:
                 cookie = self._issue(principal, tokens, request.cookies.get(COOKIE, ""))
                 path = "/"
-                if flow.target:
+                if flow.target.startswith("/oauth/consent?req="):
+                    response = RedirectResponse(flow.target, status_code=303, headers=HEADERS)
+                elif flow.target:
                     kind, record = flow.target[1:].split("=", 1)
                     path = f"/records/{kind}/{record}"
-                response = self._redirect(path)
+                    response = self._redirect(path)
+                else:
+                    response = self._redirect(path)
                 _cookie(response, COOKIE, cookie, ABSOLUTE_TTL)
         clear_cookie(response, name)
         return response
@@ -164,9 +182,8 @@ class WebSessions:
             if len(self._sessions) >= MAX_SESSIONS:
                 oldest = min(self._sessions, key=lambda key: self._sessions[key].last_seen)
                 del self._sessions[oldest]
-            self._sessions[_digest(cookie)] = Session(
-                principal.user_id, tokens, now + tokens.expires_in, csrf, now, now
-            )
+            key = _digest(cookie)
+            self._sessions[key] = Session(principal.user_id, key, tokens, now + tokens.expires_in, csrf, now, now)
         return cookie
 
     def _purge(self, now: float) -> None:
@@ -193,16 +210,21 @@ class WebSessions:
             else:
                 self._sessions.pop(key, None)
 
-    def _credentials(self, request: Request) -> tuple[bytes, Session]:
+    def _credentials(self, request: Request, form_csrf: str | None = None) -> tuple[bytes, Session]:
         key = _digest(request.cookies.get(COOKIE, ""))
         session = self._get(key)
         if request.method not in {"GET", "HEAD"}:
             content_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
-            supplied = request.headers.get("x-csrf-token", "").encode()
+            supplied = (request.headers.get("x-csrf-token", "") if form_csrf is None else form_csrf).encode()
             if (
                 request.headers.getlist("origin") != [self.app_url]
                 or request.headers.getlist("sec-fetch-site") not in ([], ["same-origin"])
-                or (getattr(request.state, "has_body", False) and content_type != "application/json")
+                or (form_csrf is not None and content_type != "application/x-www-form-urlencoded")
+                or (
+                    form_csrf is None
+                    and getattr(request.state, "has_body", False)
+                    and content_type != "application/json"
+                )
                 or not hmac.compare_digest(supplied, session.csrf.encode())
             ):
                 raise CsrfRejected
@@ -220,8 +242,25 @@ class WebSessions:
                     session.tokens = rotated
         return session.tokens.access_token
 
-    def authenticate(self, request: Request) -> tuple[Principal, Session]:
-        key, session = self._credentials(request)
+    def authenticate(self, request: Request, *, form_csrf: str | None = None) -> tuple[Principal, Session]:
+        _, session = self._credentials(request, form_csrf)
+        return self._live_principal(session, touch=request.headers.get("x-ebrain-background") != "1"), session
+
+    def live_bindings(self, owner: UUID) -> set[bytes]:
+        """Browser sessions of this account that still back remote credentials. Nothing is refreshed or extended."""
+        with self._lock:
+            now = self.clock()
+            return {key for key, s in self._sessions.items() if s.user_id == owner and not s.expired(now)}
+
+    def authenticate_remote(self, binding: bytes, owner: UUID) -> None:
+        """Revalidate the authorizing session without extending its browser idle limit."""
+        session = self._get(binding)
+        if session.user_id != owner:
+            raise Unauthenticated("web session account changed")
+        self._live_principal(session)
+
+    def _live_principal(self, session: Session, *, touch: bool = False) -> Principal:
+        key = session.binding
         if self.auth is None:
             raise AuthUnavailable
         try:
@@ -229,6 +268,9 @@ class WebSessions:
             principal = self.auth.principal(token)
             if principal.user_id != session.user_id:
                 raise Unauthenticated("web session account changed")
+        except AccountDisabled:
+            self._remove(key, session, everywhere=True)
+            raise
         except (Unauthenticated, NotEligible):
             self._remove(key, session)
             raise
@@ -239,12 +281,20 @@ class WebSessions:
             if self._sessions.get(key) is not session or session.expired(now):
                 self._sessions.pop(key, None)
                 raise Unauthenticated("web session ended")
-            if request.headers.get("x-ebrain-background") != "1":
+            if touch:
                 session.last_seen = max(session.last_seen, now)
-        return principal, session
+        return principal
 
-    def logout(self, request: Request, scope: Literal["local", "global"]) -> bool:
+    def logout(
+        self,
+        request: Request,
+        scope: Literal["local", "global"],
+        *,
+        revoke_connections: Callable[[UUID], None] | None = None,
+    ) -> bool:
         key, session = self._credentials(request)
+        if scope == "global" and revoke_connections is not None:
+            revoke_connections(session.user_id)
         try:
             if self.auth is None:
                 return False

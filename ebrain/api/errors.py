@@ -56,7 +56,13 @@ class Guard:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
-        limit = MAX_SUBMISSION_BODY if scope["path"].endswith("/v1/submissions") else MAX_BODY
+        path = scope["path"]
+        large = (
+            path.endswith("/v1/submissions")
+            or path == "/mcp"
+            or ("/v1/imports/" in path and path.endswith(("/parts", "/extraction", "/preview", "/save")))
+        )
+        limit = MAX_SUBMISSION_BODY if large else MAX_BODY
         too_large = problem(413, "BODY_TOO_LARGE", "The request is too large.")
         declared = dict(scope["headers"]).get(b"content-length", b"")
         if declared.isdigit() and int(declared) > limit:
