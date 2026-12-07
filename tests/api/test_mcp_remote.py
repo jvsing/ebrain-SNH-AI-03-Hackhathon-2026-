@@ -57,8 +57,16 @@ def test_tools_preserve_provenance_and_workspace_isolation(api_database, monkeyp
         session_id = saved["result"]["session_id"]
         session = a.get(f"/v1/sessions/{session_id}")["session"]
         assert session["agent_kind"] == "MCP" and session["agent_label"] == "Other: Obscure Tool 🦉"
-        assert a.get("/v1/connections")["items"][0]["state"] == "working"
-        assert a.get("/v1/connections")["items"][0]["last_write_at"] is not None
+        assert (
+            http.get("/api/v1/connections", headers={"Authorization": f"Bearer {a.token}"}).json()["items"][0]["state"]
+            == "working"
+        )
+        assert (
+            http.get("/api/v1/connections", headers={"Authorization": f"Bearer {a.token}"}).json()["items"][0][
+                "last_write_at"
+            ]
+            is not None
+        )
         assert any(
             c["id"].startswith("source:mcp:") and c["label"] == session["agent_label"]
             for c in a.get("/v1/graph", grouping="source")["clusters"]
@@ -127,4 +135,7 @@ def test_storage_guard_and_client_config_compatibility(api_database, monkeypatch
         config = http.get("/api/v1/client-config")
         assert set(config.json()) == {"supabase_url", "publishable_key"}
         new = http.get("/api/v1/client-config?include_features=true").json()
-        assert new["features"] == {"remote_mcp": True, "import": False} and new["mcp_url"] == RESOURCE
+        assert (
+            new["features"] == {"remote_mcp": True, "import": False, "verified_tools": []}
+            and new["mcp_url"] == RESOURCE
+        )

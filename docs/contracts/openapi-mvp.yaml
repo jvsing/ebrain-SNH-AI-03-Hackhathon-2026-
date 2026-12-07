@@ -2015,6 +2015,7 @@ components:
           enum:
           - connected
           - working
+          - reconnect
           - disconnected
           title: State
       additionalProperties: false
@@ -2257,6 +2258,12 @@ components:
           type: boolean
           title: Import
           default: false
+        verified_tools:
+          items:
+            type: string
+          type: array
+          title: Verified Tools
+          description: Tools the operator has tested against this server.
       additionalProperties: false
       type: object
       required:

@@ -282,3 +282,8 @@ thead { background: var(--surface); }
   .sidebar nav, .sidebar footer { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0.5rem 0 0; }
   .two-columns { grid-template-columns: minmax(0, 1fr); }
 }
+.tool-cards { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.tool-card { display: grid; gap: 0.15rem; min-width: 10rem; padding: 0.7rem 0.9rem; text-align: start; }
+.tool-card[aria-pressed="true"] { border-color: var(--primary); outline: 2px solid var(--primary); }
+.tool-card[aria-disabled="true"] { opacity: 0.6; cursor: default; border-style: dashed; }
+.connection-list { list-style: none; padding: 0; margin: 0; }

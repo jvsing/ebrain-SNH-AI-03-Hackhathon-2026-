@@ -157,7 +157,11 @@ def create_api(runtime: Runtime, sessions: WebSessions | None = None, storage: S
             try:
                 config = views.ClientConfig(supabase_url=public.supabase_url, publishable_key=public.publishable_key)
                 if include_features:
-                    config.features = views.Features(remote_mcp=runtime.settings.remote_mcp, **{"import": False})
+                    config.features = views.Features(
+                        remote_mcp=runtime.settings.remote_mcp,
+                        verified_tools=list(runtime.settings.verified_tools),
+                        **{"import": False},
+                    )
                     config.mcp_url = f"{runtime.settings.app_url}/mcp" if runtime.settings.remote_mcp else None
                 return config
             except ValidationError:
@@ -227,7 +231,7 @@ def create_api(runtime: Runtime, sessions: WebSessions | None = None, storage: S
         @api.get("/v1/connections", operation_id="listConnections")
         def list_connections(caller: Caller) -> views.ConnectionList:
             with database.workspace(caller, notice.NOTICE_VERSION) as ws:
-                return views.ConnectionList(items=connections.list_grants(ws))
+                return views.ConnectionList(items=connections.list_grants(ws, web.live_bindings(caller.user_id)))
 
         @api.delete("/v1/connections/{grant_id}", operation_id="disconnectConnection", status_code=204)
         def disconnect_connection(caller: Caller, grant_id: UUID) -> Response:

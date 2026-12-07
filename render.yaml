@@ -17,6 +17,8 @@ services:
         sync: false
       - key: DATABASE_PASSWORD
         sync: false
+      - key: EBRAIN_VERIFIED_TOOLS
+        sync: false
       - key: EBRAIN_FINGERPRINT_KEY
         generateValue: true
       - key: EBRAIN_REMOTE_MCP

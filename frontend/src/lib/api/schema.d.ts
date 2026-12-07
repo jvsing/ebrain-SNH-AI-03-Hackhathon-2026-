@@ -718,7 +718,7 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "connected" | "working" | "disconnected";
+            state: "connected" | "working" | "reconnect" | "disconnected";
         };
         /**
          * ContextPack
@@ -847,6 +847,11 @@ export interface components {
              * @default false
              */
             import: boolean;
+            /**
+             * Verified Tools
+             * @description Tools the operator has tested against this server.
+             */
+            verified_tools?: string[];
         };
         /** ForgetConfirm */
         ForgetConfirm: {

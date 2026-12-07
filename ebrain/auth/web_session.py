@@ -246,6 +246,12 @@ class WebSessions:
         _, session = self._credentials(request, form_csrf)
         return self._live_principal(session, touch=request.headers.get("x-ebrain-background") != "1"), session
 
+    def live_bindings(self, owner: UUID) -> set[bytes]:
+        """Browser sessions of this account that still back remote credentials. Nothing is refreshed or extended."""
+        with self._lock:
+            now = self.clock()
+            return {key for key, s in self._sessions.items() if s.user_id == owner and not s.expired(now)}
+
     def authenticate_remote(self, binding: bytes, owner: UUID) -> None:
         """Revalidate the authorizing session without extending its browser idle limit."""
         session = self._get(binding)

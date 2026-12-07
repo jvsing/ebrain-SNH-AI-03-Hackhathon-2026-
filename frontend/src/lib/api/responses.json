@@ -577,6 +577,7 @@
           "enum": [
             "connected",
             "working",
+            "reconnect",
             "disconnected"
           ]
         }
@@ -867,6 +868,12 @@
         },
         "import": {
           "type": "boolean"
+        },
+        "verified_tools": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "additionalProperties": false

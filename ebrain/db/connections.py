@@ -265,12 +265,16 @@ def touch(ws: Workspace, grant_id: UUID, *, wrote: bool = False) -> None:
     )
 
 
-def list_grants(ws: Workspace) -> list[ConnectionView]:
+def list_grants(ws: Workspace, live: set[bytes]) -> list[ConnectionView]:
+    """A grant whose authorizing browser session is gone cannot be used until the person reconnects."""
     rows = ws.db.execute(
-        "select id,label,created_at,last_used_at,last_write_at,case when revoked_at is not null then 'disconnected' "
-        "when last_write_at is not null then 'working' else 'connected' end "
-        "from ebrain.mcp_grant where workspace_id = %s order by created_at desc, id",
-        (ws.workspace_id,),
+        "select g.id,g.label,g.created_at,g.last_used_at,g.last_write_at,"
+        "case when g.revoked_at is not null then 'disconnected' "
+        "when not exists (select 1 from ebrain.mcp_token t where t.grant_id = g.id and t.revoked_at is null "
+        "and t.used_at is null and t.expires_at > now() and t.web_binding = any(%s)) then 'reconnect' "
+        "when g.last_write_at is not null then 'working' else 'connected' end "
+        "from ebrain.mcp_grant g where g.workspace_id = %s order by g.created_at desc, g.id",
+        (list(live), ws.workspace_id),
     ).fetchall()
     return [
         ConnectionView(
