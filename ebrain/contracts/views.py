@@ -73,6 +73,9 @@ def is_publishable_key(key: str) -> bool:
 class Features(View):
     remote_mcp: bool
     import_: bool = Field(default=False, alias="import")
+    verified_tools: list[str] = Field(
+        default_factory=list, description="Tools the operator has tested against this server."
+    )
 
 
 class ClientConfig(View):
@@ -279,7 +282,7 @@ class ConnectionView(View):
     created_at: datetime
     last_used_at: datetime | None
     last_write_at: datetime | None
-    state: Literal["connected", "working", "disconnected"]
+    state: Literal["connected", "working", "reconnect", "disconnected"]
 
 
 class ConnectionList(View):

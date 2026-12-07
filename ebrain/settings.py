@@ -8,6 +8,8 @@ from urllib.parse import urlparse
 
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "host.docker.internal"}
 MIN_FINGERPRINT_KEY = 32  # characters; Render generates a 256-bit value
+# Website cards that stay hidden until the operator has tested the tool. "cursor-link" is its one-click link.
+VERIFIABLE_TOOLS = frozenset({"claude", "chatgpt", "cursor", "cursor-link", "hermes", "codex", "claude-code"})
 
 
 class ConfigurationError(Exception):
@@ -41,6 +43,7 @@ class Settings:
     guard_pause_pct: int = 80
     guard_warn_pct: int = 90
     guard_full_pct: int = 95
+    verified_tools: tuple[str, ...] = ()
 
 
 def _is_privileged_key(key: str) -> bool:
@@ -127,7 +130,13 @@ def load(env: Mapping[str, str]) -> Settings:
     if db_limit <= 0 or not 0 < pause <= warn <= full <= 100:
         raise ConfigurationError("Storage guard thresholds are out of order or the database limit is invalid")
 
+    verified = tuple(t for t in (part.strip().lower() for part in get("EBRAIN_VERIFIED_TOOLS").split(",")) if t)
+    unknown = set(verified) - VERIFIABLE_TOOLS
+    if unknown:
+        raise ConfigurationError(f"EBRAIN_VERIFIED_TOOLS accepts only: {', '.join(sorted(VERIFIABLE_TOOLS))}")
+
     return Settings(
+        verified_tools=verified,
         app_url=app_url,
         port=port,
         local=local,

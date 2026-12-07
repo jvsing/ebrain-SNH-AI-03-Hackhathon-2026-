@@ -113,6 +113,9 @@ database. `python scripts/render_sql.py 0002:0003` prints the current migration.
 
 ## Remote MCP in development
 
+`EBRAIN_VERIFIED_TOOLS` lists the tools you tested against this server (`claude`, `chatgpt`, `cursor`,
+`cursor-link`, `hermes`, `codex`, `claude-code`). The Connect page offers a web tool only when it is listed.
+
 Set `EBRAIN_REMOTE_MCP=on` on a disposable instance with migration `0003` and a configured test auth provider.
 Use the site's origin for `APP_URL`. The endpoint is `<APP_URL>/mcp`. The hosted flag starts off.
 

@@ -7,6 +7,8 @@ import { RequestError, RequestPending } from "../../components/RequestState";
 import { api, ApiFailure, responseData } from "../../lib/api/client";
 import type { Schema } from "../../lib/api/types";
 import Received from "./Received";
+import { TOOLS } from "./connect-state";
+import Universal, { ToolCards } from "./Universal";
 
 function Step({ number, title, children }: { number: number; title: string; children: ReactNode }) {
   return <section className="card step" aria-labelledby={`step-${number}`}>
@@ -169,11 +171,28 @@ export default function Connect() {
   const setup = useQuery({
     queryKey: ["setup"], queryFn: async ({ signal }) => responseData(await api.GET("/api/v1/setup", { signal })),
   });
+  const config = useQuery({
+    queryKey: ["client-config"],
+    queryFn: async ({ signal }) => responseData(await api.GET("/api/v1/client-config", {
+      signal, params: { query: { include_features: true } },
+    })),
+  });
+  const account = useQuery({
+    queryKey: ["me"], queryFn: async ({ signal }) => responseData(await api.GET("/api/v1/me", { signal })),
+  });
+  const features = config.data?.features;
+  const url = features?.remote_mcp ? config.data?.mcp_url : undefined;
+  const steps = setup.isSuccess ? <ConnectSteps setup={setup.data} /> : null;
   return <div className="stack page-stack">
-    <PageHeader title="Connect your AI agents" help={PAGE_HELP.connect} />
-    <p>Four steps, about five minutes. Connecting an agent creates no memory by itself.</p>
+    <PageHeader title="Connect your AI agents" help={url ? PAGE_HELP.connectAny : PAGE_HELP.connect} />
     {setup.isPending && <RequestPending label="Loading setup commands" />}
     {setup.isError && <RequestError error={setup.error} retry={() => void setup.refetch()} />}
-    {setup.isSuccess && <ConnectSteps setup={setup.data} />}
+    {url
+      ? <Universal url={url} verified={features?.verified_tools ?? []} login={account.data?.github_login} local={steps} />
+      : !config.isPending && <>
+        <p>Four steps, about five minutes. Connecting an agent creates no memory by itself.</p>
+        {steps}
+        <ToolCards tools={TOOLS.filter((tool) => tool.soon)} choose={() => undefined} />
+      </>}
   </div>;
 }

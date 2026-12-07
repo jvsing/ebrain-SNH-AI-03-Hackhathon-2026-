@@ -100,3 +100,7 @@ label and its own session and idempotency namespaces. The public submissions rou
 | `POST /api/v1/session/logout-all` | Revokes all of the user's remote grants, including while the remote feature is disabled. |
 | `GET /api/v1/evidence/{snapshot_id}?agent_labels=true` | Opt-in remote provenance for bearer callers. Browser cookie responses already include it. |
 | `GET /api/ready` | Reports the `0003` baseline and the storage guard state. |
+
+A connection's `state` is `connected`, `working`, `reconnect` (the browser session that approved it is gone, so the
+tool is refused until it signs in again) or `disconnected`. `features.verified_tools` names the tools the operator
+has tested.
