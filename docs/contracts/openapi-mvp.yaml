@@ -1826,7 +1826,7 @@ paths:
       tags:
       - memory
       summary: List Conflicts
-      description: There is no "pick a winner" operation; conflicts resolve through evidence (BR-009).
+      description: E-BRAIN never picks a winner by itself (BR-009); the owner can, with resolveConflict.
       operationId: listConflicts
       security:
       - userSession: []
@@ -1889,6 +1889,78 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
           description: Service Unavailable
+  /api/v1/conflicts/resolve:
+    post:
+      tags:
+      - memory
+      summary: Resolve Conflict
+      description: 'Records the owner''s decision as evidence. Website sessions only: an agent is refused.'
+      operationId: resolveConflict
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolveRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResolveResult'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - userSession: []
+      - webSession: []
+        webCsrf: []
   /api/v1/sessions:
     get:
       tags:
@@ -2842,6 +2914,11 @@ components:
             $ref: '#/components/schemas/Conflict'
           type: array
           title: Items
+        resolved:
+          items:
+            $ref: '#/components/schemas/ResolvedConflict'
+          type: array
+          title: Resolved
       additionalProperties: false
       type: object
       required:
@@ -4046,6 +4123,12 @@ components:
             $ref: '#/components/schemas/MemorySummary'
           type: array
           title: Items
+        origins:
+          additionalProperties:
+            $ref: '#/components/schemas/Origin'
+          type: object
+          title: Origins
+          description: Keyed by memory ID.
         valid_at:
           type: string
           format: date-time
@@ -4217,6 +4300,36 @@ components:
       - version
       - text
       title: NoticeView
+    Origin:
+      properties:
+        quote:
+          type: string
+          title: Quote
+        session_id:
+          type: string
+          format: uuid
+          title: Session Id
+        session_title:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Session Title
+        agent_kind:
+          $ref: '#/components/schemas/AgentKind'
+        observed_at:
+          type: string
+          format: date-time
+          title: Observed At
+      additionalProperties: false
+      type: object
+      required:
+      - quote
+      - session_id
+      - session_title
+      - agent_kind
+      - observed_at
+      title: Origin
+      description: Where a memory last got its support, so that a list can say what a value is about.
     PlatformCommands:
       properties:
         windows:
@@ -4356,6 +4469,148 @@ components:
       - QUARANTINE
       - DISPUTE
       title: ResolutionAction
+    ResolveRequest:
+      properties:
+        memory_id:
+          type: string
+          format: uuid
+          title: Memory Id
+          description: The claim chosen or rejected, or any claim of the conflict for an own answer.
+        choice:
+          type: string
+          enum:
+          - KEEP
+          - OWN_ANSWER
+          - REJECT
+          title: Choice
+        value:
+          anyOf:
+          - type: string
+            maxLength: 2000
+            minLength: 1
+          - type: 'null'
+          title: Value
+        evidence:
+          type: string
+          maxLength: 20000
+          title: Evidence
+          default: ''
+        dry_run:
+          type: boolean
+          title: Dry Run
+          default: false
+        idempotency_key:
+          type: string
+          maxLength: 100
+          minLength: 8
+          title: Idempotency Key
+      additionalProperties: false
+      type: object
+      required:
+      - memory_id
+      - choice
+      - idempotency_key
+      title: ResolveRequest
+      description: The owner's decision about one conflict. Only the answer changes memory; the note is stored as
+        text.
+    ResolveResult:
+      properties:
+        dry_run:
+          type: boolean
+          title: Dry Run
+        settled:
+          type: boolean
+          title: Settled
+          description: False when something on this topic is still unsettled afterwards.
+        current:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Current
+        set_aside:
+          items:
+            type: string
+          type: array
+          title: Set Aside
+        problem:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Problem
+          description: Why the decision could not be recorded.
+      additionalProperties: false
+      type: object
+      required:
+      - dry_run
+      - settled
+      - current
+      - set_aside
+      title: ResolveResult
+    ResolvedConflict:
+      properties:
+        memory_id:
+          type: string
+          format: uuid
+          title: Memory Id
+        kind:
+          type: string
+          enum:
+          - DISPUTED
+          - QUARANTINED
+          - NEEDS_REVIEW
+          title: Kind
+        project:
+          type: string
+          title: Project
+        subject:
+          type: string
+          title: Subject
+        predicate:
+          type: string
+          title: Predicate
+        scope:
+          additionalProperties:
+            type: string
+          type: object
+          title: Scope
+        chosen:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Chosen
+          description: Null when the owner only rejected a claim.
+        set_aside:
+          items:
+            type: string
+          type: array
+          title: Set Aside
+        note:
+          type: string
+          title: Note
+        decided_at:
+          type: string
+          format: date-time
+          title: Decided At
+        session_id:
+          type: string
+          format: uuid
+          title: Session Id
+      additionalProperties: false
+      type: object
+      required:
+      - memory_id
+      - kind
+      - project
+      - subject
+      - predicate
+      - scope
+      - chosen
+      - set_aside
+      - note
+      - decided_at
+      - session_id
+      title: ResolvedConflict
+      description: A conflict the owner decided, as long as the decision still stands.
     SessionDetail:
       properties:
         session:
@@ -4498,6 +4753,22 @@ components:
         evidence_count:
           type: integer
           title: Evidence Count
+        highlights:
+          items:
+            type: string
+          type: array
+          title: Highlights
+          description: Up to three memories this session supports.
+        memory_count:
+          type: integer
+          title: Memory Count
+          default: 0
+        preview:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Preview
+          description: Start of the first evidence item.
       additionalProperties: false
       type: object
       required:

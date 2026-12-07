@@ -36,7 +36,7 @@ from ebrain.imports.guard import StorageGuard
 from ebrain.runtime import Runtime
 from ebrain.setup_info import setup_info
 
-from . import demo, imports, mesh, notice, present, service
+from . import demo, imports, mesh, notice, present, resolve, service
 from .errors import ApiError, Guard, not_found, problem
 
 bearer = HTTPBearer(auto_error=False)
@@ -347,6 +347,13 @@ def _memory_routes(
     def list_conflicts(caller: Caller, project: str | None = None) -> views.ConflictList:
         service.require_storable(project or "")
         return present.conflicts(records_of(caller), project)
+
+    @api.post("/v1/conflicts/resolve", operation_id="resolveConflict")
+    def resolve_conflict(request: Request, caller: Caller, body: views.ResolveRequest) -> views.ResolveResult:
+        if "authorization" in request.headers:
+            raise ApiError(403, "WEBSITE_ONLY", "Only you can decide a conflict, on the website.")
+        with own(caller, write=not body.dry_run) as ws:
+            return resolve.resolve(ws, body, fingerprint_key())
 
     @api.get("/v1/sessions", operation_id="listSessions")
     def list_sessions(

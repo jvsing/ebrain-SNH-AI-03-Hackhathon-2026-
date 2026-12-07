@@ -28,10 +28,15 @@ export function DesktopNotice() {
   return <p className="desktop-notice">E-BRAIN is designed for desktop. Phones and tablets are not supported.</p>;
 }
 
+function NotFound() {
+  return <><h1>Page not found</h1><p><Link to="/">Return home</Link></p></>;
+}
+
 export default function Shell({ me }: { me: Schema<"Me"> }) {
   const { check, signOut, csrfRejected, dismissCsrf } = useSession();
   const location = useLocation();
-  const importing = useFeatures().data?.features?.import === true;
+  const features = useFeatures();
+  const importing = features.data?.features?.import === true;
   const navigate = useNavigate();
   const [confirm, setConfirm] = useState(false);
   const [theme, updateTheme] = useState(currentTheme);
@@ -92,17 +97,17 @@ export default function Shell({ me }: { me: Schema<"Me"> }) {
             <Route index element={target ? <Navigate replace to={`/records/${target.kind}/${target.id}`} /> : <Home me={me} />} />
             <Route path="sign-in" element={<Navigate replace to="/" />} />
             <Route path="connect" element={<Connect />} />
-            <Route path="import" element={<Import />} />
+            <Route path="import" element={features.isSuccess && !importing ? <NotFound /> : <Import />} />
             <Route path="mesh" element={<MeshPage />} />
             <Route path="activity/sessions/:id?" element={<Sources />} />
-            <Route path="activity/conflicts" element={<Conflicts />} />
+            <Route path="activity/conflicts/:kind?" element={<Conflicts />} />
             <Route path="activity/history" element={<History />} />
             <Route path="records" element={<Records />} />
             <Route path="records/:kind/:id" element={<Records />} />
             <Route path="add" element={<AddMemory />} />
             <Route path="coming-soon" element={<ComingSoon />} />
             <Route path="compatibility" element={<Compatibility />} />
-            <Route path="*" element={<><h1>Page not found</h1><p><Link to="/">Return home</Link></p></>} />
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>
       </AddContext.Provider>

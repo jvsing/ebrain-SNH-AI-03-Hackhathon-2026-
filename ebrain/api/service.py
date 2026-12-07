@@ -19,13 +19,15 @@ from ebrain.engine import (
     RevisionConflict,
     contexts_needed,
     in_scope,
+    normalize,
     rank_memories,
     screening,
 )
+from ebrain.engine.rules import RESERVED_ORIGIN
 
 from .errors import ApiError, not_found
 from .ids import new_id
-from .present import Records, commit_clock, evidence_view, read_clock, recorded, summary
+from .present import Records, commit_clock, evidence_view, origins, read_clock, recorded, summary
 
 MAX_ANSWERS = 10
 _YEARS = range(1000, 9000)  # outside it, time zone arithmetic can leave the range the runtime can read back
@@ -115,9 +117,20 @@ def _session_of(state: WorkspaceState, submission: Submission, changes: ChangeSe
     )
 
 
-def submit(ws: Workspace, submission: Submission, key: bytes, known: WorkspaceState | None = None) -> Submitted:
+def submit(
+    ws: Workspace,
+    submission: Submission,
+    key: bytes,
+    known: WorkspaceState | None = None,
+    *,
+    decision: bool = False,
+) -> Submitted:
     """Idempotent by key. A dry run neither stores nor consumes it. Needs the exclusive lock unless a dry run."""
     require_storable(submission.model_dump())
+    if not decision and any(
+        normalize.text(e.origin_ref or "").startswith(RESERVED_ORIGIN) for e in submission.evidence
+    ):
+        raise ApiError(422, "RESERVED_ORIGIN", "An origin starting with ebrain: is reserved.")
     key_hash = _digest(key, "idempotency", submission.idempotency_key)
     body = json.dumps(submission.model_dump(mode="json"), sort_keys=True, ensure_ascii=False)
     body_hash = _digest(key, "body", body)
@@ -164,9 +177,14 @@ def memory_list(
         ordered = [r.memory for r in rank_memories(found, q, state)]
     else:
         ordered = sorted(found, key=lambda m: m.version.known_from, reverse=True)
-    items = [summary(m) for m in ordered if status is None or m.status is status]
+    shown = [m for m in ordered if status is None or m.status is status][:limit]
+    records = Records(state, clocks.known_at)
     return v.MemoryList(
-        items=items[:limit], valid_at=clocks.valid_at, known_at=clocks.known_at, revision=state.revision
+        items=[summary(m) for m in shown],
+        origins=origins(records, shown, clocks.known_at),
+        valid_at=clocks.valid_at,
+        known_at=clocks.known_at,
+        revision=state.revision,
     )
 
 

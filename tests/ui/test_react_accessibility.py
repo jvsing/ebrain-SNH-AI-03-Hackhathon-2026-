@@ -49,6 +49,7 @@ def test_desktop_pages_have_no_serious_axe_violations(ui_site, ui_page, theme, w
         "/activity/sessions": "Sources and sessions",
         f"/activity/sessions/{seeded['session_id']}": "Original evidence",
         "/activity/conflicts": "Conflicts",
+        "/activity/conflicts/disputed": "Disputed",
         "/activity/history": "History",
         "/records": "Evidence",
         f"/records/memory/{memory}": "Memory record",
@@ -64,9 +65,8 @@ def test_desktop_pages_have_no_serious_axe_violations(ui_site, ui_page, theme, w
             assert background == ("rgb(10, 10, 10)" if theme == "light" else "rgb(26, 26, 26)")
         if path == "/mesh":
             expect(ui_page.get_by_role("searchbox", name="Find in your memory")).to_be_visible()
-        if path == "/activity/conflicts":
-            ui_page.locator("summary", has_text="Quotes and sources").first.click()
-            ui_page.locator("summary", has_text="Source details").first.click()
+        if path == "/activity/conflicts/disputed":
+            ui_page.get_by_role("button", name="Write my own decision").click()
         check_axe(ui_page)
     ui_page.goto(f"{ui_site}/activity/sessions/{seeded['session_id']}")
     ui_page.get_by_role("button", name="Add a memory from a quote in this session").click()

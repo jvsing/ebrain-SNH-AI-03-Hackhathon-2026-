@@ -9,7 +9,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
-from .submission import MAX_CANDIDATES, MAX_CONTENT, CandidateClaim, ShortText
+from .submission import MAX_CANDIDATES, MAX_CONTENT, CandidateClaim, ShortText, ValueText
 from .vocabulary import (
     AgentKind,
     ClaimLayer,
@@ -211,8 +211,19 @@ class MemorySummary(View):
     )
 
 
+class Origin(View):
+    """Where a memory last got its support, so that a list can say what a value is about."""
+
+    quote: str
+    session_id: UUID
+    session_title: str | None
+    agent_kind: AgentKind
+    observed_at: datetime
+
+
 class MemoryList(View):
     items: list[MemorySummary]
+    origins: dict[str, Origin] = Field(default_factory=dict, description="Keyed by memory ID.")
     valid_at: datetime
     known_at: datetime
     revision: int
@@ -270,6 +281,9 @@ class SessionSummary(View):
     author_label: str | None
     submitted_at: datetime
     evidence_count: int
+    highlights: list[str] = Field(default_factory=list, description="Up to three memories this session supports.")
+    memory_count: int = 0
+    preview: str | None = Field(default=None, description="Start of the first evidence item.")
 
 
 class SessionList(View):
@@ -371,8 +385,44 @@ class Conflict(View):
     kind: Literal["DISPUTED", "QUARANTINED", "NEEDS_REVIEW"]
 
 
+class ResolvedConflict(View):
+    """A conflict the owner decided, as long as the decision still stands."""
+
+    memory_id: UUID
+    kind: Literal["DISPUTED", "QUARANTINED", "NEEDS_REVIEW"]
+    project: str
+    subject: str
+    predicate: str
+    scope: dict[str, str]
+    chosen: str | None = Field(description="Null when the owner only rejected a claim.")
+    set_aside: list[str]
+    note: str
+    decided_at: datetime
+    session_id: UUID
+
+
 class ConflictList(View):
     items: list[Conflict]
+    resolved: list[ResolvedConflict] = Field(default_factory=list)
+
+
+class ResolveRequest(View):
+    """The owner's decision about one conflict. Only the answer changes memory; the note is stored as text."""
+
+    memory_id: UUID = Field(description="The claim chosen or rejected, or any claim of the conflict for an own answer.")
+    choice: Literal["KEEP", "OWN_ANSWER", "REJECT"]
+    value: ValueText | None = None
+    evidence: Annotated[str, StringConstraints(max_length=20_000)] = ""
+    dry_run: bool = False
+    idempotency_key: Annotated[str, StringConstraints(min_length=8, max_length=100)]
+
+
+class ResolveResult(View):
+    dry_run: bool
+    settled: bool = Field(description="False when something on this topic is still unsettled afterwards.")
+    current: str | None
+    set_aside: list[str]
+    problem: str | None = Field(default=None, description="Why the decision could not be recorded.")
 
 
 class ForgetRequest(View):
