@@ -10,7 +10,10 @@
 
 ---
 
-## Execution record (added 7 Dec 2026, after the build)
+## Execution record
+
+**Release scope (7 Dec 2026):** Phase 1 and 2 only. Phase 3 stays implemented and off (DR-11).
+ (added 7 Dec 2026, after the build)
 
 **Read this first.** The owner replaced the phase gates with one consolidated release
 ([decision DR-3](decision-register.md)). Phases 1 to 3 are implemented and merged into `develop`. Nothing is

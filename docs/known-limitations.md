@@ -147,6 +147,8 @@ Streamlit pages cannot decide conflicts.
 
 ## Universal Connect and Import (built 7 Dec 2026, not released)
 
+The first release ships remote MCP and the Connect page only. Import is off; U3 to U9 and U11 apply once it is on.
+
 | ID | Limit |
 |---|---|
 | U1 | A remote tool must sign in again after the server sleeps or restarts, among other events ([DR-4](decision-register.md#dr-4-reconnecting-after-sleep-or-restart)) |
