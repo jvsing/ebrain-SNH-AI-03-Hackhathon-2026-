@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 from api_world import claim, runtime_upgrade
-from api_world import environment as test_environment
+from api_world import environment as service_environment
 from starlette.testclient import TestClient
 
 from ebrain.api import service as memory_service
@@ -450,7 +450,7 @@ def test_documents_are_collected_by_note(service):  # S5
     # Old import records still appear in Mesh. The public submission route reserves this identity for the server.
     imported["session"]["agent_kind"] = "IMPORT"
     del imported["session"]["title"]
-    settings = load(test_environment(service.name))
+    settings = load(service_environment(service.name))
     database = Database(settings.database)
     assert settings.fingerprint_key is not None
     with database.workspace(service.auth.client.principal(user.token), NOTICE_VERSION, write=True) as ws:
