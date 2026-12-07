@@ -12,7 +12,7 @@ from starlette.routing import Route
 from ebrain.api.errors import ApiError
 from ebrain.api.notice import NOTICE_VERSION
 from ebrain.auth.supabase import AuthUnavailable, NotEligible, Principal, Unauthenticated
-from ebrain.auth.web_session import CONSENT_REQUEST, HEADERS, START_PATH, CsrfRejected, WebSessions
+from ebrain.auth.web_session import CONSENT_REQUEST, HEADERS, START_PATH, CsrfRejected, Session, WebSessions
 from ebrain.db import connections
 from ebrain.db.access import NoticeRequired
 from ebrain.remote.oauth import SCOPES, OAuthProvider, Pending
@@ -49,7 +49,7 @@ def _expired() -> Response:
     return _page("<p>This request expired. Start the connection again in your tool.</p>", 400)
 
 
-def _issue(provider: OAuthProvider, principal: Principal, pending: Pending) -> str:
+def _issue(provider: OAuthProvider, principal: Principal, pending: Pending, session: Session) -> str:
     params = pending.params
     with provider.database.workspace(principal, NOTICE_VERSION) as ws:
         provider.guard.require_writable(ws.db)
@@ -61,6 +61,7 @@ def _issue(provider: OAuthProvider, principal: Principal, pending: Pending) -> s
             params.code_challenge,
             str(params.redirect_uri),
             params.redirect_uri_provided_explicitly,
+            session.binding,
         )
 
 
@@ -129,7 +130,7 @@ def consent_route(provider: OAuthProvider, sessions: WebSessions) -> Route:
             location = construct_redirect_uri(redirect, error="access_denied", state=params.state)
         else:
             try:
-                code = await to_thread.run_sync(_issue, provider, principal, pending)
+                code = await to_thread.run_sync(_issue, provider, principal, pending, session)
             except NoticeRequired:
                 return notice()
             except connections.InvalidCredential:

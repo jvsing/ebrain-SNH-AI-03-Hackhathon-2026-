@@ -13,7 +13,6 @@ from mcp.server.auth.handlers.register import RegistrationHandler
 from mcp.server.auth.handlers.revoke import RevocationHandler
 from mcp.server.auth.handlers.token import TokenErrorResponse, TokenHandler
 from mcp.server.auth.middleware.client_auth import AuthenticationError, ClientAuthenticator
-from mcp.server.auth.provider import ProviderTokenVerifier
 from mcp.server.auth.routes import build_metadata, cors_middleware
 from mcp.server.auth.settings import AuthSettings, ClientRegistrationOptions, RevocationOptions
 from mcp.server.mcpserver import MCPServer
@@ -180,7 +179,7 @@ def _oauth_routes(provider: OAuthProvider, settings: Settings, auth: AuthSetting
 
 def build_remote(settings: Settings, sessions: WebSessions, guard: StorageGuard) -> tuple[ASGIApp, MCPServer[Any]]:
     database = Database(settings.database)
-    provider = OAuthProvider(database, guard, settings.app_url, settings.fingerprint_key)
+    provider = OAuthProvider(database, guard, sessions, settings.fingerprint_key)
     auth = TypeAdapter(AuthSettings).validate_python(
         {
             "issuer_url": settings.app_url,
@@ -195,7 +194,7 @@ def build_remote(settings: Settings, sessions: WebSessions, guard: StorageGuard)
         version=__version__,
         log_level="WARNING",
         auth=auth,
-        token_verifier=ProviderTokenVerifier(provider),
+        token_verifier=provider,
     )
     register_tools(server, RemoteBackend(database, guard, settings))
     netloc = urlsplit(settings.app_url).netloc

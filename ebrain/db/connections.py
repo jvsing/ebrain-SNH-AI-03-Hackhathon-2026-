@@ -39,6 +39,7 @@ class TokenRow:
     code_challenge: str | None
     redirect_uri: str | None
     redirect_explicit: bool | None
+    web_binding: bytes | None
 
 
 @dataclass(frozen=True)
@@ -99,6 +100,7 @@ def _issue(
     resource: str,
     scopes: list[str],
     ttl: int,
+    web_binding: bytes,
     challenge: str | None = None,
     redirect: str | None = None,
     explicit: bool | None = None,
@@ -106,15 +108,35 @@ def _issue(
     token = secrets.token_urlsafe(32)
     db.execute(
         "insert into ebrain.mcp_token (token_hash,kind,user_id,grant_id,client_id,resource,scopes,expires_at,"
-        "code_challenge,redirect_uri,redirect_uri_explicit) "
-        "values (%s,%s,%s,%s,%s,%s,%s,now()+make_interval(secs=>%s),%s,%s,%s)",
-        (digest(token), kind, user_id, grant_id, client_id, resource, scopes, ttl, challenge, redirect, explicit),
+        "code_challenge,redirect_uri,redirect_uri_explicit,web_binding) "
+        "values (%s,%s,%s,%s,%s,%s,%s,now()+make_interval(secs=>%s),%s,%s,%s,%s)",
+        (
+            digest(token),
+            kind,
+            user_id,
+            grant_id,
+            client_id,
+            resource,
+            scopes,
+            ttl,
+            challenge,
+            redirect,
+            explicit,
+            web_binding,
+        ),
     )
     return token
 
 
 def issue_code(
-    ws: Workspace, client_id: str, resource: str, scopes: list[str], challenge: str, redirect: str, explicit: bool
+    ws: Workspace,
+    client_id: str,
+    resource: str,
+    scopes: list[str],
+    challenge: str,
+    redirect: str,
+    explicit: bool,
+    web_binding: bytes,
 ) -> str:
     if not ws.db.execute("select 1 from ebrain.mcp_client where client_id = %s for key share", (client_id,)).fetchone():
         raise InvalidCredential
@@ -127,6 +149,7 @@ def issue_code(
         resource=resource,
         scopes=scopes,
         ttl=CODE_TTL,
+        web_binding=web_binding,
         challenge=challenge,
         redirect=redirect,
         explicit=explicit,
@@ -136,7 +159,7 @@ def issue_code(
 def token_row(db: Connection, token_hash: str, kind: Kind, resource: str) -> TokenRow | None:
     found = db.execute(
         "select user_id,grant_id,client_id,resource,scopes,expires_at,"
-        "code_challenge,redirect_uri,redirect_uri_explicit "
+        "code_challenge,redirect_uri,redirect_uri_explicit,web_binding "
         "from ebrain.mcp_token where token_hash = %s and kind = %s and resource = %s "
         "and revoked_at is null and used_at is null and expires_at > now()",
         (token_hash, kind, resource),
@@ -181,11 +204,11 @@ def exchange(
     token_hash = digest(raw)
     with database.by_token(token_hash) as db:
         token = token_row(db, token_hash, kind, resource)
-        if token is None or token.client_id != client_id:
+        if token is None or token.client_id != client_id or token.web_binding is None:
             raise InvalidCredential
         if kind == "CODE":
             # Serialize new grants with sign-out everywhere, including codes issued before sign-out.
-            db.execute("select 1 from ebrain.user_profile where user_id = %s for update", (token.user_id,))
+            db.execute("select 1 from ebrain.user_profile where user_id = %s for no key update", (token.user_id,))
             if not db.execute(
                 "select 1 from ebrain.mcp_client where client_id = %s for update", (client_id,)
             ).fetchone():
@@ -213,6 +236,7 @@ def exchange(
             resource=resource,
             scopes=granted_scopes,
             ttl=ACCESS_TTL,
+            web_binding=token.web_binding,
         )
         refresh = _issue(
             db,
@@ -223,6 +247,7 @@ def exchange(
             resource=resource,
             scopes=granted_scopes,
             ttl=REFRESH_TTL,
+            web_binding=token.web_binding,
         )
     return access, refresh, granted_scopes
 
@@ -266,9 +291,27 @@ def revoke_grant(db: Connection, grant_id: UUID) -> bool:
     return found is not None
 
 
+def revoke_binding(database: Database, user_id: UUID, binding: bytes) -> None:
+    with database.transaction(user_id) as db:
+        # Match the exchange lock order so a refresh cannot create a successor behind this revocation.
+        db.execute("select 1 from ebrain.user_profile where user_id = %s for no key update", (user_id,))
+        db.execute("select id from ebrain.mcp_grant where user_id = %s order by id for update", (user_id,))
+        db.execute(
+            "update ebrain.mcp_token set revoked_at = now() "
+            "where user_id = %s and web_binding = %s and revoked_at is null",
+            (user_id, binding),
+        )
+        db.execute(
+            "update ebrain.mcp_grant g set revoked_at = now() where user_id = %s and revoked_at is null "
+            "and not exists (select 1 from ebrain.mcp_token t where t.grant_id = g.id "
+            "and t.revoked_at is null and t.used_at is null and t.expires_at > now())",
+            (user_id,),
+        )
+
+
 def revoke_all(database: Database, user_id: UUID) -> None:
     with database.transaction(user_id) as db:
-        db.execute("select 1 from ebrain.user_profile where user_id = %s for update", (user_id,))
+        db.execute("select 1 from ebrain.user_profile where user_id = %s for no key update", (user_id,))
         db.execute(
             "update ebrain.mcp_grant set revoked_at = now() where user_id = %s and revoked_at is null",
             (user_id,),

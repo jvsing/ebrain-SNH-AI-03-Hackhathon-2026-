@@ -151,8 +151,8 @@ def test_connections_merge_disconnect_and_logout_all(api_database):
         csrf = http.get("/api/v1/session").json()["csrf_token"]
         headers = {"Origin": ORIGIN, "X-CSRF-Token": csrf}
         assert http.post("/api/v1/session/logout", headers=headers).status_code == 200
-        assert rpc(http, fresh["access_token"], "tools/list").status_code == 200
-        sign_in(http, service, a)
+        assert rpc(http, fresh["access_token"], "tools/list").status_code == 401
+        fresh = connect(http, service, a, "Cursor")
         headers["X-CSRF-Token"] = http.get("/api/v1/session").json()["csrf_token"]
         assert http.post("/api/v1/session/logout-all", headers=headers).status_code == 200
         assert rpc(http, fresh["access_token"], "tools/list").status_code == 401

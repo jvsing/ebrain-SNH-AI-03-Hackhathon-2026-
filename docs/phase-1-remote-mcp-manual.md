@@ -9,7 +9,7 @@ Phase 1 adds remote MCP, OAuth consent, named tool provenance and connection man
 | 1.1 · Migration | Migration `0003` adds `memory_session.agent_label`, widens the `agent_kind` check, and creates the remote connection tables and future import tables. It enables and forces row-level security. The hosted SQL batch and a disposable PostgreSQL upgrade test are included. [Migration](../ebrain/db/migrations/versions/0003_connect_import.py) · [SQL batch](../deploy/sql/0003.sql) |
 | 1.2 · Identity | Named remote tools use `AgentKind.MCP`. Known names map to fixed labels and other names are sanitized. The website's Sources and Mesh show the tool's label. Public submissions cannot set `MCP`, `IMPORT` or a tool label. |
 | 1.3–1.4 · OAuth and consent | Dynamic client registration, S256 PKCE, HTTPS and loopback redirect validation, pilot-notice checks and account-specific consent. The database stores credential hashes. A five-minute code is single-use, access lasts one hour, and refresh lasts 30 days with rotation. A connection is created when the tool exchanges the code. |
-| 1.5 · Tools | `/mcp` exposes the six existing tool names over stateless Streamable HTTP. Remote tools use the same memory services and run within the grant owner's workspace. A restart clears pending consent. Issued credentials survive restarts. |
+| 1.5 · Tools | `/mcp` exposes the six existing tool names over stateless Streamable HTTP. Remote tools use the same memory services and run within the grant owner's workspace. Every MCP request and token exchange rechecks the original browser session with Supabase. A restart clears that session and requires reconnection. |
 | 1.6 · Connections and storage | The API lists and revokes connections and records activity. **Sign out everywhere** revokes all of the account's remote connections. The storage guard reports its state on `/api/ready`, refuses writes that add data at the hard stop, and keeps reads, Forget and revocation available. Ask writes a snapshot and observes the hard stop. |
 | 1.7 · Verification and evidence | The local acceptance script adds a synthetic OAuth flow with a save, read, disconnect and cleanup. The [spike worksheet](evidence/spike-1-remote-mcp.md) is ready for production results. |
 
@@ -45,9 +45,15 @@ If the feature commit is still local, publish `feat/remote-mcp` to the existing 
 git push -u origin feat/remote-mcp
 ```
 
-### 1. Review the P4 trade-off and approve Gate 1
+### 1. Verify account revocation before approving Gate 1
 
-Remote credentials are checked in E-BRAIN's database. A ban or deletion in Supabase alone can leave a connected tool able to read and write, including by refreshing its credential. The operator must revoke the affected account's remote grants and outstanding codes when banning it. The existing login paths still check Supabase. Reply **P4 accepted** or **P4 refused**. If accepted, review the Phase 1 pull request and its GitHub Actions results and give **Gate 1 approved, deploy** before promoting into `main`. [Known limitation and scoped revocation SQL](known-limitations.md#k-mcp-1-remote-credentials-outlive-a-supabase-account-ban)
+Remote credentials are bound to the browser session that authorized them. E-BRAIN checks Supabase on each remote request and before exchanging a code or rotating a refresh token. A confirmed ban or deletion automatically revokes the account's grants and pending codes. An expired, replaced or missing browser session also denies its credentials. Provider outages deny access while preserving credentials for a retry. A restarted or sleeping Render instance can require another consent flow. The installed CLI uses its existing independent session.
+
+The feature requires no new runtime credential, auth-schema grant, background job, or hosting tier. It reuses the live Supabase check already used by the website. Caching a successful response would introduce a ban window. An auth-table trigger could persist events while nobody is connected, but depends on hosted setup privileges and controls for restores and disabled triggers. [Existing trigger evaluation](archive/scr/SCR-023-identity-lookup-signin-binding-and-sessions.md#findings-that-limit-the-design)
+
+Before enabling unrestricted use, verify the hosted flow in a separate hosted test project with disposable secondary accounts. Connect a tool, ban the account, and check that both tool use and refresh are refused. Repeat with hard deletion and confirm another account still works. Keep credentials out of the evidence. Revoke remote credentials before lifting any ban to cover bans that start and end between requests. Review the PR and CI and give **Gate 1 approved, deploy** before promoting into `main`. [Revocation SQL and limitations](known-limitations.md#k-mcp-1-remote-account-revalidation)
+
+If the hosted checks fail or every ban event must invalidate credentials even when no request observes it, keep production remote MCP off. A temporary owner-only spike would require an explicit allowlist of a single Supabase account UUID, checked at consent, code exchange, refresh and MCP access, with missing configuration denied. Verify a second account is refused before activating that mode. This is a fallback design and requires its own implementation and approval.
 
 **Verify.** `checks`, `frontend`, `image` and `secrets` pass. The release PRs follow `feat/remote-mcp` → `develop` → `staging` → `main`. The production step follows the database migration below. [Contribution workflow](../CONTRIBUTING.md)
 
@@ -120,7 +126,7 @@ After evidence is captured, use the website's Forget action on the spike session
 
 ## Switch off or roll back
 
-For an operational stop, set `EBRAIN_REMOTE_MCP=off` in Render and wait for the restart. Verify that `/mcp` and discovery return 404. Remote credentials become usable again after re-enabling unless they expire or you revoke them.
+For an operational stop, set `EBRAIN_REMOTE_MCP=off` in Render and wait for the restart. Verify that `/mcp` and discovery return 404. Reconnecting after the restart requires browser consent again.
 
 For an approved rollback to code older than `0003`, switch the flag off first, then run this SQL in the hosted SQL Editor before rolling back the application. It preserves memory records and changes their source classification to web so the old code can read them. Keep the expanded schema in place. Take a read-only workspace snapshot before and after.
 

@@ -104,7 +104,10 @@ def connect(http, service, user, name="Obscure Tool 🦉"):
     assert result.status_code == 201, result.status_code
     client_id = result.json()["client_id"]
     url, verifier = authorize(http, client_id)
-    sign_in(http, service, user)
+    current = http.get(SESSION)
+    if current.status_code != 200 or current.json()["me"]["user_id"] != str(user.id):
+        http.cookies.clear()  # Use another browser session without replacing the previous one.
+        sign_in(http, service, user)
     decision = consent(http, url)
     assert decision.status_code == 303, decision.status_code
     code = parameters(decision.headers["location"])["code"]

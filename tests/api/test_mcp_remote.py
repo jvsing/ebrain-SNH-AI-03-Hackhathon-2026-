@@ -5,6 +5,7 @@ import pytest
 from remote_world import ORIGIN, RESOURCE, TOOL_NAMES, call, connect, remote_site, rpc, submission
 from starlette.testclient import TestClient
 
+from ebrain.imports.guard import StorageGuard
 from ebrain.runtime import build
 from ebrain.server import create_app
 from ebrain.settings import load
@@ -107,13 +108,14 @@ def test_tools_can_write_concurrently_with_distinct_grants(api_database):
         assert {s["agent_label"] for s in sessions} == {"Claude", "ChatGPT"}
 
 
-def test_storage_guard_and_client_config_compatibility(api_database):
-    key = secrets.token_urlsafe(32)
-    with remote_site(api_database, EBRAIN_FINGERPRINT_KEY=key) as (first, service):
+def test_storage_guard_and_client_config_compatibility(api_database, monkeypatch):
+    with remote_site(api_database, EBRAIN_FINGERPRINT_KEY=secrets.token_urlsafe(32)) as (http, service):
         user = service.user()
-        credential = connect(first, service, user)["access_token"]
-        assert call(first, credential, "submit", submission("stored-before-hard-stop"))["result"]["session_id"]
-    with remote_site(api_database, EBRAIN_FINGERPRINT_KEY=key, EBRAIN_DB_LIMIT_BYTES="1") as (http, service):
+        credential = connect(http, service, user)["access_token"]
+        assert call(http, credential, "submit", submission("stored-before-hard-stop"))["result"]["session_id"]
+        limited = StorageGuard(load({"EBRAIN_DB_LIMIT_BYTES": "1"}))
+        check_size = StorageGuard.state
+        monkeypatch.setattr(StorageGuard, "state", lambda _, db: check_size(limited, db))
         assert http.get("/api/ready").json()["storage"] == "full"
         headers = {"Authorization": f"Bearer {service.token(user.id)}"}
         refused = http.post("/api/v1/submissions", headers=headers, json=user.body("Storage is full."))

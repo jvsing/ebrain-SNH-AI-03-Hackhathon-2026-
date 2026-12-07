@@ -85,7 +85,7 @@ With `EBRAIN_REMOTE_MCP=on`, clients connect to `/mcp` over stateless Streamable
 with `/register`, `/authorize`, `/token` and `/revoke`. Approval uses the E-BRAIN browser session and the
 current pilot notice. Authorization codes use S256 PKCE. The default `ebrain` scope can be requested with
 `offline_access` for clients that use that scope to discover refresh support. The remote token audience is the canonical `/mcp`
-URL. Supabase bearer tokens still authenticate the existing `/api/v1` API.
+URL. Each remote request and token exchange revalidates the authorizing browser session with Supabase. A confirmed account ban or deletion revokes the account?s remote credentials. The installed CLI keeps its separate bearer session.
 
 The six tool names are shared with stdio. Remote `restore_history` returns `nothing_pending` in Phase 1.
 `save_history` refuses when no import part is available. A remote submission uses the connection's tool

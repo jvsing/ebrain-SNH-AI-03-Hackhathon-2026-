@@ -44,26 +44,27 @@ empty workspace (not tested here).
 The retention notice shown before use states the deletion date. It does not say that deleting a sign-in account
 leaves the data until then.
 
-## K-MCP-1. Remote credentials outlive a Supabase account ban
+## K-MCP-1. Remote account revalidation
 
-Remote connections check E-BRAIN's credential and grant tables on every call. Banning or deleting a Supabase
-account can leave an already issued remote access or refresh credential usable until it expires or is revoked.
-Access lasts one hour and refresh lasts 30 days with rotation. The owner decides whether to accept this trade-off
-(P4) at Gate 1. A local browser sign-out leaves remote connections active. **Sign out everywhere** revokes them.
+Every remote MCP request and OAuth code or refresh exchange checks Supabase with the original authorizing
+browser session. A confirmed ban or deletion revokes the account's E-BRAIN grants and pending codes.
+An auth outage denies requests and preserves credentials for retry. A completed sign-out, session expiry or
+process restart requires a new consent flow. Remote traffic does not extend browser idle expiry.
 
-When disabling an account, verify its user UUID in the Supabase project and revoke its remote connections and
-outstanding authorization codes in SQL Editor. Use the same UUID in each statement.
+The check protects requests made while the account is disabled. It cannot observe a ban that starts and
+ends between requests. Before lifting a ban, revoke remote credentials in SQL Editor. Verify the account
+UUID and use the same value in each statement.
 
 ```sql
 begin;
-select 1 from ebrain.user_profile where user_id = '<verified user UUID>' for update;
+select 1 from ebrain.user_profile where user_id = '<verified user UUID>' for no key update;
 update ebrain.mcp_grant set revoked_at = now() where user_id = '<verified user UUID>' and revoked_at is null;
 update ebrain.mcp_token set revoked_at = now() where user_id = '<verified user UUID>' and revoked_at is null;
 commit;
 ```
 
-Verify a previously connected remote client receives `401` or prompts to reconnect. The remote flag can be turned
-off while responding to a wider incident. [Phase 1 developer manual](phase-1-remote-mcp-manual.md)
+Verify that a previously connected tool is refused. An operation already admitted before a ban may finish.
+[Phase 1 developer manual](phase-1-remote-mcp-manual.md)
 
 ## Memory intelligence limits (rule set mvp-1)
 

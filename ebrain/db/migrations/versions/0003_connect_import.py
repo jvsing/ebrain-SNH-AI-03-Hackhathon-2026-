@@ -34,12 +34,14 @@ TABLES = [
       client_id text not null references ebrain.mcp_client on delete cascade,
       scopes text[] not null default '{ebrain}', resource text not null,
       code_challenge text, redirect_uri text, redirect_uri_explicit boolean,
+      web_binding bytea check (octet_length(web_binding) = 32),
       expires_at timestamptz not null, used_at timestamptz, revoked_at timestamptz,
       check ((kind = 'CODE') = (grant_id is null)),
       foreign key (grant_id, user_id) references ebrain.mcp_grant (id, user_id) on delete cascade
     )""",
     "create index mcp_token_grant on ebrain.mcp_token (grant_id)",
     "create index mcp_token_client on ebrain.mcp_token (client_id)",
+    "create index mcp_token_binding on ebrain.mcp_token (user_id, web_binding)",
     """create table ebrain.import_job (
       workspace_id uuid not null references ebrain.workspace on delete cascade, id uuid not null,
       kind text not null check (kind in ('CHATGPT','CLAUDE_AI','GITHUB')),

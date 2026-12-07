@@ -6,6 +6,7 @@ import secrets
 import time
 from contextvars import ContextVar
 from dataclasses import dataclass
+from uuid import UUID
 
 from anyio import to_thread
 from mcp.server.auth.provider import (
@@ -22,6 +23,9 @@ from mcp.shared.auth import OAuthClientInformationFull, OAuthToken
 from pydantic import AnyUrl, Field
 from starlette.requests import Request
 
+from ebrain.api.errors import ApiError
+from ebrain.auth.supabase import AccountDisabled, AuthUnavailable, NotEligible, Unauthenticated
+from ebrain.auth.web_session import WebSessions
 from ebrain.db import connections
 from ebrain.db.access import Database
 from ebrain.imports.guard import StorageGuard
@@ -59,14 +63,18 @@ class Pending:
 
 class GrantAccessToken(AccessToken):
     grant: connections.Grant = Field(exclude=True, repr=False)
+    web_binding: bytes | None = Field(exclude=True, repr=False)
 
 
 class OAuthProvider:
-    def __init__(self, database: Database, guard: StorageGuard, app_url: str, ip_key: bytes | None = None) -> None:
+    def __init__(
+        self, database: Database, guard: StorageGuard, sessions: WebSessions, ip_key: bytes | None = None
+    ) -> None:
         self.database = database
+        self.sessions = sessions
         self.guard = guard
-        self.app_url = app_url
-        self.resource = app_url + "/mcp"
+        self.app_url = sessions.app_url
+        self.resource = self.app_url + "/mcp"
         self._pending: dict[str, Pending] = {}
         self._ip_salt = ip_key.hex() if ip_key else secrets.token_hex(32)
 
@@ -170,6 +178,31 @@ class OAuthProvider:
             subject=str(token.user_id),
         )
 
+    def _check_owner(self, user_id: UUID, binding: bytes | None) -> bool:
+        if binding is None:
+            return False
+        try:
+            self.sessions.authenticate_remote(binding, user_id)
+        except AccountDisabled:
+            connections.revoke_all(self.database, user_id)
+            return False
+        except (Unauthenticated, NotEligible):
+            connections.revoke_binding(self.database, user_id, binding)
+            return False
+        return True
+
+    def _verified_exchange(
+        self, raw: str, kind: connections.Kind, client_id: str, label: str, scopes: list[str] | None
+    ) -> tuple[str, str, list[str]]:
+        found = self._load(raw, kind)
+        if (
+            found is None
+            or found[0].client_id != client_id
+            or not self._check_owner(found[0].user_id, found[0].web_binding)
+        ):
+            raise connections.InvalidCredential
+        return connections.exchange(self.database, raw, kind, client_id, label, self.resource, scopes)
+
     async def _exchange(
         self, client: OAuthClientInformationFull, raw: str, kind: connections.Kind, scopes: list[str] | None = None
     ) -> OAuthToken:
@@ -178,15 +211,15 @@ class OAuthProvider:
             raise TokenError("invalid_scope", "Request the ebrain scope and reconnect.")
         try:
             access, refresh, granted_scopes = await to_thread.run_sync(
-                connections.exchange,
-                self.database,
+                self._verified_exchange,
                 raw,
                 kind,
                 client.client_id,
                 tool_label(client.client_name),
-                self.resource,
                 scopes,
             )
+        except AuthUnavailable:
+            raise ApiError(503, "AUTH_UNAVAILABLE", "Account status could not be checked. Retry.") from None
         except connections.InvalidCredential:
             raise TokenError("invalid_grant", "The connection expired or was revoked. Connect again.") from None
         return OAuthToken(
@@ -235,7 +268,18 @@ class OAuthProvider:
             resource=row.resource,
             subject=str(row.user_id),
             grant=grant,
+            web_binding=row.web_binding,
         )
+
+    async def verify_token(self, token: str) -> AccessToken | None:
+        access = await self.load_access_token(token)
+        if access is not None:
+            try:
+                if await to_thread.run_sync(self._check_owner, access.grant.principal.user_id, access.web_binding):
+                    return access
+            except AuthUnavailable:
+                pass  # Refuse access without revoking credentials during a provider outage.
+        return None
 
     async def revoke_token(self, token: AccessToken | RefreshToken) -> None:
         def revoke() -> None:

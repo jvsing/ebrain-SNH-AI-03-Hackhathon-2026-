@@ -19,7 +19,16 @@ from starlette.responses import RedirectResponse, Response
 from starlette.routing import Route
 
 from .browser import FLOW_TTL, MAX_PENDING, record_link
-from .supabase import AuthUnavailable, NotEligible, Principal, SessionTokens, SupabaseAuth, Unauthenticated, pkce_pair
+from .supabase import (
+    AccountDisabled,
+    AuthUnavailable,
+    NotEligible,
+    Principal,
+    SessionTokens,
+    SupabaseAuth,
+    Unauthenticated,
+    pkce_pair,
+)
 
 COOKIE = "__Host-ebsid"
 FLOW_COOKIE = "__Host-ebwflow-"
@@ -50,6 +59,7 @@ class Flow:
 @dataclass(repr=False)
 class Session:
     user_id: UUID
+    binding: bytes
     tokens: SessionTokens
     access_expires_at: float
     csrf: str
@@ -172,9 +182,8 @@ class WebSessions:
             if len(self._sessions) >= MAX_SESSIONS:
                 oldest = min(self._sessions, key=lambda key: self._sessions[key].last_seen)
                 del self._sessions[oldest]
-            self._sessions[_digest(cookie)] = Session(
-                principal.user_id, tokens, now + tokens.expires_in, csrf, now, now
-            )
+            key = _digest(cookie)
+            self._sessions[key] = Session(principal.user_id, key, tokens, now + tokens.expires_in, csrf, now, now)
         return cookie
 
     def _purge(self, now: float) -> None:
@@ -234,7 +243,18 @@ class WebSessions:
         return session.tokens.access_token
 
     def authenticate(self, request: Request, *, form_csrf: str | None = None) -> tuple[Principal, Session]:
-        key, session = self._credentials(request, form_csrf)
+        _, session = self._credentials(request, form_csrf)
+        return self._live_principal(session, touch=request.headers.get("x-ebrain-background") != "1"), session
+
+    def authenticate_remote(self, binding: bytes, owner: UUID) -> None:
+        """Revalidate the authorizing session without extending its browser idle limit."""
+        session = self._get(binding)
+        if session.user_id != owner:
+            raise Unauthenticated("web session account changed")
+        self._live_principal(session)
+
+    def _live_principal(self, session: Session, *, touch: bool = False) -> Principal:
+        key = session.binding
         if self.auth is None:
             raise AuthUnavailable
         try:
@@ -242,6 +262,9 @@ class WebSessions:
             principal = self.auth.principal(token)
             if principal.user_id != session.user_id:
                 raise Unauthenticated("web session account changed")
+        except AccountDisabled:
+            self._remove(key, session, everywhere=True)
+            raise
         except (Unauthenticated, NotEligible):
             self._remove(key, session)
             raise
@@ -252,9 +275,9 @@ class WebSessions:
             if self._sessions.get(key) is not session or session.expired(now):
                 self._sessions.pop(key, None)
                 raise Unauthenticated("web session ended")
-            if request.headers.get("x-ebrain-background") != "1":
+            if touch:
                 session.last_seen = max(session.last_seen, now)
-        return principal, session
+        return principal
 
     def logout(
         self,
