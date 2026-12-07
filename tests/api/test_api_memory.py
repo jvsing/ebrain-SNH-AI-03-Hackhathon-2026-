@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from uuid import UUID
 
-from api_world import KEY, claim, runtime_upgrade
+from api_world import claim, runtime_upgrade
 from api_world import environment as test_environment
 from starlette.testclient import TestClient
 
@@ -450,9 +450,12 @@ def test_documents_are_collected_by_note(service):  # S5
     # Old import records still appear in Mesh. The public submission route reserves this identity for the server.
     imported["session"]["agent_kind"] = "IMPORT"
     del imported["session"]["title"]
-    database = Database(load(test_environment(service.name)).database)
+    settings = load(test_environment(service.name))
+    database = Database(settings.database)
+    assert settings.fingerprint_key is not None
     with database.workspace(service.auth.client.principal(user.token), NOTICE_VERSION, write=True) as ws:
-        untitled = memory_service.submit(ws, Submission.model_validate(imported), KEY).result.model_dump(mode="json")
+        saved = memory_service.submit(ws, Submission.model_validate(imported), settings.fingerprint_key)
+        untitled = saved.result.model_dump(mode="json")
     say_as(user, "WEB", "SYNTHETIC later page: the queue is called orders.", claim("queue", "name", "orders"))
     graph = by_source(user, include_evidence=True)
     nodes, clusters = memory_nodes(graph), clusters_of(graph)
