@@ -90,7 +90,7 @@ export default function Shell({ me }: { me: Schema<"Me"> }) {
             <Route path="connect" element={<Connect />} />
             <Route path="mesh" element={<MeshPage />} />
             <Route path="activity/sessions/:id?" element={<Sources />} />
-            <Route path="activity/conflicts" element={<Conflicts />} />
+            <Route path="activity/conflicts/:kind?" element={<Conflicts />} />
             <Route path="activity/history" element={<History />} />
             <Route path="records" element={<Records />} />
             <Route path="records/:kind/:id" element={<Records />} />

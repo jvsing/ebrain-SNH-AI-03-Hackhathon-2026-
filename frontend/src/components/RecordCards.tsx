@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import type { Schema } from "../lib/api/types";
 import { statusDescription } from "../lib/decisions";
 import { CONFIDENCE_LABELS, fmtRange, fmtScope, fmtTime, words } from "../lib/format";
+import { sentenceParts } from "../lib/sentence";
 import Hint from "./Hint";
 import StatusChip from "./StatusChip";
 import TechnicalDetails, { type Detail } from "./TechnicalDetails";
@@ -21,19 +22,38 @@ export function memoryDetails(memory: Schema<"MemorySummary">): Detail[] {
   ];
 }
 
-export function MemoryCard({ memory, historical = false, link = true }: {
+function Sentence({ memory }: { memory: Schema<"MemorySummary"> }) {
+  const { lead, value } = sentenceParts(memory);
+  return <p className="memory-sentence verbatim">{lead} <strong>{value}</strong></p>;
+}
+
+function From({ origin }: { origin: Schema<"Origin"> }) {
+  return <p className="muted">From: <q className="verbatim">{origin.quote}</q> · {words(origin.agent_kind)}
+    {" · "}{fmtTime(origin.observed_at)} · <Link to={`/activity/sessions/${origin.session_id}`}>View source</Link></p>;
+}
+
+/** `plain` says the value as a sentence and shows where it came from. */
+export function MemoryCard({ memory, historical = false, link = true, plain = false, origin }: {
   memory: Schema<"MemorySummary">;
   historical?: boolean;
   link?: boolean;
+  plain?: boolean;
+  origin?: Schema<"Origin">;
 }) {
   return <article className="card stack record-card">
     <div className="actions">
       <StatusChip status={memory.status} stale={memory.stale} historical={historical} inEffect={memory.in_effect ?? true} />
       <ConfidenceChip confidence={memory.confidence} />
     </div>
-    <p><strong>{memory.subject} · {memory.predicate}</strong></p>
-    <pre className="plain-text">{memory.value}</pre>
-    <p className="muted">{memory.project}{Object.keys(memory.scope).length > 0 && ` · ${fmtScope(memory.scope)}`}</p>
+    {plain ? <>
+      <Sentence memory={memory} />
+      {origin && <From origin={origin} />}
+      <p className="muted">Project: {memory.project}</p>
+    </> : <>
+      <p><strong>{memory.subject} · {memory.predicate}</strong></p>
+      <pre className="plain-text">{memory.value}</pre>
+      <p className="muted">{memory.project}{Object.keys(memory.scope).length > 0 && ` · ${fmtScope(memory.scope)}`}</p>
+    </>}
     <TechnicalDetails title="Details" items={[
       { label: "Status", value: statusDescription(memory.status) },
       { label: "Why", value: <span className="verbatim">{memory.explanation}</span> },
