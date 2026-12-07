@@ -9,7 +9,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
-from .submission import ShortText
+from .submission import MAX_CANDIDATES, MAX_CONTENT, CandidateClaim, ShortText, ValueText
 from .vocabulary import (
     AgentKind,
     ClaimLayer,
@@ -48,6 +48,7 @@ class Readiness(View):
     sign_in: Literal["ok", "not_configured"]
     database: Literal["ok", "unavailable", "not_configured", "over_privileged"]
     schema_baseline: str | None
+    storage: Literal["ok", "paused", "warning", "full", "unavailable"] | None = None
 
 
 class NoticeView(View):
@@ -69,11 +70,21 @@ def is_publishable_key(key: str) -> bool:
     return isinstance(payload, dict) and payload.get("role") == "anon"
 
 
+class Features(View):
+    remote_mcp: bool
+    import_: bool = Field(default=False, alias="import")
+    verified_tools: list[str] = Field(
+        default_factory=list, description="Tools the operator has tested against this server."
+    )
+
+
 class ClientConfig(View):
     """What the command-line tool needs to start its own sign-in (D-62). Public values only."""
 
     supabase_url: str = Field(description="Address of the authentication project.")
     publishable_key: str = Field(description="The publishable or legacy anon key. A privileged key is never returned.")
+    features: Features | None = None
+    mcp_url: str | None = None
 
     @field_validator("supabase_url")
     @classmethod
@@ -200,8 +211,19 @@ class MemorySummary(View):
     )
 
 
+class Origin(View):
+    """Where a memory last got its support, so that a list can say what a value is about."""
+
+    quote: str
+    session_id: UUID
+    session_title: str | None
+    agent_kind: AgentKind
+    observed_at: datetime
+
+
 class MemoryList(View):
     items: list[MemorySummary]
+    origins: dict[str, Origin] = Field(default_factory=dict, description="Keyed by memory ID.")
     valid_at: datetime
     known_at: datetime
     revision: int
@@ -222,6 +244,7 @@ class EvidenceView(View):
     evidence_id: UUID
     session_id: UUID
     agent_kind: AgentKind
+    agent_label: str | None = None
     source_kind: SourceKind
     source_label: str
     trust_class: TrustClass
@@ -252,15 +275,32 @@ class MemoryDetail(View):
 class SessionSummary(View):
     session_id: UUID
     agent_kind: AgentKind
+    agent_label: str | None = None
     title: str | None
     project: str
     author_label: str | None
     submitted_at: datetime
     evidence_count: int
+    highlights: list[str] = Field(default_factory=list, description="Up to three memories this session supports.")
+    memory_count: int = 0
+    preview: str | None = Field(default=None, description="Start of the first evidence item.")
 
 
 class SessionList(View):
     items: list[SessionSummary]
+
+
+class ConnectionView(View):
+    id: UUID
+    label: str
+    created_at: datetime
+    last_used_at: datetime | None
+    last_write_at: datetime | None
+    state: Literal["connected", "working", "reconnect", "disconnected"]
+
+
+class ConnectionList(View):
+    items: list[ConnectionView]
 
 
 class SessionEvidence(View):
@@ -345,8 +385,44 @@ class Conflict(View):
     kind: Literal["DISPUTED", "QUARANTINED", "NEEDS_REVIEW"]
 
 
+class ResolvedConflict(View):
+    """A conflict the owner decided, as long as the decision still stands."""
+
+    memory_id: UUID
+    kind: Literal["DISPUTED", "QUARANTINED", "NEEDS_REVIEW"]
+    project: str
+    subject: str
+    predicate: str
+    scope: dict[str, str]
+    chosen: str | None = Field(description="Null when the owner only rejected a claim.")
+    set_aside: list[str]
+    note: str
+    decided_at: datetime
+    session_id: UUID
+
+
 class ConflictList(View):
     items: list[Conflict]
+    resolved: list[ResolvedConflict] = Field(default_factory=list)
+
+
+class ResolveRequest(View):
+    """The owner's decision about one conflict. Only the answer changes memory; the note is stored as text."""
+
+    memory_id: UUID = Field(description="The claim chosen or rejected, or any claim of the conflict for an own answer.")
+    choice: Literal["KEEP", "OWN_ANSWER", "REJECT"]
+    value: ValueText | None = None
+    evidence: Annotated[str, StringConstraints(max_length=20_000)] = ""
+    dry_run: bool = False
+    idempotency_key: Annotated[str, StringConstraints(min_length=8, max_length=100)]
+
+
+class ResolveResult(View):
+    dry_run: bool
+    settled: bool = Field(description="False when something on this topic is still unsettled afterwards.")
+    current: str | None
+    set_aside: list[str]
+    problem: str | None = Field(default=None, description="Why the decision could not be recorded.")
 
 
 class ForgetRequest(View):
@@ -384,3 +460,127 @@ class DemoLoadResult(View):
     sessions_submitted: int
     decisions: list[DecisionView]
     synthetic: Literal[True] = True
+
+
+ImportKind = Literal["CHATGPT", "CLAUDE_AI", "GITHUB"]
+ImportStatus = Literal["STAGING", "WAITING_AGENT", "READY", "SAVED", "UNDONE", "DISCARDED", "EXPIRED", "FAILED"]
+ImportGroup = Literal["new", "confirmed", "replaced", "conflict", "rejected", "excluded"]
+
+
+class ImportCreate(View):
+    kind: ImportKind
+    label: ShortText
+    project: ShortText
+    parser_version: ShortText
+
+
+class ImportPartInput(View):
+    source_label: ShortText
+    origin_ref: ShortText | None = None
+    source_date: datetime | None = None
+    content: Annotated[str, StringConstraints(min_length=1, max_length=MAX_CONTENT)]
+
+
+class ImportParts(View):
+    parts: list[ImportPartInput] = Field(min_length=1, max_length=20)
+
+
+class ImportRepository(View):
+    repository: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=140)]
+
+
+class ImportBudget(View):
+    memories_used: int
+    memories_limit: int
+    bytes_used: int
+    bytes_limit: int
+
+
+class ImportJobView(View):
+    id: UUID
+    kind: ImportKind
+    label: str
+    project: str
+    status: ImportStatus
+    reason: str | None
+    created_at: datetime
+    expires_at: datetime
+    parts_total: int
+    parts_done: int
+    skipped_injection: int
+    already_imported: int
+    already_imported_on: datetime | None
+    redactions: int
+    over_limit: int
+    rejected_claims: int
+    skipped_files: list[str]
+    saved: dict[str, int]
+
+
+class ImportList(View):
+    items: list[ImportJobView]
+    paused: bool
+    has_connection: bool
+    budget: ImportBudget
+
+
+class ImportPreviewItem(View):
+    key: str
+    subject: str
+    predicate: str
+    value: str
+    quote: str
+    source_label: str
+    group: ImportGroup
+    explanation: str
+
+
+class ImportPreview(View):
+    job: ImportJobView
+    counts: dict[str, int]
+    items: list[ImportPreviewItem]
+    total: int
+    page: int
+    pages: int
+    before: ImportBudget
+    after: ImportBudget
+    fits: bool
+
+
+class ImportSelection(View):
+    excluded: list[Annotated[str, StringConstraints(max_length=20)]] = Field(default_factory=list, max_length=1000)
+    page: int = Field(default=1, ge=1, le=1000)
+
+
+class ImportEvidence(View):
+    ref: str
+    source_kind: str
+    source_label: str
+    content: str
+
+
+class ImportNextPart(View):
+    status: Literal["part", "finished", "nothing_pending", "already_being_processed"]
+    part_id: str | None = None
+    progress: str | None = None
+    project: str | None = None
+    source_date: datetime | None = None
+    evidence: list[ImportEvidence] = Field(default_factory=list)
+    existing_names: list[dict[str, str]] = Field(default_factory=list)
+    instructions: str | None = None
+    note: str | None = None
+
+
+class ImportExtraction(View):
+    candidates: list[CandidateClaim] = Field(max_length=MAX_CANDIDATES)
+    dry_run: bool = False
+
+
+class ImportExtractionResult(View):
+    status: Literal["saved", "checked", "rejected", "already_saved"]
+    accepted: int
+    rejected: int
+
+
+class ImportPending(View):
+    note: str | None

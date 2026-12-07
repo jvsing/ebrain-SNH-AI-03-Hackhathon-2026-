@@ -97,7 +97,7 @@ def test_every_table_has_forced_row_level_security(database):
             "from pg_class c join pg_namespace n on n.oid = c.relnamespace "
             "where n.nspname = 'ebrain' and relkind = 'r' and relname not in ('app_meta', 'alembic_version')"
         ).fetchall()
-    assert len(rows) == 16
+    assert len(rows) == 22
     assert all(enabled and forced for _, enabled, forced in rows), rows
 
 
@@ -119,7 +119,7 @@ APP_META_STATE = ((True, False), [("app_meta_read", "SELECT", ["ebrain_app"], "t
 def test_runtime_role_reads_but_cannot_write_app_meta(database):
     assert app_meta_state(database) == APP_META_STATE
     with app(database) as db:
-        assert db.execute("select key, value from ebrain.app_meta").fetchall() == [("baseline", "0002")]
+        assert db.execute("select key, value from ebrain.app_meta").fetchall() == [("baseline", "0004")]
     for statement in (
         "insert into ebrain.app_meta (key, value) values ('planted', 'x')",
         "update ebrain.app_meta set value = 'x'",
@@ -140,7 +140,69 @@ def test_memory_migration_accepts_the_hand_made_hosted_policy(database):
         migrate(name, "head")
         assert app_meta_state(name) == APP_META_STATE
         with app(name) as db:
-            assert db.execute("select value from ebrain.app_meta").fetchall() == [("0002",)]
+            assert db.execute("select value from ebrain.app_meta").fetchall() == [("0004",)]
+
+
+def test_phase1_sql_preserves_existing_rows_and_isolates_new_tables(database):
+    with disposable_database() as name:
+        migrate(name, "0002")
+        alice, bob = make_owner(name), make_owner(name)
+        with psycopg.connect(database_url(name), autocommit=True) as db:
+            before = db.execute("select to_jsonb(s) from ebrain.memory_session s order by id").fetchall()
+            sql = (ROOT / "deploy/sql/0003.sql").read_text(encoding="utf-8")
+            db.execute(sql, prepare=False)
+            assert (
+                db.execute("select to_jsonb(s) - 'agent_label' from ebrain.memory_session s order by id").fetchall()
+                == before
+            )
+            assert db.execute("select version_num from ebrain.alembic_version").fetchone() == ("0003",)
+            db.execute((ROOT / "deploy/sql/0004.sql").read_text(encoding="utf-8"), prepare=False)
+            assert db.execute("select version_num from ebrain.alembic_version").fetchone() == ("0004",)
+            db.execute(
+                "insert into ebrain.mcp_client (client_id,client_name,label,redirect_uris,info,registration_key) "
+                "values ('synthetic-client','tool','tool','[]','{}','synthetic-test')"
+            )
+            db.execute(
+                "insert into ebrain.mcp_token (token_hash,kind,user_id,client_id,resource,expires_at) "
+                "values ('hash-a','CODE',%s,'synthetic-client','https://example.test/mcp',now()+interval '1 minute')",
+                (alice[0],),
+            )
+            job_id, part_id = uuid.uuid4(), uuid.uuid4()
+            db.execute(
+                "insert into ebrain.mcp_grant (user_id,workspace_id,label,client_id,github_login) "
+                "values (%s,%s,'tool','synthetic-client','synthetic')",
+                (alice[0], alice[1]),
+            )
+            db.execute(
+                "insert into ebrain.import_job (workspace_id,id,kind,label,project,parser_version,status,expires_at) "
+                "values (%s,%s,'CHATGPT','synthetic','synthetic','1','STAGING',now()+interval '1 hour')",
+                (alice[1], job_id),
+            )
+            db.execute(
+                "insert into ebrain.import_part (workspace_id,id,job_id,seq,source_label,item_hash,content,state) "
+                "values (%s,%s,%s,1,'synthetic','hash','synthetic content','PENDING')",
+                (alice[1], part_id, job_id),
+            )
+            db.execute(
+                "insert into ebrain.import_seen (workspace_id,kind,item_hash,job_id) values (%s,'CHATGPT','hash',%s)",
+                (alice[1], job_id),
+            )
+        with app(name) as db:
+            scope(db, bob[0], bob[1])
+            assert db.execute("select count(*) from ebrain.mcp_grant").fetchone() == (0,)
+            assert db.execute("select count(*) from ebrain.import_job").fetchone() == (0,)
+            assert db.execute("select count(*) from ebrain.import_part").fetchone() == (0,)
+            assert db.execute("select count(*) from ebrain.import_seen").fetchone() == (0,)
+            assert db.execute("select token_hash from ebrain.mcp_token").fetchall() == []
+        with app(name) as db:
+            db.execute("select set_config('app.token_hash', 'wrong-hash', true)")
+            assert db.execute("select token_hash from ebrain.mcp_token").fetchall() == []
+            db.execute("select set_config('app.token_hash', 'hash-a', true)")
+            assert db.execute("select token_hash from ebrain.mcp_token").fetchall() == [("hash-a",)]
+        with app(name) as db:
+            scope(db, alice[0], alice[1])
+            assert db.execute("select token_hash from ebrain.mcp_token").fetchall() == [("hash-a",)]
+            assert db.execute("select content from ebrain.import_part").fetchone() == ("synthetic content",)
 
 
 def test_one_owner_cannot_see_change_or_plant_anothers_rows(database):

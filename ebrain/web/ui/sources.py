@@ -29,7 +29,7 @@ def render(ctx: Context) -> None:
 def _summary(session: v.SessionSummary) -> None:
     plain(session.title or "(no title)")
     plain(
-        f"Submitted via: {logic.words(session.agent_kind.value)}\n"
+        f"Submitted via: {session.agent_label or logic.words(session.agent_kind.value)}\n"
         f"Project label: {session.project}\n"
         f"Author label: {session.author_label or 'not given'}\n"
         f"Submitted: {logic.fmt_time(session.submitted_at)}\n"
@@ -50,8 +50,8 @@ def _list(ctx: Context) -> None:
     for session in found.items:
         with st.container(border=True):
             plain(
-                f"{session.title or '(no title)'} · {logic.words(session.agent_kind.value)} · project "
-                f"{session.project} · {logic.fmt_time(session.submitted_at)} · {session.evidence_count} "
+                f"{session.title or '(no title)'} · {session.agent_label or logic.words(session.agent_kind.value)} "
+                f"· project {session.project} · {logic.fmt_time(session.submitted_at)} · {session.evidence_count} "
                 f"evidence item{'s' if session.evidence_count != 1 else ''}"
             )
             if st.button("Open", key=f"session_{session.session_id}"):

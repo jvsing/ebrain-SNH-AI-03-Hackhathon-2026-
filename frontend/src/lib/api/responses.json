@@ -21,6 +21,45 @@
     "GET /api/v1/agents/status": {
       "$ref": "#/components/schemas/AgentStatusList"
     },
+    "GET /api/v1/connections": {
+      "$ref": "#/components/schemas/ConnectionList"
+    },
+    "GET /api/v1/imports": {
+      "$ref": "#/components/schemas/ImportList"
+    },
+    "POST /api/v1/imports": {
+      "$ref": "#/components/schemas/ImportJobView"
+    },
+    "GET /api/v1/imports/pending": {
+      "$ref": "#/components/schemas/ImportPending"
+    },
+    "POST /api/v1/imports/next-part": {
+      "$ref": "#/components/schemas/ImportNextPart"
+    },
+    "POST /api/v1/imports/parts/{part_id}/extraction": {
+      "$ref": "#/components/schemas/ImportExtractionResult"
+    },
+    "POST /api/v1/imports/{import_id}/parts": {
+      "$ref": "#/components/schemas/ImportJobView"
+    },
+    "POST /api/v1/imports/{import_id}/github": {
+      "$ref": "#/components/schemas/ImportJobView"
+    },
+    "POST /api/v1/imports/{import_id}/ready": {
+      "$ref": "#/components/schemas/ImportJobView"
+    },
+    "POST /api/v1/imports/{import_id}/preview": {
+      "$ref": "#/components/schemas/ImportPreview"
+    },
+    "POST /api/v1/imports/{import_id}/save": {
+      "$ref": "#/components/schemas/ImportJobView"
+    },
+    "POST /api/v1/imports/{import_id}/discard": {
+      "$ref": "#/components/schemas/ImportJobView"
+    },
+    "POST /api/v1/imports/{import_id}/undo": {
+      "$ref": "#/components/schemas/ImportJobView"
+    },
     "POST /api/v1/me/notice": {
       "$ref": "#/components/schemas/Me"
     },
@@ -44,6 +83,9 @@
     },
     "GET /api/v1/conflicts": {
       "$ref": "#/components/schemas/ConflictList"
+    },
+    "POST /api/v1/conflicts/resolve": {
+      "$ref": "#/components/schemas/ResolveResult"
     },
     "GET /api/v1/sessions": {
       "$ref": "#/components/schemas/SessionList"
@@ -93,7 +135,8 @@
         "CODEX",
         "WEB",
         "IMPORT",
-        "DEMO"
+        "DEMO",
+        "MCP"
       ]
     },
     "AgentStatus": {
@@ -391,6 +434,26 @@
         },
         "publishable_key": {
           "type": "string"
+        },
+        "features": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/Features"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "mcp_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "additionalProperties": false
@@ -466,6 +529,12 @@
           "items": {
             "$ref": "#/components/schemas/Conflict"
           }
+        },
+        "resolved": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ResolvedConflict"
+          }
         }
       },
       "additionalProperties": false
@@ -485,6 +554,77 @@
           "items": {
             "$ref": "#/components/schemas/EvidenceView"
           }
+        }
+      },
+      "additionalProperties": false
+    },
+    "ConnectionList": {
+      "type": "object",
+      "required": [
+        "items"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ConnectionView"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "ConnectionView": {
+      "type": "object",
+      "required": [
+        "id",
+        "label",
+        "created_at",
+        "last_used_at",
+        "last_write_at",
+        "state"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "label": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "last_used_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "last_write_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "connected",
+            "working",
+            "reconnect",
+            "disconnected"
+          ]
         }
       },
       "additionalProperties": false
@@ -704,6 +844,16 @@
         "agent_kind": {
           "$ref": "#/components/schemas/AgentKind"
         },
+        "agent_label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "source_kind": {
           "$ref": "#/components/schemas/SourceKind"
         },
@@ -748,6 +898,27 @@
         },
         "is_ebrain_echo": {
           "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Features": {
+      "type": "object",
+      "required": [
+        "remote_mcp"
+      ],
+      "properties": {
+        "remote_mcp": {
+          "type": "boolean"
+        },
+        "import": {
+          "type": "boolean"
+        },
+        "verified_tools": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "additionalProperties": false
@@ -1127,6 +1298,17 @@
       },
       "additionalProperties": false
     },
+    "HTTPValidationError": {
+      "type": "object",
+      "properties": {
+        "detail": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ValidationError"
+          }
+        }
+      }
+    },
     "Health": {
       "type": "object",
       "required": [
@@ -1140,6 +1322,563 @@
         },
         "version": {
           "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ImportBudget": {
+      "type": "object",
+      "required": [
+        "memories_used",
+        "memories_limit",
+        "bytes_used",
+        "bytes_limit"
+      ],
+      "properties": {
+        "memories_used": {
+          "type": "integer"
+        },
+        "memories_limit": {
+          "type": "integer"
+        },
+        "bytes_used": {
+          "type": "integer"
+        },
+        "bytes_limit": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ImportCreate": {
+      "type": "object",
+      "required": [
+        "kind",
+        "label",
+        "project",
+        "parser_version"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "CHATGPT",
+            "CLAUDE_AI",
+            "GITHUB"
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "parser_version": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ImportEvidence": {
+      "type": "object",
+      "required": [
+        "ref",
+        "source_kind",
+        "source_label",
+        "content"
+      ],
+      "properties": {
+        "ref": {
+          "type": "string"
+        },
+        "source_kind": {
+          "type": "string"
+        },
+        "source_label": {
+          "type": "string"
+        },
+        "content": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ImportExtraction": {
+      "type": "object",
+      "required": [
+        "candidates"
+      ],
+      "properties": {
+        "candidates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/CandidateClaim"
+          }
+        },
+        "dry_run": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ImportExtractionResult": {
+      "type": "object",
+      "required": [
+        "status",
+        "accepted",
+        "rejected"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "saved",
+            "checked",
+            "rejected",
+            "already_saved"
+          ]
+        },
+        "accepted": {
+          "type": "integer"
+        },
+        "rejected": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ImportJobView": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "label",
+        "project",
+        "status",
+        "reason",
+        "created_at",
+        "expires_at",
+        "parts_total",
+        "parts_done",
+        "skipped_injection",
+        "already_imported",
+        "already_imported_on",
+        "redactions",
+        "over_limit",
+        "rejected_claims",
+        "skipped_files",
+        "saved"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "CHATGPT",
+            "CLAUDE_AI",
+            "GITHUB"
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "STAGING",
+            "WAITING_AGENT",
+            "READY",
+            "SAVED",
+            "UNDONE",
+            "DISCARDED",
+            "EXPIRED",
+            "FAILED"
+          ]
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "parts_total": {
+          "type": "integer"
+        },
+        "parts_done": {
+          "type": "integer"
+        },
+        "skipped_injection": {
+          "type": "integer"
+        },
+        "already_imported": {
+          "type": "integer"
+        },
+        "already_imported_on": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "redactions": {
+          "type": "integer"
+        },
+        "over_limit": {
+          "type": "integer"
+        },
+        "rejected_claims": {
+          "type": "integer"
+        },
+        "skipped_files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "saved": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "ImportList": {
+      "type": "object",
+      "required": [
+        "items",
+        "paused",
+        "has_connection",
+        "budget"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ImportJobView"
+          }
+        },
+        "paused": {
+          "type": "boolean"
+        },
+        "has_connection": {
+          "type": "boolean"
+        },
+        "budget": {
+          "$ref": "#/components/schemas/ImportBudget"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ImportNextPart": {
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "part",
+            "finished",
+            "nothing_pending",
+            "already_being_processed"
+          ]
+        },
+        "part_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "progress": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "project": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_date": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ImportEvidence"
+          }
+        },
+        "existing_names": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "instructions": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "ImportPartInput": {
+      "type": "object",
+      "required": [
+        "source_label",
+        "content"
+      ],
+      "properties": {
+        "source_label": {
+          "type": "string"
+        },
+        "origin_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_date": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "content": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ImportParts": {
+      "type": "object",
+      "required": [
+        "parts"
+      ],
+      "properties": {
+        "parts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ImportPartInput"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "ImportPending": {
+      "type": "object",
+      "required": [
+        "note"
+      ],
+      "properties": {
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "ImportPreview": {
+      "type": "object",
+      "required": [
+        "job",
+        "counts",
+        "items",
+        "total",
+        "page",
+        "pages",
+        "before",
+        "after",
+        "fits"
+      ],
+      "properties": {
+        "job": {
+          "$ref": "#/components/schemas/ImportJobView"
+        },
+        "counts": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ImportPreviewItem"
+          }
+        },
+        "total": {
+          "type": "integer"
+        },
+        "page": {
+          "type": "integer"
+        },
+        "pages": {
+          "type": "integer"
+        },
+        "before": {
+          "$ref": "#/components/schemas/ImportBudget"
+        },
+        "after": {
+          "$ref": "#/components/schemas/ImportBudget"
+        },
+        "fits": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ImportPreviewItem": {
+      "type": "object",
+      "required": [
+        "key",
+        "subject",
+        "predicate",
+        "value",
+        "quote",
+        "source_label",
+        "group",
+        "explanation"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "predicate": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "quote": {
+          "type": "string"
+        },
+        "source_label": {
+          "type": "string"
+        },
+        "group": {
+          "type": "string",
+          "enum": [
+            "new",
+            "confirmed",
+            "replaced",
+            "conflict",
+            "rejected",
+            "excluded"
+          ]
+        },
+        "explanation": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ImportRepository": {
+      "type": "object",
+      "required": [
+        "repository"
+      ],
+      "properties": {
+        "repository": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ImportSelection": {
+      "type": "object",
+      "properties": {
+        "excluded": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "page": {
+          "type": "integer"
         }
       },
       "additionalProperties": false
@@ -1251,6 +1990,12 @@
           "type": "array",
           "items": {
             "$ref": "#/components/schemas/MemorySummary"
+          }
+        },
+        "origins": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/components/schemas/Origin"
           }
         },
         "valid_at": {
@@ -1455,6 +2200,43 @@
       },
       "additionalProperties": false
     },
+    "Origin": {
+      "type": "object",
+      "required": [
+        "quote",
+        "session_id",
+        "session_title",
+        "agent_kind",
+        "observed_at"
+      ],
+      "properties": {
+        "quote": {
+          "type": "string"
+        },
+        "session_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "session_title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "agent_kind": {
+          "$ref": "#/components/schemas/AgentKind"
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false
+    },
     "PlatformCommands": {
       "type": "object",
       "required": [
@@ -1545,6 +2327,23 @@
               "type": "null"
             }
           ]
+        },
+        "storage": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "ok",
+                "paused",
+                "warning",
+                "full",
+                "unavailable"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "additionalProperties": false
@@ -1604,6 +2403,165 @@
         "QUARANTINE",
         "DISPUTE"
       ]
+    },
+    "ResolveRequest": {
+      "type": "object",
+      "required": [
+        "memory_id",
+        "choice",
+        "idempotency_key"
+      ],
+      "properties": {
+        "memory_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "choice": {
+          "type": "string",
+          "enum": [
+            "KEEP",
+            "OWN_ANSWER",
+            "REJECT"
+          ]
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "evidence": {
+          "type": "string"
+        },
+        "dry_run": {
+          "type": "boolean"
+        },
+        "idempotency_key": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ResolveResult": {
+      "type": "object",
+      "required": [
+        "dry_run",
+        "settled",
+        "current",
+        "set_aside"
+      ],
+      "properties": {
+        "dry_run": {
+          "type": "boolean"
+        },
+        "settled": {
+          "type": "boolean"
+        },
+        "current": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "set_aside": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "problem": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "ResolvedConflict": {
+      "type": "object",
+      "required": [
+        "memory_id",
+        "kind",
+        "project",
+        "subject",
+        "predicate",
+        "scope",
+        "chosen",
+        "set_aside",
+        "note",
+        "decided_at",
+        "session_id"
+      ],
+      "properties": {
+        "memory_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "DISPUTED",
+            "QUARANTINED",
+            "NEEDS_REVIEW"
+          ]
+        },
+        "project": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "predicate": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "chosen": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "set_aside": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "note": {
+          "type": "string"
+        },
+        "decided_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "session_id": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "additionalProperties": false
     },
     "SessionDetail": {
       "type": "object",
@@ -1676,6 +2634,16 @@
         "agent_kind": {
           "$ref": "#/components/schemas/AgentKind"
         },
+        "agent_label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "external_session_id": {
           "type": "string"
         },
@@ -1739,6 +2707,16 @@
         "agent_kind": {
           "$ref": "#/components/schemas/AgentKind"
         },
+        "agent_label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "title": {
           "anyOf": [
             {
@@ -1768,6 +2746,25 @@
         },
         "evidence_count": {
           "type": "integer"
+        },
+        "highlights": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "memory_count": {
+          "type": "integer"
+        },
+        "preview": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "additionalProperties": false
@@ -2132,6 +3129,39 @@
         "TRUSTED",
         "UNVERIFIED"
       ]
+    },
+    "ValidationError": {
+      "type": "object",
+      "required": [
+        "loc",
+        "msg",
+        "type"
+      ],
+      "properties": {
+        "loc": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ]
+          }
+        },
+        "msg": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "input": {},
+        "ctx": {
+          "type": "object"
+        }
+      }
     }
   }
 }

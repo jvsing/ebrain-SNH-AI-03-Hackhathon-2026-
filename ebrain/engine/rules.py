@@ -45,6 +45,10 @@ CONFIDENCE_BASIS: dict[Confidence, str] = {
     Confidence.UNKNOWN: "No source that counts as support.",
 }
 
+# Marks the owner's own decision on the website. The service refuses it from every other submitter.
+RESERVED_ORIGIN = "ebrain:"
+DECISION_ORIGIN = "ebrain:decision:"
+
 AMBIGUOUS_SUBJECT = "AMBIGUOUS_SUBJECT"
 AMBIGUOUS_CONTEXT = "AMBIGUOUS_CONTEXT"
 AMBIGUITY_RESOLVED = "AMBIGUITY_RESOLVED"
@@ -58,6 +62,8 @@ EXPLANATIONS: dict[str, str] = {
     # claim version states
     "ACCEPTED_TRUSTED_SOURCE": "Accepted on a trusted source.",
     "ACCEPTED_CORROBORATED": "Accepted because independent sources agree.",
+    "ACCEPTED_USER_DECISION": "Accepted because you decided it.",
+    "SET_ASIDE_BY_DECISION": "You decided otherwise, so it was set aside. It stays on record.",
     "SUPERSEDED": "True until a later change took effect. Kept as history.",
     "SUPERSEDED_DATE_UNKNOWN": "Replaced by newer knowledge. The date of the change is unknown.",
     "REFINED": "Refined by more specific knowledge. Kept as history.",

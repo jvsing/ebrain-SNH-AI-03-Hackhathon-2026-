@@ -42,6 +42,7 @@ FILES = (
     "ebrain/contracts/vocabulary.py",
     "ebrain/mcp/__init__.py",
     "ebrain/mcp/server.py",
+    "ebrain/mcp/tools.py",
     "ebrain/settings.py",
 )
 # The same pins as pyproject.toml, which is not part of the server image.

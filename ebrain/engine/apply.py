@@ -41,6 +41,7 @@ def purge_session(record: SessionRecord, at: datetime) -> SessionRecord:
         title=None,
         project="",
         author_label=None,
+        agent_label=None,
         forgotten_at=at,
     )
 

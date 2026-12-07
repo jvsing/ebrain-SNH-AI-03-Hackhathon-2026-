@@ -80,7 +80,7 @@ def get_notice() -> v.NoticeView:
     responses=PUBLIC | _errors(503),
     tags=["system"],
 )
-def get_client_config() -> v.ClientConfig:
+def get_client_config(include_features: bool = False) -> v.ClientConfig:
     """Public values the command-line tool needs to start its own sign-in (D-62). Never a secret."""
     _stub()
 
@@ -120,6 +120,179 @@ def get_setup() -> v.SetupInfo:
 
 @private.get("/agents/status", operation_id="getAgentStatus", responses=ONBOARDED, tags=["sources"])
 def get_agent_status() -> v.AgentStatusList:
+    _stub()
+
+
+@private.get("/connections", operation_id="listConnections", responses=ONBOARDED | _errors(404), tags=["sources"])
+def list_connections() -> v.ConnectionList:
+    """Lists the current user's remote tool connections when remote MCP is enabled."""
+    _stub()
+
+
+@private.delete(
+    "/connections/{grant_id}",
+    operation_id="disconnectConnection",
+    status_code=204,
+    responses=ONBOARDED | _errors(404),
+    tags=["sources"],
+    dependencies=[Security(csrf)],
+)
+def disconnect_connection(grant_id: UUID) -> None:
+    """Revokes the current user's connection and its credentials."""
+    _stub()
+
+
+@private.get(
+    "/imports",
+    operation_id="listImports",
+    response_model=v.ImportList,
+    responses=ONBOARDED | _errors(404, 429),
+    tags=["import"],
+)
+def list_imports() -> v.ImportList:
+    """Available when import is switched on."""
+    _stub()
+
+
+@private.post(
+    "/imports",
+    operation_id="createImport",
+    response_model=v.ImportJobView,
+    responses=ONBOARDED | _errors(404, 429),
+    tags=["import"],
+    dependencies=[Security(csrf)],
+)
+def create_import(body: v.ImportCreate) -> v.ImportJobView:
+    """Available when import is switched on."""
+    _stub()
+
+
+@private.get(
+    "/imports/pending",
+    operation_id="getPendingImport",
+    response_model=v.ImportPending,
+    responses=ONBOARDED | _errors(404, 429),
+    tags=["import"],
+)
+def get_pending_import() -> v.ImportPending:
+    """Available when import is switched on."""
+    _stub()
+
+
+@private.post(
+    "/imports/next-part",
+    operation_id="nextImportPart",
+    response_model=v.ImportNextPart,
+    responses=ONBOARDED | _errors(404, 429),
+    tags=["import"],
+    dependencies=[Security(csrf)],
+)
+def next_import_part() -> v.ImportNextPart:
+    """Available when import is switched on."""
+    _stub()
+
+
+@private.post(
+    "/imports/parts/{part_id}/extraction",
+    operation_id="saveImportExtraction",
+    response_model=v.ImportExtractionResult,
+    responses=ONBOARDED | _errors(404, 429),
+    tags=["import"],
+    dependencies=[Security(csrf)],
+)
+def save_import_extraction(part_id: UUID, body: v.ImportExtraction) -> v.ImportExtractionResult:
+    """Available when import is switched on."""
+    _stub()
+
+
+@private.post(
+    "/imports/{import_id}/parts",
+    operation_id="addImportParts",
+    response_model=v.ImportJobView,
+    responses=ONBOARDED | _errors(404, 429),
+    tags=["import"],
+    dependencies=[Security(csrf)],
+)
+def add_import_parts(import_id: UUID, body: v.ImportParts) -> v.ImportJobView:
+    """Available when import is switched on."""
+    _stub()
+
+
+@private.post(
+    "/imports/{import_id}/github",
+    operation_id="stageRepository",
+    response_model=v.ImportJobView,
+    responses=ONBOARDED | _errors(404, 429),
+    tags=["import"],
+    dependencies=[Security(csrf)],
+)
+def stage_repository(import_id: UUID, body: v.ImportRepository) -> v.ImportJobView:
+    """Available when import is switched on."""
+    _stub()
+
+
+@private.post(
+    "/imports/{import_id}/ready",
+    operation_id="finishImportStaging",
+    response_model=v.ImportJobView,
+    responses=ONBOARDED | _errors(404, 429),
+    tags=["import"],
+    dependencies=[Security(csrf)],
+)
+def finish_import_staging(import_id: UUID) -> v.ImportJobView:
+    """Available when import is switched on."""
+    _stub()
+
+
+@private.post(
+    "/imports/{import_id}/preview",
+    operation_id="previewImport",
+    response_model=v.ImportPreview,
+    responses=ONBOARDED | _errors(404, 429),
+    tags=["import"],
+    dependencies=[Security(csrf)],
+)
+def preview_import(import_id: UUID, body: v.ImportSelection) -> v.ImportPreview:
+    """Available when import is switched on."""
+    _stub()
+
+
+@private.post(
+    "/imports/{import_id}/save",
+    operation_id="saveImport",
+    response_model=v.ImportJobView,
+    responses=ONBOARDED | _errors(404, 429),
+    tags=["import"],
+    dependencies=[Security(csrf)],
+)
+def save_import(import_id: UUID, body: v.ImportSelection) -> v.ImportJobView:
+    """Available when import is switched on."""
+    _stub()
+
+
+@private.post(
+    "/imports/{import_id}/discard",
+    operation_id="discardImport",
+    response_model=v.ImportJobView,
+    responses=ONBOARDED | _errors(404, 429),
+    tags=["import"],
+    dependencies=[Security(csrf)],
+)
+def discard_import(import_id: UUID) -> v.ImportJobView:
+    """Available when import is switched on."""
+    _stub()
+
+
+@private.post(
+    "/imports/{import_id}/undo",
+    operation_id="undoImport",
+    response_model=v.ImportJobView,
+    responses=ONBOARDED | _errors(404, 429),
+    tags=["import"],
+    dependencies=[Security(csrf)],
+)
+def undo_import(import_id: UUID) -> v.ImportJobView:
+    """Available when import is switched on."""
     _stub()
 
 
@@ -185,7 +358,7 @@ def get_context(project: str | None = None, limit: Annotated[int, Query(ge=1, le
     responses=ONBOARDED | _errors(404),
     tags=["retrieval"],
 )
-def get_evidence(snapshot_id: UUID) -> v.Snapshot:
+def get_evidence(snapshot_id: UUID, agent_labels: bool = False) -> v.Snapshot:
     """A forwarded link opens nothing for anyone else: unknown and foreign both give 404 (BR-043)."""
     _stub()
 
@@ -194,7 +367,19 @@ def get_evidence(snapshot_id: UUID) -> v.Snapshot:
     "/conflicts", operation_id="listConflicts", response_model=v.ConflictList, responses=ONBOARDED, tags=["memory"]
 )
 def list_conflicts(project: str | None = None) -> v.ConflictList:
-    """There is no "pick a winner" operation; conflicts resolve through evidence (BR-009)."""
+    """E-BRAIN never picks a winner by itself (BR-009); the owner can, with resolveConflict."""
+    _stub()
+
+
+@private.post(
+    "/conflicts/resolve",
+    operation_id="resolveConflict",
+    response_model=v.ResolveResult,
+    responses=ONBOARDED | _errors(404),
+    tags=["memory"],
+)
+def resolve_conflict(body: v.ResolveRequest) -> v.ResolveResult:
+    """Records the owner's decision as evidence. Website sessions only: an agent is refused."""
     _stub()
 
 

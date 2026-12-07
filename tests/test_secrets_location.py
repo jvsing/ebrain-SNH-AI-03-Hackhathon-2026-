@@ -1,5 +1,6 @@
 """Local secrets never live in a synchronized folder or inside the repository."""
 
+import re
 import sys
 from pathlib import Path
 
@@ -24,3 +25,15 @@ def test_a_private_folder_is_accepted(tmp_path):
 
 def test_default_location_is_outside_the_repository():
     assert ROOT not in envfile.SECRETS_DIR.resolve().parents
+
+
+def test_server_has_no_model_sdk_credential_setting_or_provider_endpoint():
+    requirements = (ROOT / "requirements.txt").read_text(encoding="utf-8")
+    assert not re.search(
+        r"(?im)^\s*(openai|anthropic|google-genai|google-generativeai|litellm)\s*[=<>!~]", requirements
+    )
+    settings = (ROOT / "ebrain/settings.py").read_text(encoding="utf-8")
+    assert not re.search(r'"[A-Z_]*(OPENAI|ANTHROPIC|GEMINI|API_KEY)[A-Z_]*"', settings)
+    provider_hosts = re.compile(r"https?://(api\.openai\.com|api\.anthropic\.com|generativelanguage\.googleapis\.com)")
+    for file in (ROOT / "ebrain").rglob("*.py"):
+        assert not provider_hosts.search(file.read_text(encoding="utf-8")), file

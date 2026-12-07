@@ -6,11 +6,14 @@ from pathlib import Path
 
 from starlette.applications import Starlette
 from starlette.middleware import Middleware
+from starlette.responses import PlainTextResponse
 from starlette.routing import BaseRoute, Mount
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from ebrain.api.app import create_api
 from ebrain.auth.web_session import WebSessions
+from ebrain.imports.guard import StorageGuard
+from ebrain.remote.app import REMOTE_PATHS, build_remote
 from ebrain.runtime import Runtime, runtime
 from ebrain.spa import SPA, ui_mode
 from ebrain.web import installer
@@ -61,25 +64,47 @@ def create_app(
     default_dist = Path(__file__).resolve().parents[1] / "frontend" / "dist"
     spa = SPA(dist or Path(os.environ.get("EBRAIN_UI_DIST", str(default_dist))), mode)
     sessions = WebSessions(rt.auth, rt.settings.app_url, spa.base)
+    storage = StorageGuard(rt.settings)
     routes: list[BaseRoute] = [
         *rt.signin.routes(),
         *sessions.routes(),
         *installer.routes(rt.settings.app_url),
-        Mount("/api", app=create_api(rt, sessions)),
+        Mount("/api", app=create_api(rt, sessions, storage)),
         *extra_routes,
         *spa.routes(),
     ]
     middleware = [Middleware(SecurityHeaders, https=rt.settings.app_url.startswith("https://"))]
     if mode == "react":
-        return Starlette(routes=routes, middleware=middleware)
+        website: ASGIApp = Starlette(routes=routes, middleware=middleware)
+    else:
+        import streamlit as st
 
-    import streamlit as st
+        website = st.App(
+            Path(__file__).parent / "web" / "streamlit_app.py",
+            routes=routes,
+            middleware=middleware,
+        )
 
-    return st.App(
-        Path(__file__).parent / "web" / "streamlit_app.py",
-        routes=routes,
-        middleware=middleware,
-    )
+    remote = build_remote(rt.settings, sessions, storage) if rt.settings.remote_mcp else None
+    remote_http = SecurityHeaders(remote[0], rt.settings.app_url.startswith("https://")) if remote else None
+
+    async def combined(scope: Scope, receive: Receive, send: Send) -> None:
+        kind = scope["type"]
+        if kind == "lifespan" and remote is not None:
+            async with remote[1].session_manager.run():
+                await website(scope, receive, send)
+            return
+        if kind == "http":
+            path = scope["path"].rstrip("/")
+            if path in REMOTE_PATHS or path == "/.well-known" or path.startswith("/.well-known/"):
+                if remote_http is not None and path in REMOTE_PATHS:
+                    await remote_http(scope, receive, send)
+                else:
+                    await PlainTextResponse("Not found.", status_code=404)(scope, receive, send)
+                return
+        await website(scope, receive, send)
+
+    return combined
 
 
 app = create_app(runtime())

@@ -1,14 +1,40 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 import ForgetDialog from "../../components/ForgetDialog";
 import PageHeader from "../../components/PageHeader";
 import { RequestError, RequestPending } from "../../components/RequestState";
 import { PAGE_HELP } from "../../content/page-help";
 import { useAddContext } from "../../lib/add-context";
 import { api, ApiFailure, responseData } from "../../lib/api/client";
+import type { Schema } from "../../lib/api/types";
 import { fmtTime, words } from "../../lib/format";
 import { isRecordId } from "../../lib/links";
+
+const GENERIC = /^(session saved at its end|restored .* session|captured session.*|your decision)$/i;
+
+function byDay(items: Schema<"SessionSummary">[]) {
+  const days: Record<string, Schema<"SessionSummary">[]> = {};
+  for (const item of items) (days[fmtTime(item.submitted_at).split(",")[0]] ??= []).push(item);
+  return days;
+}
+
+/** The headline is what the session taught; a generic title only comes second. */
+function SessionCard({ session }: { session: Schema<"SessionSummary"> }) {
+  const [first, ...rest] = session.highlights ?? [];
+  const title = session.title && !GENERIC.test(session.title) ? session.title : undefined;
+  const more = (session.memory_count ?? 0) - 1;
+  return <article className="card row session-card">
+    <div className="stack">
+      <strong className="verbatim">{first ?? title ?? session.preview ?? session.title ?? "(no title)"}</strong>
+      {rest.length > 0 && <span className="verbatim">{rest.join(" · ")}{more > rest.length && ` · +${more - rest.length} more`}</span>}
+      {!first && <span className="muted">Nothing was remembered from this session.</span>}
+      <span className="muted">{session.title && (first || !title) ? `${session.title} · ` : ""}{session.agent_label ?? words(session.agent_kind)} · project {session.project} · {fmtTime(session.submitted_at).split(", ")[1]}
+        {` · ${session.evidence_count} evidence item${session.evidence_count === 1 ? "" : "s"}`}</span>
+    </div>
+    <Link to={`/activity/sessions/${session.session_id}`}>Open</Link>
+  </article>;
+}
 
 function List() {
   const [project, setProject] = useState("");
@@ -26,17 +52,17 @@ function List() {
     {query.isError && <RequestError error={query.error} retry={() => void query.refetch()} />}
     {query.isSuccess && <>
       {!query.data.items.length && <div><p>No stored sessions match.</p><Link to="/connect">Connect your coding agent</Link></div>}
-      {query.data.items.map((session) => <article className="card row" key={session.session_id}>
-        <span>{session.title || "(no title)"} · {words(session.agent_kind)} · project {session.project} · {fmtTime(session.submitted_at)}
-          {` · ${session.evidence_count} evidence item${session.evidence_count === 1 ? "" : "s"}`}</span>
-        <Link to={`/activity/sessions/${session.session_id}`}>Open</Link>
-      </article>)}
+      {Object.entries(byDay(query.data.items)).map(([day, sessions]) => <section className="stack" key={day} aria-label={day}>
+        <h2 className="day-heading">{day}</h2>
+        {sessions.map((session) => <SessionCard session={session} key={session.session_id} />)}
+      </section>)}
     </>}
   </section>;
 }
 
 function Detail({ id }: { id: string }) {
   const { openAdd } = useAddContext();
+  const from = useSearchParams()[0].get("from");
   const valid = isRecordId(id);
   const query = useQuery({
     queryKey: ["sessions", "detail", id], enabled: valid,
@@ -48,6 +74,7 @@ function Detail({ id }: { id: string }) {
   const session = detail?.session;
   const unavailable = !valid || query.error instanceof ApiFailure && query.error.status === 404 && query.error.code === "NOT_FOUND";
   return <section className="stack">
+    {from?.startsWith("/activity/conflicts") && <Link to={from}>← Back to this conflict</Link>}
     <Link to="/activity/sessions">Back to all sessions</Link>
     {unavailable && <p role="status"><strong>Unavailable.</strong></p>}
     {!unavailable && query.isPending && <RequestPending label="Loading the session" />}
@@ -56,7 +83,7 @@ function Detail({ id }: { id: string }) {
       <h2>Session</h2>
       <div className="card">
         <h3>{session.title || "(no title)"}</h3>
-        <p>Submitted via: {words(session.agent_kind)}<br />Project label: {session.project}
+        <p>Submitted via: {session.agent_label ?? words(session.agent_kind)}<br />Project label: {session.project}
           <br />Author label: {session.author_label || "not given"}<br />Submitted: {fmtTime(session.submitted_at)}
           <br />Evidence items: {session.evidence_count}<br />Session ID: {session.session_id}</p>
       </div>

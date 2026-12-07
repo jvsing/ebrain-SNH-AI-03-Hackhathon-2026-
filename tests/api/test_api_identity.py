@@ -42,7 +42,7 @@ def surface(document, prefix=""):
     for path, methods in document["paths"].items():
         for method, operation in methods.items():
             body = operation.get("requestBody", {}).get("content", {}).get("application/json", {}).get("schema")
-            answer = operation["responses"]["200"]["content"]["application/json"]["schema"]
+            answer = operation["responses"].get("200", {}).get("content", {}).get("application/json", {}).get("schema")
             parameters = sorted(
                 (p["name"], p["in"], p["required"], repr(sorted(p["schema"].items())))
                 for p in operation.get("parameters", [])
@@ -52,7 +52,7 @@ def surface(document, prefix=""):
 
 
 def test_the_service_offers_exactly_the_contract_operations():
-    served = surface(create_api(build(load({}))).openapi(), "/api")
+    served = surface(create_api(build(load({"EBRAIN_REMOTE_MCP": "on", "EBRAIN_IMPORT": "on"}))).openapi(), "/api")
     assert served == surface(contract_app().openapi())
 
 

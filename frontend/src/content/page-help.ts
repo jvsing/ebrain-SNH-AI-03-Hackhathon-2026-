@@ -1,5 +1,5 @@
 export type PageHelp = { purpose: string; what: string; how: string; means: string };
-type RouteKey = "home" | "connect" | "mesh" | "sources" | "conflicts" | "history" | "evidence" | "add";
+type RouteKey = "home" | "connect" | "connectAny" | "mesh" | "sources" | "conflicts" | "history" | "evidence" | "add";
 
 export const PAGE_HELP = {
   home: {
@@ -14,6 +14,12 @@ export const PAGE_HELP = {
     how: "Choose your starting point and follow the steps. Windows is tested. macOS is unverified.",
     means: "An empty workspace is normal until an agent saves something.",
   },
+  connectAny: {
+    purpose: "Connect your AI tool to your memory.",
+    what: "Your tool gets an address and you allow it once. Connecting creates no memory.",
+    how: "Choose your tool, copy the address, press Allow, then say the test sentence.",
+    means: "A tool counts as working only after it has saved something.",
+  },
   mesh: {
     purpose: "A map of what E-BRAIN knows and how it connects.",
     what: "This read-only map connects memories, subjects, evidence and sessions.",
@@ -27,10 +33,10 @@ export const PAGE_HELP = {
     means: "A session contributes knowledge to the Mesh and agent answers after E-BRAIN accepts a claim from it. Forgetting is irreversible.",
   },
   conflicts: {
-    purpose: "Where sources disagree, and what E-BRAIN did about it.",
-    what: "Compare disagreements and claims held out of current knowledge.",
-    how: "Read the quotes and use Add evidence to submit a source. The rest is read-only.",
-    means: "No one picks a winner. New qualifying evidence can change the outcome.",
+    purpose: "Where sources disagree. You decide.",
+    what: "Disputed, quarantined and needs-review items, each with its sources.",
+    how: "Open a kind, compare the cards, then choose one or write your own decision.",
+    means: "E-BRAIN never picks a winner by itself. Your decision stands until newer evidence appears.",
   },
   history: {
     purpose: "What was true, and what E-BRAIN knew, at any time.",

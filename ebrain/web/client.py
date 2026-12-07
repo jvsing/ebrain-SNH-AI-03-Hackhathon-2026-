@@ -194,7 +194,7 @@ class ApiClient:
         return self._call("POST", "/v1/ask", v.AskResult, body=request)
 
     def evidence(self, snapshot_id: UUID) -> Outcome[v.Snapshot]:
-        return self._call("GET", f"/v1/evidence/{snapshot_id}", v.Snapshot)
+        return self._call("GET", f"/v1/evidence/{snapshot_id}", v.Snapshot, params={"agent_labels": True})
 
     def conflicts(self, project: str | None = None) -> Outcome[v.ConflictList]:
         return self._call("GET", "/v1/conflicts", v.ConflictList, params={"project": project} if project else None)

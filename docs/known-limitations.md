@@ -44,6 +44,28 @@ empty workspace (not tested here).
 The retention notice shown before use states the deletion date. It does not say that deleting a sign-in account
 leaves the data until then.
 
+## K-MCP-1. Remote account revalidation
+
+Every remote MCP request and OAuth code or refresh exchange checks Supabase with the original authorizing
+browser session. A confirmed ban or deletion revokes the account's E-BRAIN grants and pending codes.
+An auth outage denies requests and preserves credentials for retry. A completed sign-out, session expiry or
+process restart requires a new consent flow. Remote traffic does not extend browser idle expiry.
+
+The check protects requests made while the account is disabled. It cannot observe a ban that starts and
+ends between requests. Before lifting a ban, revoke remote credentials in SQL Editor. Verify the account
+UUID and use the same value in each statement.
+
+```sql
+begin;
+select 1 from ebrain.user_profile where user_id = '<verified user UUID>' for no key update;
+update ebrain.mcp_grant set revoked_at = now() where user_id = '<verified user UUID>' and revoked_at is null;
+update ebrain.mcp_token set revoked_at = now() where user_id = '<verified user UUID>' and revoked_at is null;
+commit;
+```
+
+Verify that a previously connected tool is refused. An operation already admitted before a ban may finish.
+[Phase 1 developer manual](phase-1-remote-mcp-manual.md)
+
 ## Memory intelligence limits (rule set mvp-1)
 
 M1 to M3 were reproduced on 4 Dec by running the engine on synthetic data in memory; M4 is read from the code.
@@ -119,3 +141,24 @@ React clears its local sessions even if the provider cannot confirm sign-out. Su
 at sign-out, and access JWTs can remain valid until expiry. E-BRAIN checks the provider before reporting that the
 old token was refused. [Supabase sign-out behavior](https://supabase.com/docs/guides/auth/signout)
 
+When the owner decides a conflict, only the answer changes memory. Other facts written in the reason are kept as text
+and do not become memories. A decision can be undone by a newer decision or by forgetting its session. The older
+Streamlit pages cannot decide conflicts.
+
+## Universal Connect and Import (built 7 Dec 2026, not released)
+
+The first release ships remote MCP and the Connect page only. Import is off; U3 to U9 and U11 apply once it is on.
+
+| ID | Limit |
+|---|---|
+| U1 | A remote tool must sign in again after the server sleeps or restarts, among other events ([DR-4](decision-register.md#dr-4-reconnecting-after-sleep-or-restart)) |
+| U2 | No real vendor tool, install link or chat export format has been tried. Gemini is not offered |
+| U3 | Import: one `conversations.json` (not the zip), the newest 200 parts, one public repository you own without forks, documentation files only. No pull requests, issues or commits |
+| U4 | Extraction quality depends on the user's agent and uses its allowance. Command-line installs made before this release must be reinstalled to process website imports |
+| U5 | Undo forgets for good: the same text, and later messages of the same chat, are refused afterwards |
+| U6 | Only import Save checks the per-account budget; agent saves are stopped only by the shared storage guard |
+| U7 | One project name per import; no name mapping, sensitive-category marks or bulk conflict actions |
+| U8 | Repository files carry no date, so an old document is not dated as old |
+| U9 | Expired staged text is deleted when the server next runs. While it sleeps, expired text remains stored but unreachable |
+| U10 | The Coming soon page still lists repository attachment and import as not built |
+| U11 | One import keeps at most 200 claims; import the same source again for the rest. At 1,000 claims, preview took over 20 seconds on a laptop. Timing on the free server is unmeasured, and slower with more stored memory |

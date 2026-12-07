@@ -5,7 +5,7 @@ input, retroactive corrections, rollback and rebuilding after Forget therefore f
 """
 
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from functools import cached_property
 from uuid import UUID
@@ -52,6 +52,10 @@ class Member:
     @property
     def root(self) -> UUID:
         return self.evidence.independence_root_id
+
+    @property
+    def decision(self) -> bool:
+        return (self.evidence.origin_ref or "").startswith(rules.DECISION_ORIGIN)
 
     @property
     def order(self) -> Order:
@@ -436,12 +440,52 @@ def _layer(profiles: list[Profile], result: SlotProjection, eval_at: datetime, f
     return truths
 
 
+def _decided(ordered: list[Profile], result: SlotProjection, eval_at: datetime, held: dict[UUID, str]) -> set[UUID]:
+    """Applies the owner's decisions, newest first. Returns the claims that made one and set something aside.
+
+    A decision takes the competing claims recorded before it out of resolution: those that were history stay
+    history, the others are set aside. A claim that gets support afterwards is judged normally again.
+    """
+    made = sorted(((m, p) for p in ordered for m in p.members if m.decision), key=lambda x: x[0].order, reverse=True)
+    winners: set[UUID] = set()
+    for member, chosen in made:
+        if chosen.id in result.rows:
+            continue
+        rejecting = member.assertion.modality is Modality.REJECTED
+        earlier = [Profile(p.claim, [m for m in p.members if m.order < member.order]) for p in ordered]
+        before = project_slot(earlier, eval_at, held)
+        for other in ordered:
+            if other.id == chosen.id or other.id in result.rows or other.claim.layer is not chosen.claim.layer:
+                continue
+            if other.members[-1].order > member.order:
+                continue
+            if rejecting:
+                matches = (other.polarity, other.value) == (chosen.polarity, chosen.value)
+            else:
+                matches = not other.idea and conflicting(chosen, other)
+            if not matches:
+                continue
+            old = before.rows.get(other.id)
+            if old is not None and old.status in (ClaimStatus.HISTORICAL, ClaimStatus.RETRACTED):
+                result.rows[other.id] = old
+                continue
+            result.rows[other.id] = _row(
+                other, ClaimStatus.REJECTED, "SET_ASIDE_BY_DECISION", other.start, other.explicit_end
+            )
+            result.opposes[(other.id, member.assertion.id)] = None
+            winners.add(chosen.id)
+    return winners
+
+
 def project_slot(profiles: Iterable[Profile], eval_at: datetime, held: dict[UUID, str]) -> SlotProjection:
     """held maps claims kept out of resolution to their reason (ambiguity, E3-7)."""
     ordered = sorted((p for p in profiles if p.members), key=lambda p: (p.order, str(p.id)))
     result = SlotProjection(profiles={p.id: p for p in ordered})
     facts: list[Profile] = []
+    winners = _decided(ordered, result, eval_at, held)
     for profile in ordered:
+        if profile.id in result.rows:
+            continue
         if profile.id in held:
             reason = held[profile.id]
             status = ClaimStatus.REJECTED if reason == rules.AMBIGUITY_RESOLVED else ClaimStatus.QUARANTINED
@@ -459,4 +503,8 @@ def project_slot(profiles: Iterable[Profile], eval_at: datetime, held: dict[UUID
     base = _layer([p for p in facts if p.claim.layer is ClaimLayer.BASE], result, eval_at, floor=0)
     floor = min(max((p.rank for p in base), default=0), 2)
     _layer([p for p in facts if p.claim.layer is ClaimLayer.OVERRIDE], result, eval_at, floor=floor)
+    for claim_id in winners:
+        row = result.rows[claim_id]
+        if row.status is ClaimStatus.ACCEPTED:
+            result.rows[claim_id] = replace(row, reason="ACCEPTED_USER_DECISION")
     return result

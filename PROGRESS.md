@@ -1,5 +1,20 @@
 # E-BRAIN: progress and handoff
 
+**7 Dec 2026, evening: ready for the Phase 1 and 2 release.** Owner decision: remote MCP and the Connect page go
+live; Import stays off (DR-11). `main` (`52c1e03`, conflict screens, live) is merged into `develop` (PR #37), and
+`develop` is promoted to `staging`. Local run on the merged code: 796 passed, 1 failed, 0 skipped (a Mesh 3D
+browser test that times out intermittently on this laptop); local acceptance 100/100. Next: the owner follows the
+[release manual](docs/universal-connect-release-manual.md). The hosted security test and real tool tests are still
+to be done. Production is unchanged by this work.
+
+**7 Dec 2026: Universal Connect and Import built, not released.** Remote MCP (PR #32), the Connect page (PR #34) and
+import (PR #35) are merged into `develop` at `2a509fa`. Integrated run on it: CI green; local acceptance 100/100;
+full suite 780 passed, 2 failed, 0 skipped, both passing on rerun (one local server timeout under load; one test
+whose clock is fixed at load time and breaks when the suite runs longer than 5 minutes). `main`, Render and the hosted database (baseline `0002`) are
+unchanged. Next: the owner follows the [release manual](docs/universal-connect-release-manual.md) in one session.
+Open decision: [reconnecting after sleep](docs/decision-register.md#dr-4-reconnecting-after-sleep-or-restart). Real
+tool connections and real export formats are unverified.
+
 **6 Dec 2026, evening IST: repository standardization.** All 28 pull requests have standard titles, descriptions, labels, the owner as assignee and a retrospective review comment ([history](docs/development-history.md)). Permanent branches `develop`, `staging` and `main` hold the same finalized tree; new work enters `develop` ([CONTRIBUTING.md](CONTRIBUTING.md)). The README, architecture diagrams and PR standards checks were added. Production is unchanged: these merges carry `[skip render]`. Gates G5 to G8 are still open and need the owner's approval.
 
 **6 Dec 2026, 11:07 IST · Before G4 deployment live.** Render deployed owner-approved `12b8c28` (PR #26). Streamlit serves `/` and React serves `/new/`. Production preflight and the affected public route, privacy, sign-in and media checks passed. The read-only comparison with G1 matched all workspace IDs before synthetic acceptance. [Render deployment](https://dashboard.render.com/web/srv-dc8pd1uk1f9s73eamv0g/deploys/dep-dcaf900jo6nc73b66ikg) · [Live React preview](https://ebrain-uplb.onrender.com/new/)

@@ -5,13 +5,17 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 from api_world import claim, runtime_upgrade
+from api_world import environment as service_environment
 from starlette.testclient import TestClient
 
+from ebrain.api import service as memory_service
 from ebrain.api.notice import NOTICE_VERSION
 from ebrain.contracts import views as v
 from ebrain.contracts.graph import GraphPayload
 from ebrain.contracts.submission import Submission
 from ebrain.contracts.vocabulary import ForgetTargetKind
+from ebrain.db.access import Database
+from ebrain.settings import load
 from ebrain.web import client as web_client
 from ebrain.web import logic
 from ebrain.web.mesh.component import in_app_query, view_model
@@ -438,14 +442,20 @@ def test_demonstration_data_never_makes_a_real_memory_shared(service):  # S4
 def test_documents_are_collected_by_note(service):  # S5
     user = service.user()
     titled = say_as(user, "WEB", "SYNTHETIC page: the queue is orders.", claim("queue", "name", "orders"))
-    untitled = say_as(
-        user,
-        "IMPORT",
+    imported = user.body(
         "SYNTHETIC import: the cache is redis and the port is 6379.",
         claim("cache", "engine", "redis"),
         claim("cache", "port", "6379"),
-        title=False,
     )
+    # Old import records still appear in Mesh. The public submission route reserves this identity for the server.
+    imported["session"]["agent_kind"] = "IMPORT"
+    del imported["session"]["title"]
+    settings = load(service_environment(service.name))
+    database = Database(settings.database)
+    assert settings.fingerprint_key is not None
+    with database.workspace(service.auth.client.principal(user.token), NOTICE_VERSION, write=True) as ws:
+        saved = memory_service.submit(ws, Submission.model_validate(imported), settings.fingerprint_key)
+        untitled = saved.result.model_dump(mode="json")
     say_as(user, "WEB", "SYNTHETIC later page: the queue is called orders.", claim("queue", "name", "orders"))
     graph = by_source(user, include_evidence=True)
     nodes, clusters = memory_nodes(graph), clusters_of(graph)

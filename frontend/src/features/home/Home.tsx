@@ -9,6 +9,7 @@ import { PAGE_HELP } from "../../content/page-help";
 import { api, ApiFailure, getReadiness, responseData } from "../../lib/api/client";
 import type { Schema } from "../../lib/api/types";
 import { CONFIDENCE_LABELS, fmtTime, statusLabel, words } from "../../lib/format";
+import Reminder from "../import/Reminder";
 import KnowledgeGraph from "./KnowledgeGraph";
 
 const LOCKED = [
@@ -106,6 +107,7 @@ export default function Home({ me }: { me: Schema<"Me"> }) {
 
   return <div className="stack page-stack">
     <PageHeader title="Home" help={PAGE_HELP.home} />
+    <Reminder />
     <KnowledgeMap />
     <div className="two-columns">
       {LOCKED.map(({ name, guidance, prompt }) => <section key={name} className="card ink">
@@ -139,7 +141,7 @@ export default function Home({ me }: { me: Schema<"Me"> }) {
         <h2 id="recent-sessions">Recent sessions</h2>
         {sessions.data?.items.length === 0 && <p>No sessions are listed. <Link to="/connect">Connect an agent</Link> to start.</p>}
         {sessions.data?.items.slice(0, 5).map((item) => <div className="card row" key={item.session_id}>
-          <span>{item.title || "(no title)"} · {words(item.agent_kind)} · project {item.project} · {fmtTime(item.submitted_at)}</span>
+          <span>{item.title || "(no title)"} · {item.agent_label ?? words(item.agent_kind)} · project {item.project} · {fmtTime(item.submitted_at)}</span>
           <Link to={`/activity/sessions/${item.session_id}`}>Open source →</Link>
         </div>)}
       </section>

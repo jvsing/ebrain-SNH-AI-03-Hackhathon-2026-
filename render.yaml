@@ -17,5 +17,29 @@ services:
         sync: false
       - key: DATABASE_PASSWORD
         sync: false
+      - key: EBRAIN_VERIFIED_TOOLS
+        sync: false
+      - key: EBRAIN_IMPORT
+        sync: false
+      - key: EBRAIN_BUDGET_MEMORIES
+        sync: false
+      - key: EBRAIN_BUDGET_EVIDENCE_BYTES
+        sync: false
+      - key: EBRAIN_STAGING_BYTES
+        sync: false
+      - key: EBRAIN_IMPORTS_PER_DAY
+        sync: false
+      - key: EBRAIN_IMPORT_CONCURRENCY
+        sync: false
       - key: EBRAIN_FINGERPRINT_KEY
         generateValue: true
+      - key: EBRAIN_REMOTE_MCP
+        sync: false
+      - key: EBRAIN_DB_LIMIT_BYTES
+        sync: false
+      - key: EBRAIN_GUARD_PAUSE_PCT
+        sync: false
+      - key: EBRAIN_GUARD_WARN_PCT
+        sync: false
+      - key: EBRAIN_GUARD_FULL_PCT
+        sync: false

@@ -1,0 +1,10 @@
+[
+  { "id": "claude", "name": "Claude.ai", "label": "Claude", "steps": ["In Claude, open Customize, then Connectors, and choose Add custom connector.", "Paste the address, add it, and press Allow on the E-BRAIN page."] },
+  { "id": "chatgpt", "name": "ChatGPT", "label": "ChatGPT", "steps": ["In ChatGPT on the web, add a custom MCP server. Your plan or workspace must allow it.", "Paste the address, choose OAuth, and press Allow on the E-BRAIN page."] },
+  { "id": "cursor", "name": "Cursor", "label": "Cursor", "computer": true, "steps": ["In Cursor, open MCP settings and add a remote server.", "Paste the address, sign in when Cursor asks, and press Allow."] },
+  { "id": "hermes", "name": "Hermes", "label": "Hermes", "computer": true, "command": "hermes mcp add ebrain --url {url} --auth oauth", "steps": ["Run this command, then press Allow on the E-BRAIN page."] },
+  { "id": "claude-code", "name": "Claude Code", "label": "Claude Code", "computer": true, "local": true, "command": "claude mcp add --transport http ebrain-remote {url}", "steps": ["Run this command, open /mcp in Claude Code to sign in, and press Allow."] },
+  { "id": "codex", "name": "Codex", "label": "Codex", "computer": true, "local": true, "command": "codex mcp add ebrain-remote --url {url}\ncodex mcp login ebrain-remote", "steps": ["Run these commands, then press Allow on the E-BRAIN page."] },
+  { "id": "other", "name": "Other tool", "label": null, "steps": ["Add this address as a remote MCP server in your tool, using OAuth sign-in.", "Press Allow on the E-BRAIN page."] },
+  { "id": "gemini", "name": "Gemini", "label": null, "soon": true, "steps": [] }
+]

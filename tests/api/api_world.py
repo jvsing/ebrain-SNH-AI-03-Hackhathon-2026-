@@ -30,11 +30,17 @@ KEY = secrets.token_urlsafe(32)  # generated per run
 class ManyUsers(FakeAuth):
     """One auth server, any number of accounts: /user answers for the subject of the presented token."""
 
+    def __init__(self):
+        self.account_response = {}
+        super().__init__()
+
     def handle(self, request):
         if not request.url.path.endswith("/user"):
             return super().handle(request)
         token = request.headers["authorization"].split()[-1]
         subject = jwt.decode(token, options={"verify_signature": False})["sub"]
+        if subject in self.account_response:
+            return self.account_response[subject]
         identity = github_identity(user_name=f"synthetic-{subject[:8]}")
         return httpx.Response(200, json={"id": subject, "identities": [identity]})
 

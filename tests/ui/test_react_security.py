@@ -182,7 +182,7 @@ def test_two_accounts_see_identical_unknown_and_foreign_records_and_forget_failu
 def test_hostile_labels_and_values_are_literal_on_home_sources_history_and_conflicts(ui_site, signed_in):
     seed(signed_in, ui_site, PRIVATE, PRIVATE, title=PRIVATE, kind="USER_STATEMENT")
     seed(signed_in, ui_site, "SYNTHETIC different source", "Different", kind="USER_STATEMENT")
-    for path in ("/", "/activity/sessions", "/activity/history", "/activity/conflicts"):
+    for path in ("/", "/activity/sessions", "/activity/history", "/activity/conflicts/disputed"):
         signed_in.goto(ui_site + path)
         expect(signed_in.get_by_text(PRIVATE, exact=False).first).to_be_visible()
         expect(signed_in.locator("[data-ebrain-inert]")).to_have_count(0)
