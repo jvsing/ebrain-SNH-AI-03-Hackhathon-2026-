@@ -128,3 +128,5 @@ Exists only with `EBRAIN_IMPORT=on`. Nothing here writes memory before `save`.
 Agents use `restore_history` and `save_history`: a part id starting `srv:` is a website import. `get_context` mentions
 a waiting import. One tool holds an import at a time, for 15 minutes per part.
 
+**Remote access list.** With `EBRAIN_REMOTE_MCP=on`, `EBRAIN_REMOTE_ALLOW` says who may connect: user ids separated by
+commas, or `*` for every account. Empty admits nobody.

@@ -179,7 +179,7 @@ def _oauth_routes(provider: OAuthProvider, settings: Settings, auth: AuthSetting
 
 def build_remote(settings: Settings, sessions: WebSessions, guard: StorageGuard) -> tuple[ASGIApp, MCPServer[Any]]:
     database = Database(settings.database)
-    provider = OAuthProvider(database, guard, sessions, settings.fingerprint_key)
+    provider = OAuthProvider(database, guard, sessions, settings.remote_allows, settings.fingerprint_key)
     auth = TypeAdapter(AuthSettings).validate_python(
         {
             "issuer_url": settings.app_url,
