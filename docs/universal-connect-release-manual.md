@@ -68,6 +68,8 @@ ID.`) and runs the live acceptance check, which writes labelled synthetic data a
 
 ## 5. Security tests (25 minutes)
 
+**Deferred by the owner on 8 Dec 2026. Not run, not passed** ([DR-13](decision-register.md)). Do them before section 7.
+
 The probe is a tiny remote client, so you need not wait for token expiry. It prints an address; open it in the
 window of the account being tested. Open two PowerShell windows in the repository folder: **P-you** and **P-B**.
 In each, the command is:
@@ -110,6 +112,8 @@ commit;
 Then set `EBRAIN_REMOTE_ALLOW` back to **your UID only**. B's test data may stay; it holds nothing real.
 
 ## 6. Real AI tools and reconnection (20 minutes)
+
+Follow the [connector testing manual](connector-testing-manual.md); the table below is the short form.
 
 Sign in on the site first. The address is `https://ebrain-uplb.onrender.com/mcp`. Test the tools you have.
 
