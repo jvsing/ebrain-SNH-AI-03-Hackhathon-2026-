@@ -33,6 +33,8 @@ services:
         sync: false
       - key: EBRAIN_FINGERPRINT_KEY
         generateValue: true
+      - key: EBRAIN_REMOTE_ALLOW
+        sync: false
       - key: EBRAIN_REMOTE_MCP
         sync: false
       - key: EBRAIN_DB_LIMIT_BYTES

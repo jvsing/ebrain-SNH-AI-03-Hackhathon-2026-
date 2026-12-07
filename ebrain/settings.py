@@ -5,6 +5,7 @@ import json
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from urllib.parse import urlparse
+from uuid import UUID
 
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "host.docker.internal"}
 MIN_FINGERPRINT_KEY = 32  # characters; Render generates a 256-bit value
@@ -39,6 +40,8 @@ class Settings:
     # Keys the Forget fingerprints (BR-020). Without it nothing is submitted or forgotten. Never shown.
     fingerprint_key: bytes | None = field(default=None, repr=False)
     remote_mcp: bool = False
+    # Who may use remote MCP: Supabase user ids, or only "*" for every account. Empty admits nobody.
+    remote_allow: frozenset[str] = frozenset()
     db_limit_bytes: int = 500_000_000
     guard_pause_pct: int = 80
     guard_warn_pct: int = 90
@@ -50,6 +53,9 @@ class Settings:
     staging_bytes: int = 20_000_000
     imports_per_day: int = 3
     import_concurrency: int = 2
+
+    def remote_allows(self, user_id: UUID) -> bool:
+        return self.remote_allow == {"*"} or str(user_id) in self.remote_allow
 
 
 def _is_privileged_key(key: str) -> bool:
@@ -167,6 +173,7 @@ def load(env: Mapping[str, str]) -> Settings:
         database=database,
         fingerprint_key=fingerprint_key,
         remote_mcp=remote_mcp,
+        remote_allow=frozenset(x.strip().lower() for x in get("EBRAIN_REMOTE_ALLOW").split(",") if x.strip()),
         db_limit_bytes=db_limit,
         guard_pause_pct=pause,
         guard_warn_pct=warn,

@@ -163,6 +163,7 @@ def create_dev_app(
         database,
         secrets.token_bytes(32),
         remote_mcp=remote_mcp,
+        remote_allow=frozenset({"*"}),
         import_enabled=imports,
     )
     return create_app(

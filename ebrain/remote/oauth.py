@@ -4,6 +4,7 @@ import ipaddress
 import re
 import secrets
 import time
+from collections.abc import Callable
 from contextvars import ContextVar
 from dataclasses import dataclass
 from uuid import UUID
@@ -68,8 +69,14 @@ class GrantAccessToken(AccessToken):
 
 class OAuthProvider:
     def __init__(
-        self, database: Database, guard: StorageGuard, sessions: WebSessions, ip_key: bytes | None = None
+        self,
+        database: Database,
+        guard: StorageGuard,
+        sessions: WebSessions,
+        allows: Callable[[UUID], bool],
+        ip_key: bytes | None = None,
     ) -> None:
+        self.allows = allows
         self.database = database
         self.sessions = sessions
         self.guard = guard
@@ -179,7 +186,8 @@ class OAuthProvider:
         )
 
     def _check_owner(self, user_id: UUID, binding: bytes | None) -> bool:
-        if binding is None:
+        # Refused without revoking: the allowlist is a temporary gate for controlled testing.
+        if binding is None or not self.allows(user_id):
             return False
         try:
             self.sessions.authenticate_remote(binding, user_id)

@@ -28,6 +28,7 @@ def parameters(url):
 
 @contextmanager
 def remote_site(name, *, mode="react", **options):
+    options = {"EBRAIN_REMOTE_ALLOW": "*"} | options
     service = Service(name, EBRAIN_REMOTE_MCP="on", **options)
     settings = load(environment(name, APP_URL=ORIGIN, EBRAIN_REMOTE_MCP="on", **options))
     with TestClient(create_app(build(settings, service.auth.client), mode=mode), base_url=ORIGIN) as client:

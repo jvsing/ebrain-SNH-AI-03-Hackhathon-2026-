@@ -1,5 +1,10 @@
 # E-BRAIN: progress and handoff
 
+**7 Dec 2026, later: release sequence revised, waiting for the owner's approval.** Testing moves to production
+behind an account allowlist (DR-12). Added: `EBRAIN_REMOTE_ALLOW`, `scripts/release_db.py` (verified backup, then
+migrations; rehearsed locally) and `scripts/remote_probe.py`. PR #40 is not merged; production is unchanged. The
+test counts below were taken before these additions.
+
 **7 Dec 2026, evening: ready for the Phase 1 and 2 release.** Owner decision: remote MCP and the Connect page go
 live; Import stays off (DR-11). `main` (`52c1e03`, conflict screens, live) is merged into `develop` (PR #37), and
 `develop` is promoted to `staging`. Local run on the merged code: 796 passed, 1 failed, 0 skipped (a Mesh 3D
