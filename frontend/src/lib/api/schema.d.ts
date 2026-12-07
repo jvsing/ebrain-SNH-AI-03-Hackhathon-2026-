@@ -129,6 +129,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Connections
+         * @description Lists the current user's remote tool connections when remote MCP is enabled.
+         */
+        get: operations["listConnections"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/connections/{grant_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Disconnect Connection
+         * @description Revokes the current user's connection and its credentials.
+         */
+        delete: operations["disconnectConnection"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/notice": {
         parameters: {
             query?: never;
@@ -455,7 +495,7 @@ export interface components {
          * AgentKind
          * @enum {string}
          */
-        AgentKind: "CLAUDE_CODE" | "CODEX" | "WEB" | "IMPORT" | "DEMO";
+        AgentKind: "CLAUDE_CODE" | "CODEX" | "WEB" | "IMPORT" | "DEMO" | "MCP";
         /** AgentStatus */
         AgentStatus: {
             /**
@@ -608,6 +648,9 @@ export interface components {
              * @description The publishable or legacy anon key. A privileged key is never returned.
              */
             publishable_key: string;
+            features?: components["schemas"]["Features"] | null;
+            /** Mcp Url */
+            mcp_url?: string | null;
         };
         /**
          * ClusterBasis
@@ -647,6 +690,35 @@ export interface components {
             memory: components["schemas"]["MemorySummary"];
             /** Evidence */
             evidence: components["schemas"]["EvidenceView"][];
+        };
+        /** ConnectionList */
+        ConnectionList: {
+            /** Items */
+            items: components["schemas"]["ConnectionView"][];
+        };
+        /** ConnectionView */
+        ConnectionView: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Last Used At */
+            last_used_at: string | null;
+            /** Last Write At */
+            last_write_at: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "connected" | "working" | "disconnected";
         };
         /**
          * ContextPack
@@ -743,6 +815,8 @@ export interface components {
              */
             session_id: string;
             agent_kind: components["schemas"]["AgentKind"];
+            /** Agent Label */
+            agent_label?: string | null;
             source_kind: components["schemas"]["SourceKind"];
             /** Source Label */
             source_label: string;
@@ -763,6 +837,16 @@ export interface components {
             independent: boolean;
             /** Is Ebrain Echo */
             is_ebrain_echo: boolean;
+        };
+        /** Features */
+        Features: {
+            /** Remote Mcp */
+            remote_mcp: boolean;
+            /**
+             * Import
+             * @default false
+             */
+            import: boolean;
         };
         /** ForgetConfirm */
         ForgetConfirm: {
@@ -949,6 +1033,11 @@ export interface components {
              */
             synthetic: boolean;
         };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
         /** Health */
         Health: {
             /**
@@ -1133,6 +1222,8 @@ export interface components {
             database: "ok" | "unavailable" | "not_configured" | "over_privileged";
             /** Schema Baseline */
             schema_baseline: string | null;
+            /** Storage */
+            storage?: ("ok" | "paused" | "warning" | "full" | "unavailable") | null;
         };
         /**
          * RelationType
@@ -1193,6 +1284,8 @@ export interface components {
         /** SessionInput */
         SessionInput: {
             agent_kind: components["schemas"]["AgentKind"];
+            /** Agent Label */
+            agent_label?: string | null;
             /**
              * External Session Id
              * @description Stable per conversation. Reuse it to add to the same session.
@@ -1224,6 +1317,8 @@ export interface components {
              */
             session_id: string;
             agent_kind: components["schemas"]["AgentKind"];
+            /** Agent Label */
+            agent_label?: string | null;
             /** Title */
             title: string | null;
             /** Project */
@@ -1407,6 +1502,19 @@ export interface components {
          * @enum {string}
          */
         TrustClass: "AUTHORITATIVE" | "TRUSTED" | "UNVERIFIED";
+        /** ValidationError */
+        ValidationError: {
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
+        };
     };
     responses: never;
     parameters: never;
@@ -1505,7 +1613,9 @@ export interface operations {
     };
     getClientConfig: {
         parameters: {
-            query?: never;
+            query?: {
+                include_features?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1519,6 +1629,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClientConfig"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Too Many Requests */
@@ -1709,6 +1828,190 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listConnections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionList"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    disconnectConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2296,7 +2599,9 @@ export interface operations {
     };
     getEvidence: {
         parameters: {
-            query?: never;
+            query?: {
+                agent_labels?: boolean;
+            };
             header?: never;
             path: {
                 snapshot_id: string;

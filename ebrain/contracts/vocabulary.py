@@ -9,6 +9,7 @@ class AgentKind(StrEnum):
     WEB = "WEB"
     IMPORT = "IMPORT"
     DEMO = "DEMO"
+    MCP = "MCP"
 
 
 class SourceKind(StrEnum):

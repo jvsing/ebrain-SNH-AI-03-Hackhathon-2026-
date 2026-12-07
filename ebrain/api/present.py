@@ -186,6 +186,7 @@ def evidence_view(item: Support) -> v.EvidenceView:
         evidence_id=item.evidence.id,
         session_id=item.session.id,
         agent_kind=item.session.agent_kind,
+        agent_label=item.session.agent_label,
         source_kind=item.evidence.source_kind,
         source_label=item.evidence.source_label,
         trust_class=item.evidence.trust_class,
@@ -291,6 +292,7 @@ def session_summary(records: Records, session: SessionRecord) -> v.SessionSummar
     return v.SessionSummary(
         session_id=session.id,
         agent_kind=session.agent_kind,
+        agent_label=session.agent_label,
         title=session.title,
         project=session.project,
         author_label=session.author_label,

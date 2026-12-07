@@ -108,7 +108,44 @@ def local():
             headers = {} if anonymous else {"Authorization": f"Bearer {token or user.token}"}
             return service.http.request(method, path, params=params, json=body, headers=headers)
 
-        yield Api(transport)
+        yield Api(transport), name
+
+
+def remote_checks(name):
+    from remote_world import CONNECTIONS, RESOURCE, TOOL_NAMES, call, connect, remote_site, rpc, submission
+
+    with section("remote-mcp"), remote_site(name) as (http, service):
+        user = service.user()
+        metadata = http.get("/.well-known/oauth-protected-resource/mcp")
+        check(
+            "OAuth discovery names the resource",
+            metadata.status_code == 200 and metadata.json()["resource"] == RESOURCE,
+        )
+        issued = connect(http, service, user, "Synthetic acceptance tool")
+        access = issued["access_token"]
+        names = {item["name"] for item in rpc(http, access, "tools/list").json()["result"]["tools"]}
+        check("stand-in sign-in and consent expose six tools", names == TOOL_NAMES)
+        project = "synthetic-remote-" + secrets.token_hex(4)
+        stored = call(http, access, "submit", submission(project))["result"]
+        session_id = stored["session_id"]
+        check("remote submit saves an accepted memory", any(d["action"] == "ACCEPT" for d in stored["decisions"]))
+        recall = call(http, access, "get_context", {"project": project})
+        check("remote context reads back the saved project", bool(recall["result"]["items"]))
+        stored_session = user.get(f"/v1/sessions/{session_id}")["session"]
+        check(
+            "website API records the tool's name", stored_session["agent_label"] == "Other: Synthetic acceptance tool"
+        )
+        connection = http.get(CONNECTIONS).json()["items"][0]
+        check("connection records the memory write", connection["state"] == "working" and connection["last_write_at"])
+        check(
+            "disconnect revokes the MCP token",
+            user.call("DELETE", f"/v1/connections/{connection['id']}").status_code == 204
+            and rpc(http, access, "tools/list").status_code == 401,
+        )
+        user.forget("SESSION", session_id)
+        check(
+            "synthetic remote session was forgotten", user.call("GET", f"/v1/sessions/{session_id}").status_code == 404
+        )
 
 
 class Run:
@@ -603,8 +640,9 @@ def main():
     parser.add_argument("--sign-out", action="store_true")
     options = parser.parse_args()
     if options.local:
-        with local() as api:
+        with local() as (api, name):
             run_checks(api)
+            remote_checks(name)
     elif options.sign_out:
         sign_out(options.agent)
     else:

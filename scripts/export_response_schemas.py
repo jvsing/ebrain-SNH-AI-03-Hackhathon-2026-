@@ -34,6 +34,7 @@ def main() -> None:
         f"{method.upper()} {path}": shape(info["responses"]["200"]["content"]["application/json"]["schema"])
         for path, methods in document["paths"].items()
         for method, info in methods.items()
+        if "200" in info["responses"]
     }
     schemas = {name: shape(schema) for name, schema in document["components"]["schemas"].items()}
     rendered = json.dumps({"responses": responses, "schemas": schemas}, ensure_ascii=False, indent=2) + "\n"

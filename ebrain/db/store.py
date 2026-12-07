@@ -48,6 +48,7 @@ from .access import Workspace
 SESSION_COLUMNS = (
     "id",
     "agent_kind",
+    "agent_label",
     "external_session_id",
     "title",
     "project",

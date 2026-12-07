@@ -2,7 +2,7 @@
 
 The engine is a pure library: no database, network, wall clock or model call. It receives the workspace
 state and injected clocks and returns the records to write. Persistence applies a ChangeSet in one
-transaction under the workspace lock (D-21, D-22). Records mirror the tables of migration 0002.
+transaction under the workspace lock (D-21, D-22). Records mirror the memory tables.
 """
 
 from collections.abc import Callable
@@ -42,6 +42,7 @@ class SessionRecord:
     independence_root_id: UUID
     submitted_at: datetime
     forgotten_at: datetime | None = None
+    agent_label: str | None = None
 
 
 @dataclass(frozen=True)

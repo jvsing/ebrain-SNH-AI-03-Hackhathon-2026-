@@ -48,6 +48,7 @@ class Readiness(View):
     sign_in: Literal["ok", "not_configured"]
     database: Literal["ok", "unavailable", "not_configured", "over_privileged"]
     schema_baseline: str | None
+    storage: Literal["ok", "paused", "warning", "full", "unavailable"] | None = None
 
 
 class NoticeView(View):
@@ -69,11 +70,18 @@ def is_publishable_key(key: str) -> bool:
     return isinstance(payload, dict) and payload.get("role") == "anon"
 
 
+class Features(View):
+    remote_mcp: bool
+    import_: bool = Field(default=False, alias="import")
+
+
 class ClientConfig(View):
     """What the command-line tool needs to start its own sign-in (D-62). Public values only."""
 
     supabase_url: str = Field(description="Address of the authentication project.")
     publishable_key: str = Field(description="The publishable or legacy anon key. A privileged key is never returned.")
+    features: Features | None = None
+    mcp_url: str | None = None
 
     @field_validator("supabase_url")
     @classmethod
@@ -222,6 +230,7 @@ class EvidenceView(View):
     evidence_id: UUID
     session_id: UUID
     agent_kind: AgentKind
+    agent_label: str | None = None
     source_kind: SourceKind
     source_label: str
     trust_class: TrustClass
@@ -252,6 +261,7 @@ class MemoryDetail(View):
 class SessionSummary(View):
     session_id: UUID
     agent_kind: AgentKind
+    agent_label: str | None = None
     title: str | None
     project: str
     author_label: str | None
@@ -261,6 +271,19 @@ class SessionSummary(View):
 
 class SessionList(View):
     items: list[SessionSummary]
+
+
+class ConnectionView(View):
+    id: UUID
+    label: str
+    created_at: datetime
+    last_used_at: datetime | None
+    last_write_at: datetime | None
+    state: Literal["connected", "working", "disconnected"]
+
+
+class ConnectionList(View):
+    items: list[ConnectionView]
 
 
 class SessionEvidence(View):

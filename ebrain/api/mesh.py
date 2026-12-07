@@ -1,5 +1,6 @@
 """The 3D Memory Mesh payload: only stored records of the caller, and only stored relations."""
 
+import hashlib
 import re
 from collections import Counter
 from collections.abc import Container, Sequence
@@ -220,6 +221,11 @@ _ALPHANUMERIC = re.compile(r"[^\W_]+")
 
 def _source_of(session: SessionRecord) -> _Cluster:
     """The top cluster of a session."""
+    if session.agent_kind is AgentKind.MCP:
+        label = session.agent_label or "Other tool"
+        slug = "-".join(_ALPHANUMERIC.findall(label.lower())) or "tool"
+        suffix = hashlib.sha256(label.encode()).hexdigest()[:12]
+        return _Cluster(f"source:mcp:{slug}-{suffix}", label, ClusterBasis.SOURCE)
     if session.agent_kind is not AgentKind.DEMO:
         return _AGENTS[session.agent_kind]
     slug = "-".join(_ALPHANUMERIC.findall((session.author_label or "").lower()))

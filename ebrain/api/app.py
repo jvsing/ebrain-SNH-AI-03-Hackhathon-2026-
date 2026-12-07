@@ -7,6 +7,7 @@ or workspace identifier.
 from collections.abc import Callable
 from contextlib import AbstractContextManager
 from datetime import UTC, datetime
+from functools import partial
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -26,8 +27,9 @@ from ebrain.contracts.engine import WorkspaceState
 from ebrain.contracts.graph import GraphPayload
 from ebrain.contracts.submission import Submission
 from ebrain.contracts.vocabulary import AgentKind, ClaimStatus
-from ebrain.db import health, store
+from ebrain.db import connections, health, store
 from ebrain.db.access import Database, DatabaseUnavailable, NoticeRequired, Workspace
+from ebrain.imports.guard import StorageGuard
 from ebrain.runtime import Runtime
 from ebrain.setup_info import setup_info
 
@@ -64,11 +66,12 @@ def _handlers(api: FastAPI) -> None:
         return problem(exc.status_code, "REQUEST_REFUSED", "The request cannot be handled.")
 
 
-def create_api(runtime: Runtime, sessions: WebSessions | None = None) -> FastAPI:
+def create_api(runtime: Runtime, sessions: WebSessions | None = None, storage: StorageGuard | None = None) -> FastAPI:
     api = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     api.add_middleware(Guard)
     _handlers(api)
     database = Database(runtime.settings.database)
+    guard = storage or StorageGuard(runtime.settings)
     web = sessions if sessions is not None else WebSessions(runtime.auth, runtime.settings.app_url)
 
     def web_error(error: Exception) -> ApiError:
@@ -126,23 +129,37 @@ def create_api(runtime: Runtime, sessions: WebSessions | None = None) -> FastAPI
     @api.get("/ready", operation_id="getReadiness", response_model=views.Readiness)
     def get_ready() -> JSONResponse:
         state, baseline = health.check(runtime.settings.database)
+        storage_state: Literal["ok", "paused", "warning", "full", "unavailable"] = "unavailable"
+        if state == "ok" and baseline == health.SCHEMA_BASELINE:
+            try:
+                with database.transaction() as db:
+                    storage_state = guard.state(db)
+            except DatabaseUnavailable:
+                pass
         body = views.Readiness(
-            sign_in="ok" if runtime.auth else "not_configured", database=state, schema_baseline=baseline
+            sign_in="ok" if runtime.auth else "not_configured",
+            database=state,
+            schema_baseline=baseline,
+            storage=storage_state,
         )
-        ready = runtime.auth is not None and state == "ok"
+        ready = runtime.auth is not None and storage_state != "unavailable"
         return JSONResponse(body.model_dump(), status_code=200 if ready else 503)
 
     @api.get("/v1/notice", operation_id="getNotice")
     def get_notice() -> views.NoticeView:
         return notice.current()
 
-    @api.get("/v1/client-config", operation_id="getClientConfig")
-    def get_client_config() -> views.ClientConfig:
+    @api.get("/v1/client-config", operation_id="getClientConfig", response_model_exclude_unset=True)
+    def get_client_config(include_features: bool = False) -> views.ClientConfig:
         """Public values only; the model itself refuses a privileged key."""
         if runtime.auth is not None:
             public = runtime.auth.settings
             try:
-                return views.ClientConfig(supabase_url=public.supabase_url, publishable_key=public.publishable_key)
+                config = views.ClientConfig(supabase_url=public.supabase_url, publishable_key=public.publishable_key)
+                if include_features:
+                    config.features = views.Features(remote_mcp=runtime.settings.remote_mcp, **{"import": False})
+                    config.mcp_url = f"{runtime.settings.app_url}/mcp" if runtime.settings.remote_mcp else None
+                return config
             except ValidationError:
                 pass  # never answered, and never described: the error would carry the value
         raise ApiError(503, "NOT_CONFIGURED", "Sign-in is not configured.")
@@ -163,7 +180,8 @@ def create_api(runtime: Runtime, sessions: WebSessions | None = None) -> FastAPI
         if "authorization" in request.headers:
             raise ApiError(401, "UNAUTHENTICATED", "Sign in through the website first.")
         try:
-            confirmed = web.logout(request, scope)
+            revoke = partial(connections.revoke_all, database) if database.configured else None
+            confirmed = web.logout(request, scope, revoke_connections=revoke)
         except (Unauthenticated, CsrfRejected) as error:
             raise web_error(error) from None
         response = JSONResponse(views.LogoutResult(confirmed=confirmed).model_dump())
@@ -199,14 +217,32 @@ def create_api(runtime: Runtime, sessions: WebSessions | None = None) -> FastAPI
     def acknowledge_notice(caller: Caller, body: views.AcknowledgeNotice) -> views.Me:
         if body.version != notice.NOTICE_VERSION:
             raise ApiError(409, "NOTICE_ACKNOWLEDGMENT_REQUIRED", "The notice changed. Read the current version.")
+        with database.transaction(caller.user_id) as db:
+            guard.require_writable(db)
         database.acknowledge(caller, notice.NOTICE_VERSION)
         return me(caller)
 
-    _memory_routes(api, runtime, database, principal)
+    if runtime.settings.remote_mcp:
+
+        @api.get("/v1/connections", operation_id="listConnections")
+        def list_connections(caller: Caller) -> views.ConnectionList:
+            with database.workspace(caller, notice.NOTICE_VERSION) as ws:
+                return views.ConnectionList(items=connections.list_grants(ws))
+
+        @api.delete("/v1/connections/{grant_id}", operation_id="disconnectConnection", status_code=204)
+        def disconnect_connection(caller: Caller, grant_id: UUID) -> Response:
+            with database.workspace(caller, notice.NOTICE_VERSION) as ws:
+                if not connections.revoke_grant(ws.db, grant_id):
+                    raise not_found()
+            return Response(status_code=204)
+
+    _memory_routes(api, runtime, database, principal, guard)
     return api
 
 
-def _memory_routes(api: FastAPI, runtime: Runtime, database: Database, principal: Callable[..., Principal]) -> None:
+def _memory_routes(
+    api: FastAPI, runtime: Runtime, database: Database, principal: Callable[..., Principal], guard: StorageGuard
+) -> None:
     """Every one of these answers 409 NOTICE_ACKNOWLEDGMENT_REQUIRED until the current notice is acknowledged."""
     Caller = Annotated[Principal, Depends(principal)]
 
@@ -230,7 +266,11 @@ def _memory_routes(api: FastAPI, runtime: Runtime, database: Database, principal
 
     @api.post("/v1/submissions", operation_id="submit")
     def submit(caller: Caller, body: Submission) -> views.SubmissionResult:
+        if body.session.agent_kind in (AgentKind.MCP, AgentKind.IMPORT) or body.session.agent_label is not None:
+            raise ApiError(422, "INVALID_REQUEST", "Use the connected tool or import to save this session.")
         with own(caller, write=not body.dry_run) as ws:
+            if not body.dry_run:
+                guard.require_writable(ws.db)
             return service.submit(ws, body, fingerprint_key()).result
 
     @api.get("/v1/memories", operation_id="listMemories")
@@ -263,6 +303,7 @@ def _memory_routes(api: FastAPI, runtime: Runtime, database: Database, principal
     @api.post("/v1/ask", operation_id="ask")
     def ask(caller: Caller, body: views.AskRequest) -> views.AskResult:
         with own(caller) as ws:
+            guard.require_writable(ws.db)
             return service.ask(ws, body)
 
     @api.get("/v1/context", operation_id="getContext")
@@ -271,10 +312,21 @@ def _memory_routes(api: FastAPI, runtime: Runtime, database: Database, principal
     ) -> views.ContextPack:
         return service.context_pack(state_of(caller), project, limit)
 
-    @api.get("/v1/evidence/{snapshot_id}", operation_id="getEvidence")
-    def get_evidence(caller: Caller, snapshot_id: UUID) -> views.Snapshot:
+    @api.get("/v1/evidence/{snapshot_id}", operation_id="getEvidence", response_model=views.Snapshot)
+    def get_evidence(request: Request, caller: Caller, snapshot_id: UUID, agent_labels: bool = False) -> Response:
         with own(caller) as ws:
-            return service.snapshot(ws, snapshot_id)
+            snapshot = service.snapshot(ws, snapshot_id)
+        if agent_labels or "authorization" not in request.headers:
+            return JSONResponse(snapshot.model_dump(mode="json"))
+        # Installed stdio clients strictly validate the original evidence shape and agent enum.
+        payload = snapshot.model_dump(mode="json")
+        for item in payload["items"]:
+            evidence = item["evidence"]
+            if evidence is not None:
+                evidence.pop("agent_label", None)
+                if evidence["agent_kind"] == AgentKind.MCP:
+                    evidence["agent_kind"] = AgentKind.WEB.value
+        return JSONResponse(payload)
 
     @api.get("/v1/conflicts", operation_id="listConflicts")
     def list_conflicts(caller: Caller, project: str | None = None) -> views.ConflictList:
@@ -323,6 +375,7 @@ def _memory_routes(api: FastAPI, runtime: Runtime, database: Database, principal
     def load_demo(caller: Caller) -> views.DemoLoadResult:
         """All or nothing, through the same path as any submission. Repeating it stores nothing new."""
         with own(caller, write=True) as ws:
+            guard.require_writable(ws.db)
             key = fingerprint_key()
             stored = 0
             decisions: list[views.DecisionView] = []

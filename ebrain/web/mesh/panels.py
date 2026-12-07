@@ -121,7 +121,7 @@ def _quote(item: v.EvidenceView) -> dict[str, Any]:
     return {
         "excerpt": item.excerpt,
         "source_label": item.source_label,
-        "source": logic.words(item.agent_kind.value),
+        "source": item.agent_label or logic.words(item.agent_kind.value),
         "observed_at": logic.fmt_time(item.observed_at),
         "role": item.role.value,
     }
@@ -180,7 +180,7 @@ def _evidence(item: v.EvidenceView) -> dict[str, Any]:
         "excerpt": item.excerpt,
         "source_label": item.source_label,
         "source_kind": logic.words(item.source_kind.value),
-        "agent": logic.words(item.agent_kind.value),
+        "agent": item.agent_label or logic.words(item.agent_kind.value),
         "trust": logic.words(item.trust_class.value),
         "observed_at": logic.fmt_time(item.observed_at),
         "role": item.role.value,

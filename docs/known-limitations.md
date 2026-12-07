@@ -44,6 +44,28 @@ empty workspace (not tested here).
 The retention notice shown before use states the deletion date. It does not say that deleting a sign-in account
 leaves the data until then.
 
+## K-MCP-1. Remote account revalidation
+
+Every remote MCP request and OAuth code or refresh exchange checks Supabase with the original authorizing
+browser session. A confirmed ban or deletion revokes the account's E-BRAIN grants and pending codes.
+An auth outage denies requests and preserves credentials for retry. A completed sign-out, session expiry or
+process restart requires a new consent flow. Remote traffic does not extend browser idle expiry.
+
+The check protects requests made while the account is disabled. It cannot observe a ban that starts and
+ends between requests. Before lifting a ban, revoke remote credentials in SQL Editor. Verify the account
+UUID and use the same value in each statement.
+
+```sql
+begin;
+select 1 from ebrain.user_profile where user_id = '<verified user UUID>' for no key update;
+update ebrain.mcp_grant set revoked_at = now() where user_id = '<verified user UUID>' and revoked_at is null;
+update ebrain.mcp_token set revoked_at = now() where user_id = '<verified user UUID>' and revoked_at is null;
+commit;
+```
+
+Verify that a previously connected tool is refused. An operation already admitted before a ban may finish.
+[Phase 1 developer manual](phase-1-remote-mcp-manual.md)
+
 ## Memory intelligence limits (rule set mvp-1)
 
 M1 to M3 were reproduced on 4 Dec by running the engine on synthetic data in memory; M4 is read from the code.

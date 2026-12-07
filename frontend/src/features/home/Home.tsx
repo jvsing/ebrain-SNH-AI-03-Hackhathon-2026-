@@ -139,7 +139,7 @@ export default function Home({ me }: { me: Schema<"Me"> }) {
         <h2 id="recent-sessions">Recent sessions</h2>
         {sessions.data?.items.length === 0 && <p>No sessions are listed. <Link to="/connect">Connect an agent</Link> to start.</p>}
         {sessions.data?.items.slice(0, 5).map((item) => <div className="card row" key={item.session_id}>
-          <span>{item.title || "(no title)"} · {words(item.agent_kind)} · project {item.project} · {fmtTime(item.submitted_at)}</span>
+          <span>{item.title || "(no title)"} · {item.agent_label ?? words(item.agent_kind)} · project {item.project} · {fmtTime(item.submitted_at)}</span>
           <Link to={`/activity/sessions/${item.session_id}`}>Open source →</Link>
         </div>)}
       </section>

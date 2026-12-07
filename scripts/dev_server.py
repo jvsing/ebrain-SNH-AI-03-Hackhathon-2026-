@@ -121,7 +121,13 @@ def disposable_settings(admin: str) -> Iterator[DatabaseSettings]:
 
 
 def create_dev_app(
-    database: DatabaseSettings, app_url: str, port: int, *, fake: FakeAuth | None = None, mode: str = "react"
+    database: DatabaseSettings,
+    app_url: str,
+    port: int,
+    *,
+    fake: FakeAuth | None = None,
+    mode: str = "react",
+    remote_mcp: bool = False,
 ) -> ASGIApp:
     parts = urlsplit(app_url)
     if (
@@ -148,7 +154,9 @@ def create_dev_app(
         code = "dev-secondary" if request.headers.get("x-ebrain-test-account") == "secondary" else "dev"
         return RedirectResponse(f"{target}&code={code}", status_code=303, headers={"Cache-Control": "no-store"})
 
-    settings = Settings(app_url, port, True, auth.client.settings, database, secrets.token_bytes(32))
+    settings = Settings(
+        app_url, port, True, auth.client.settings, database, secrets.token_bytes(32), remote_mcp=remote_mcp
+    )
     return create_app(
         build(settings, auth.client),
         mode=mode,
@@ -163,7 +171,9 @@ def main() -> None:
     args.add_argument("--origin", default="http://127.0.0.1:5173")
     options = args.parse_args()
     with disposable_settings(os.environ.get("EBRAIN_TEST_DB_URL", "")) as database:
-        app = create_dev_app(database, options.origin, options.port)
+        app = create_dev_app(
+            database, options.origin, options.port, remote_mcp=os.environ.get("EBRAIN_REMOTE_MCP") == "on"
+        )
         uvicorn.run(app, host="127.0.0.1", port=options.port, access_log=False)
 
 

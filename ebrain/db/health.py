@@ -7,6 +7,7 @@ import psycopg
 from ebrain.settings import DatabaseSettings
 
 DatabaseState = Literal["ok", "unavailable", "not_configured", "over_privileged"]
+SCHEMA_BASELINE = "0003"
 
 
 def check(settings: DatabaseSettings | None, timeout: int = 5) -> tuple[DatabaseState, str | None]:

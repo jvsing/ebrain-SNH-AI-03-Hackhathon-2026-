@@ -197,3 +197,12 @@ Full prompts, clicks, narration and fallbacks: [demo guide](../demo-guide.md). S
 | B4 (3:40–4:00) | Mesh: `Borealis payments failover region`, choose production | Shared centre, quotes from both agents | |
 
 The engine outcomes are proven by tests with the exact payloads. A live agent has **not** run these scripts.
+
+## Pilot data deletion on 9 Jan 2027
+
+If Phase 1 has deployed, disable remote MCP at pilot shutdown and revoke the tool credentials. At pilot data
+deletion, removing the approved `ebrain.user_profile` rows also removes their `mcp_grant`, `mcp_token`,
+`import_job`, `import_part` and `import_seen` rows through database cascades. For the approved pilot-wide purge,
+also run `delete from ebrain.mcp_client;` for the global registrations. Verify the affected tables are empty.
+Complete the existing pilot procedure for the memory tables and the sign-in accounts. The pilot schedule stays
+26 Dec 2026 for shutdown and 9 Jan 2027 at 08:00 IST for deletion.

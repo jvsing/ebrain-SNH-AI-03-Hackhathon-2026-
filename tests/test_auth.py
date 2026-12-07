@@ -134,4 +134,5 @@ def test_without_configuration_nothing_is_admitted():
         "sign_in": "not_configured",
         "database": "not_configured",
         "schema_baseline": None,
+        "storage": "unavailable",
     }
