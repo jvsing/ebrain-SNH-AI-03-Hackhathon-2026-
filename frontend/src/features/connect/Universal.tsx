@@ -4,23 +4,30 @@ import { Link } from "react-router";
 import CodeBlock from "../../components/CodeBlock";
 import { RequestError, RequestPending } from "../../components/RequestState";
 import { api, responseData } from "../../lib/api/client";
-import { awaited, cursorLink, remoteOffered, TOOLS, visibleTools, type Tool } from "./connect-state";
+import { awaited, cardState, cursorLink, remoteOffered, TOOLS, type Connection, type Tool } from "./connect-state";
 import Connections from "./Connections";
+import ToolIcon from "./ToolIcon";
 import Troubleshooting from "./Troubleshooting";
 
 const WAIT_MS = 3 * 60_000;
 
-export function ToolCards({ tools, selected, choose }: { tools: Tool[]; selected?: string; choose: (id: string) => void }) {
+const BADGES = { working: "Working", connected: "Connected", reconnect: "Reconnect", disconnected: "" };
+
+export function ToolCards({ tools, items = [], selected, choose }: {
+  tools: Tool[]; items?: Connection[]; selected?: string; choose: (id: string) => void;
+}) {
   return <div className="tool-cards" role="group" aria-label="Which tool do you use?">
-    {tools.map((tool) => tool.soon
-      ? <button key={tool.id} type="button" className="tool-card" aria-disabled="true">
-          <strong>{tool.name}</strong><span className="muted">Coming soon</span>
-        </button>
-      : <button key={tool.id} type="button" className="tool-card" aria-pressed={selected === tool.id}
-          onClick={() => choose(tool.id)}>
-          <strong>{tool.name}</strong>
-          <span className="muted">{tool.computer ? "Needs a computer" : tool.id === "other" ? "Any remote MCP tool" : "In the browser"}</span>
-        </button>)}
+    {tools.map((tool) => {
+      const state = tool.label ? cardState(items, tool) : undefined;
+      return <button key={tool.id} type="button" className="tool-card"
+        aria-pressed={tool.soon ? undefined : selected === tool.id} aria-disabled={tool.soon || undefined}
+        onClick={() => { if (!tool.soon) choose(tool.id); }}>
+        <ToolIcon id={tool.id} />
+        <strong>{tool.name}</strong>
+        <span className="muted">{tool.kind}</span>
+        {state && <span className={`tool-badge tool-badge-${state}`}>{BADGES[state]}</span>}
+      </button>;
+    })}
   </div>;
 }
 
@@ -50,15 +57,15 @@ export default function Universal({ url, verified, login, local }: {
 
   const offered = tool && remoteOffered(tool, verified);
   return <>
-    <p>E-BRAIN is running on free hosting. To keep it fair for everyone, each account can store about 1,000 memories
-      (about 5 MB of notes). This is a limit of our current free plan, not of the product.</p>
-    <section className="card" aria-labelledby="choose-heading">
+    <section className="stack" aria-labelledby="choose-heading">
       <h2 id="choose-heading">Which tool do you use?</h2>
-      <ToolCards tools={visibleTools(verified)} selected={selected} choose={choose} />
+      <ToolCards tools={TOOLS} items={items} selected={selected} choose={choose} />
+      {!tool && <p className="muted">Pick one to see its steps. Connecting creates no memory by itself.</p>}
     </section>
     {tool && offered && <section className="card step" aria-labelledby="how-heading">
       <h2 id="how-heading">Connect {tool.id === "other" ? "your tool" : tool.name}</h2>
-      {tool.id === "other" && <p className="muted">Not verified with your tool. It works only if the tool supports remote MCP with OAuth.</p>}
+      {tool.id === "other" ? <p className="muted">Not verified with your tool. It works only if the tool supports remote MCP with OAuth.</p>
+        : !verified.includes(tool.id) && <p className="muted">Not tested with E-BRAIN yet. If a step looks different in your tool, tell the owner.</p>}
       <CodeBlock text={url} label="connection address" />
       <ol>{tool.steps.map((step) => <li key={step}>{step}</li>)}</ol>
       {tool.command && <CodeBlock text={tool.command.replaceAll("{url}", url)} label={`${tool.name} command`} />}
@@ -88,5 +95,7 @@ export default function Universal({ url, verified, login, local }: {
       when you sign out, after 24 hours without using this website, or 7 days after you signed in. Your tool then asks
       you to sign in and press Allow again. Nothing in your memory is lost.</p>
     <Troubleshooting login={login} />
+    <p className="muted">E-BRAIN is running on free hosting. To keep it fair for everyone, each account can store about 1,000
+      memories (about 5 MB of notes). This is a limit of our current free plan, not of the product.</p>
   </>;
 }
