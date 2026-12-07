@@ -39,6 +39,12 @@ The PostgreSQL suite applies the checked-in `0003` SQL to an existing `0002` dat
 
 ## Owner steps to finish Phase 1
 
+If the feature commit is still local, publish `feat/remote-mcp` to the existing repository and open a draft PR into `develop`. Use the [PR template](../.github/pull_request_template.md), title `feat(integration): [MVP 2] Add OAuth-backed remote MCP`, and link the Actions run from the PR's **Checks** tab.
+
+```powershell
+git push -u origin feat/remote-mcp
+```
+
 ### 1. Review the P4 trade-off and approve Gate 1
 
 Remote credentials are checked in E-BRAIN's database. A ban or deletion in Supabase alone can leave a connected tool able to read and write, including by refreshing its credential. The operator must revoke the affected account's remote grants and outstanding codes when banning it. The existing login paths still check Supabase. Reply **P4 accepted** or **P4 refused**. If accepted, review the Phase 1 pull request and its GitHub Actions results and give **Gate 1 approved, deploy** before promoting into `main`. [Known limitation and scoped revocation SQL](known-limitations.md#k-mcp-1-remote-credentials-outlive-a-supabase-account-ban)
