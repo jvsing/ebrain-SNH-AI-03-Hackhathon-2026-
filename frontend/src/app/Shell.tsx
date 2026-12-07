@@ -1,17 +1,19 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from "react-router";
-import { Box, House, ListTree, Plug } from "lucide-react";
+import { Box, House, ListTree, Plug, Upload } from "lucide-react";
 import { ForgetResult } from "../components/ForgetDialog";
 import Logo from "../components/Logo";
 import Modal from "../components/Modal";
 import { RequestPending } from "../components/RequestState";
 import type { Schema } from "../lib/api/types";
 import { AddContext, type Prefill } from "../lib/add-context";
+import { useFeatures } from "../features/import/use-imports";
 import { recordTarget } from "../lib/links";
 import { currentTheme, setTheme } from "../lib/theme";
 import { useSession } from "./SessionProvider";
 
 const Home = lazy(() => import("../features/home/Home"));
+const Import = lazy(() => import("../features/import/Import"));
 const Connect = lazy(() => import("../features/connect/Connect"));
 const ComingSoon = lazy(() => import("../features/coming-soon/ComingSoon"));
 const Compatibility = lazy(() => import("../features/compatibility/Compatibility"));
@@ -29,6 +31,7 @@ export function DesktopNotice() {
 export default function Shell({ me }: { me: Schema<"Me"> }) {
   const { check, signOut, csrfRejected, dismissCsrf } = useSession();
   const location = useLocation();
+  const importing = useFeatures().data?.features?.import === true;
   const navigate = useNavigate();
   const [confirm, setConfirm] = useState(false);
   const [theme, updateTheme] = useState(currentTheme);
@@ -53,6 +56,7 @@ export default function Shell({ me }: { me: Schema<"Me"> }) {
           </div>
         </details>
         <NavLink to="/connect"><Plug size={18} aria-hidden="true" /> Connect</NavLink>
+        {importing && <NavLink to="/import"><Upload size={18} aria-hidden="true" /> Import</NavLink>}
       </nav>
       <footer>
         <NavLink to="/coming-soon">Coming soon</NavLink>
@@ -88,6 +92,7 @@ export default function Shell({ me }: { me: Schema<"Me"> }) {
             <Route index element={target ? <Navigate replace to={`/records/${target.kind}/${target.id}`} /> : <Home me={me} />} />
             <Route path="sign-in" element={<Navigate replace to="/" />} />
             <Route path="connect" element={<Connect />} />
+            <Route path="import" element={<Import />} />
             <Route path="mesh" element={<MeshPage />} />
             <Route path="activity/sessions/:id?" element={<Sources />} />
             <Route path="activity/conflicts" element={<Conflicts />} />

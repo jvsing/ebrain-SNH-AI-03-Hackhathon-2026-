@@ -2,6 +2,7 @@
 
     python tests/local/live_acceptance.py --local                  disposable database, stand-in auth server
     python tests/local/live_acceptance.py --agent claude-code      the deployed service, after `ebrain login`
+    ... --agent claude-code --import                               also a synthetic import, then undone
     python tests/local/live_acceptance.py --agent claude-code --sign-out    end that session and check refusal
 
 Everything it stores carries a per-run project label and is forgotten again at the end. It forgets only
@@ -633,22 +634,69 @@ def sign_out(agent):
         check("the tool reports not signed in", whoami(connection.store, [agent]) is False)
 
 
+def import_checks(api):
+    """A synthetic chat through staging, a stand-in agent, preview, save and undo. Leaves nothing behind."""
+    with section("import"):
+        tag = secrets.token_hex(4)
+        fact = f"The synthetic service {tag} stores data in PostgreSQL."
+        body = {"kind": "CHATGPT", "label": f"synthetic-{tag}", "project": f"synthetic-import-{tag}"}
+        job = api.ok("POST", "/v1/imports", body=body | {"parser_version": "chatgpt-1"})["id"]
+        part = {"source_label": "Synthetic chat", "origin_ref": f"chatgpt:{tag}", "content": f"User: {fact}"}
+        api.ok("POST", f"/v1/imports/{job}/parts", body={"parts": [part]})
+        check(
+            "staged import waits for an agent", api.ok("POST", f"/v1/imports/{job}/ready")["status"] == "WAITING_AGENT"
+        )
+        handed = api.ok("POST", "/v1/imports/next-part")
+        check("the agent is handed the staged part", handed["status"] == "part" and fact in str(handed["evidence"]))
+        claim_ = {"subject": f"service {tag}", "predicate": "database", "value": "PostgreSQL"}
+        extraction = {"candidates": [claim_ | {"evidence_ref": "p", "excerpt": fact}]}
+        done = api.ok("POST", f"/v1/imports/parts/{handed['part_id'][4:]}/extraction", body=extraction)
+        check("the quoted claim is accepted for review", done["accepted"] == 1)
+        project = body["project"]
+        preview = api.ok("POST", f"/v1/imports/{job}/preview", body={})
+        check("preview shows one new item that fits", preview["counts"] == {"new": 1} and preview["fits"], preview)
+        check("nothing is memory before Save", not api.get("/v1/memories", project=project)["items"])
+        saved = api.ok("POST", f"/v1/imports/{job}/save", body={})
+        check(
+            "Save stores the memory", saved["status"] == "SAVED" and api.get("/v1/memories", project=project)["items"]
+        )
+        check("Undo reports the import undone", api.ok("POST", f"/v1/imports/{job}/undo")["status"] == "UNDONE")
+        check("Undo removes the memory", not api.get("/v1/memories", project=project)["items"])
+
+
+def local_import(name):
+    from api_world import Service
+
+    service = Service(name, EBRAIN_IMPORT="on")
+    user = service.user()
+
+    def transport(method, path, params, body, anonymous, token):
+        headers = {} if anonymous else {"Authorization": f"Bearer {token or user.token}"}
+        return service.http.request(method, path, params=params, json=body, headers=headers)
+
+    import_checks(Api(transport))
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--local", action="store_true")
     parser.add_argument("--agent")
     parser.add_argument("--sign-out", action="store_true")
+    parser.add_argument("--import", dest="imports", action="store_true", help="also check import on the live service")
     options = parser.parse_args()
     if options.local:
         with local() as (api, name):
             run_checks(api)
             remote_checks(name)
+            local_import(name)
     elif options.sign_out:
         sign_out(options.agent)
     else:
         api, server, _ = live(options.agent)
         print(f"server: {server}")
         run_checks(api)
+        if options.imports:
+            import_checks(api)
     failed = [r for r in RESULTS if not r[2]]
     print(f"\n{len(RESULTS) - len(failed)} passed, {len(failed)} failed, {len(RESULTS)} checks")
     if TIMES:

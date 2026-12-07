@@ -4,8 +4,9 @@ Every private operation acts only on the workspace of the verified principal. No
 or workspace identifier.
 """
 
+import time
 from collections.abc import Callable
-from contextlib import AbstractContextManager
+from contextlib import AbstractContextManager, suppress
 from datetime import UTC, datetime
 from functools import partial
 from typing import Annotated, Literal
@@ -29,11 +30,13 @@ from ebrain.contracts.submission import Submission
 from ebrain.contracts.vocabulary import AgentKind, ClaimStatus
 from ebrain.db import connections, health, store
 from ebrain.db.access import Database, DatabaseUnavailable, NoticeRequired, Workspace
+from ebrain.imports import save as import_save
+from ebrain.imports import store as import_store
 from ebrain.imports.guard import StorageGuard
 from ebrain.runtime import Runtime
 from ebrain.setup_info import setup_info
 
-from . import demo, mesh, notice, present, service
+from . import demo, imports, mesh, notice, present, service
 from .errors import ApiError, Guard, not_found, problem
 
 bearer = HTTPBearer(auto_error=False)
@@ -73,6 +76,8 @@ def create_api(runtime: Runtime, sessions: WebSessions | None = None, storage: S
     database = Database(runtime.settings.database)
     guard = storage or StorageGuard(runtime.settings)
     web = sessions if sessions is not None else WebSessions(runtime.auth, runtime.settings.app_url)
+
+    next_purge = 0.0
 
     def web_error(error: Exception) -> ApiError:
         if isinstance(error, Unauthenticated):
@@ -124,6 +129,12 @@ def create_api(runtime: Runtime, sessions: WebSessions | None = None, storage: S
 
     @api.get("/health", operation_id="getHealth")
     def get_health() -> views.Health:
+        nonlocal next_purge
+        # The free stack has no scheduler: the host's own health check keeps expired staged text from lingering.
+        if runtime.settings.import_enabled and database.configured and time.monotonic() >= next_purge:
+            next_purge = time.monotonic() + 600
+            with suppress(DatabaseUnavailable):
+                import_store.purge_expired(database)
         return views.Health(status="ok", version=__version__)
 
     @api.get("/ready", operation_id="getReadiness", response_model=views.Readiness)
@@ -160,7 +171,7 @@ def create_api(runtime: Runtime, sessions: WebSessions | None = None, storage: S
                     config.features = views.Features(
                         remote_mcp=runtime.settings.remote_mcp,
                         verified_tools=list(runtime.settings.verified_tools),
-                        **{"import": False},
+                        **{"import": runtime.settings.import_enabled},
                     )
                     config.mcp_url = f"{runtime.settings.app_url}/mcp" if runtime.settings.remote_mcp else None
                 return config
@@ -360,7 +371,10 @@ def _memory_routes(
     @api.post("/v1/forget/confirm", operation_id="confirmForget")
     def confirm_forget(caller: Caller, body: views.ForgetConfirm) -> views.ForgetReceipt:
         with own(caller, write=True) as ws:
-            return service.confirm_forget(ws, body, fingerprint_key())
+            receipt = service.confirm_forget(ws, body, fingerprint_key())
+            if runtime.settings.import_enabled:
+                import_save.drop_forgotten(ws, fingerprint_key())
+            return receipt
 
     @api.get("/v1/graph", operation_id="getGraph")
     def get_graph(
@@ -374,6 +388,9 @@ def _memory_routes(
         service.require_storable(project or "")
         builder = mesh.build_sources if grouping == "source" else mesh.build
         return builder(records_of(caller), project, include_evidence, limit, pin)
+
+    if runtime.settings.import_enabled:
+        imports.register(api, runtime, database, principal, guard, fingerprint_key)
 
     @api.post("/v1/demo/load", operation_id="loadDemo")
     def load_demo(caller: Caller) -> views.DemoLoadResult:

@@ -52,7 +52,7 @@ def surface(document, prefix=""):
 
 
 def test_the_service_offers_exactly_the_contract_operations():
-    served = surface(create_api(build(load({"EBRAIN_REMOTE_MCP": "on"}))).openapi(), "/api")
+    served = surface(create_api(build(load({"EBRAIN_REMOTE_MCP": "on", "EBRAIN_IMPORT": "on"}))).openapi(), "/api")
     assert served == surface(contract_app().openapi())
 
 

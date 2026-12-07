@@ -119,6 +119,9 @@ database. `python scripts/render_sql.py 0002:0003` prints the current migration.
 Set `EBRAIN_REMOTE_MCP=on` on a disposable instance with migration `0003` and a configured test auth provider.
 Use the site's origin for `APP_URL`. The endpoint is `<APP_URL>/mcp`. The hosted flag starts off.
 
+`EBRAIN_IMPORT=on` enables import. `EBRAIN_BUDGET_MEMORIES` (1000), `EBRAIN_BUDGET_EVIDENCE_BYTES` (5000000),
+`EBRAIN_STAGING_BYTES` (20000000), `EBRAIN_IMPORTS_PER_DAY` (3) and `EBRAIN_IMPORT_CONCURRENCY` (2) set its limits.
+
 `EBRAIN_DB_LIMIT_BYTES` defaults to `500000000`. `EBRAIN_GUARD_PAUSE_PCT`, `EBRAIN_GUARD_WARN_PCT` and
 `EBRAIN_GUARD_FULL_PCT` default to `80`, `90` and `95`. The guard samples size once a minute. `/api/ready`
 reports its state. At `full`, new credentials and memory writes are refused. Read-only requests, disconnect

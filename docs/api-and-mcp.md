@@ -104,3 +104,18 @@ label and its own session and idempotency namespaces. The public submissions rou
 A connection's `state` is `connected`, `working`, `reconnect` (the browser session that approved it is gone, so the
 tool is refused until it signs in again) or `disconnected`. `features.verified_tools` names the tools the operator
 has tested.
+
+## Import
+
+Exists only with `EBRAIN_IMPORT=on`. Nothing here writes memory before `save`.
+
+| Step | Route under `/api/v1` |
+|---|---|
+| list, budget, paused | `GET /imports` |
+| start; add text; read a repository; finish staging | `POST /imports`, `/imports/{id}/parts`, `/github`, `/ready` |
+| agent: next part; offer claims (bearer only) | `POST /imports/next-part`, `/imports/parts/{id}/extraction` |
+| review; save; drop; undo | `POST /imports/{id}/preview`, `/save`, `/discard`, `/undo` |
+
+Agents use `restore_history` and `save_history`: a part id starting `srv:` is a website import. `get_context` mentions
+a waiting import. One tool holds an import at a time, for 15 minutes per part.
+

@@ -3,6 +3,7 @@
 import hashlib
 from collections.abc import Iterator
 from contextlib import contextmanager
+from typing import Any
 from uuid import UUID
 
 from mcp.server.auth.middleware.auth_context import get_access_token
@@ -16,6 +17,7 @@ from ebrain.contracts.submission import CandidateClaim, SessionInput, Submission
 from ebrain.contracts.vocabulary import AgentKind
 from ebrain.db import connections, store
 from ebrain.db.access import Database, DatabaseUnavailable, NoticeRequired, Workspace
+from ebrain.imports import extraction
 from ebrain.imports.guard import StorageGuard
 from ebrain.mcp.tools import ToolSession
 from ebrain.remote.oauth import GrantAccessToken
@@ -93,10 +95,23 @@ class RemoteBackend:
         with self._workspace(write=not submission.dry_run) as ws:
             return service.submit(ws, submission, key).result
 
-    def next_part(self) -> dict[str, str]:
-        with self._workspace():
-            return {"status": "nothing_pending"}
+    def next_part(self) -> dict[str, Any]:
+        grant = _credentials().grant
+        with self._workspace() as ws:
+            if not self.settings.import_enabled:
+                return {"status": "nothing_pending"}
+            return extraction.next_part(ws, str(grant.id)).model_dump(mode="json", exclude_defaults=True)
 
-    def save_part(self, part_id: str, candidates: list[CandidateClaim], dry_run: bool) -> v.SubmissionResult:
-        with self._workspace():
-            raise ToolError("There is no import part available. Open E-BRAIN to check your imports.")
+    def save_part(self, part_id: str, candidates: list[CandidateClaim], dry_run: bool) -> v.ImportExtractionResult:
+        grant = _credentials().grant
+        # Staging an extraction is not a memory write: nothing is saved until the user presses Save.
+        with self._workspace(save=not dry_run) as ws:
+            if not self.settings.import_enabled or not part_id.startswith(extraction.PREFIX):
+                raise ToolError("There is no import part available. Open E-BRAIN to check your imports.")
+            return extraction.save(ws, part_id, str(grant.id), grant.label, candidates, dry_run)
+
+    def pending_note(self) -> str | None:
+        if not self.settings.import_enabled:
+            return None
+        with self._workspace() as ws:
+            return extraction.pending_note(ws)

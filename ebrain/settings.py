@@ -44,6 +44,12 @@ class Settings:
     guard_warn_pct: int = 90
     guard_full_pct: int = 95
     verified_tools: tuple[str, ...] = ()
+    import_enabled: bool = False
+    budget_memories: int = 1000
+    budget_evidence_bytes: int = 5_000_000
+    staging_bytes: int = 20_000_000
+    imports_per_day: int = 3
+    import_concurrency: int = 2
 
 
 def _is_privileged_key(key: str) -> bool:
@@ -135,7 +141,24 @@ def load(env: Mapping[str, str]) -> Settings:
     if unknown:
         raise ConfigurationError(f"EBRAIN_VERIFIED_TOOLS accepts only: {', '.join(sorted(VERIFIABLE_TOOLS))}")
 
+    limits: dict[str, int] = {}
+    for field_name, variable, default in (
+        ("budget_memories", "EBRAIN_BUDGET_MEMORIES", 1000),
+        ("budget_evidence_bytes", "EBRAIN_BUDGET_EVIDENCE_BYTES", 5_000_000),
+        ("staging_bytes", "EBRAIN_STAGING_BYTES", 20_000_000),
+        ("imports_per_day", "EBRAIN_IMPORTS_PER_DAY", 3),
+        ("import_concurrency", "EBRAIN_IMPORT_CONCURRENCY", 2),
+    ):
+        try:
+            limits[field_name] = int(get(variable) or default)
+        except ValueError:
+            raise ConfigurationError(f"{variable} must be an integer") from None
+        if limits[field_name] <= 0:
+            raise ConfigurationError(f"{variable} must be positive")
+
     return Settings(
+        import_enabled=get("EBRAIN_IMPORT") == "on",
+        **limits,
         verified_tools=verified,
         app_url=app_url,
         port=port,

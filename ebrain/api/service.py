@@ -62,6 +62,7 @@ def clocks_for(now: datetime, valid_at: datetime | None, known_at: datetime | No
 class Submitted:
     result: v.SubmissionResult
     replayed: bool = False
+    state: WorkspaceState | None = None  # after this write, so a series need not reload it
 
 
 def _digest(key: bytes, purpose: str, item: str) -> str:
@@ -114,7 +115,7 @@ def _session_of(state: WorkspaceState, submission: Submission, changes: ChangeSe
     )
 
 
-def submit(ws: Workspace, submission: Submission, key: bytes) -> Submitted:
+def submit(ws: Workspace, submission: Submission, key: bytes, known: WorkspaceState | None = None) -> Submitted:
     """Idempotent by key. A dry run neither stores nor consumes it. Needs the exclusive lock unless a dry run."""
     require_storable(submission.model_dump())
     key_hash = _digest(key, "idempotency", submission.idempotency_key)
@@ -129,7 +130,7 @@ def submit(ws: Workspace, submission: Submission, key: bytes) -> Submitted:
                 raise ApiError(409, "IDEMPOTENCY_KEY_REUSED", "That idempotency key was used for another submission.")
             return Submitted(v.SubmissionResult.model_validate(receipt.result), replayed=True)
 
-    state = store.load_state(ws)
+    state = known if known is not None else store.load_state(ws)
     changes = Engine().submit(state, submission, known_at=commit_clock(state), new_id=new_id, fingerprint_key=key)
     if submission.dry_run:
         existing = {c.id for c in state.claims if c.forgotten_at is None}
@@ -140,7 +141,7 @@ def submit(ws: Workspace, submission: Submission, key: bytes) -> Submitted:
     store.save_receipt(ws, key_hash, body_hash, session_id, result.model_dump(mode="json"))
     if changes.events:
         store.audit(ws, "SUBMISSION", "SESSION", session_id)
-    return Submitted(result)
+    return Submitted(result, state=after)
 
 
 # retrieval

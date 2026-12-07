@@ -4,11 +4,12 @@ from typing import Any
 from uuid import UUID
 
 from mcp.server.mcpserver import MCPServer
+from pydantic import BaseModel
 
 from ebrain import __version__
 from ebrain.cli import history
 from ebrain.cli.connection import Connection
-from ebrain.cli.errors import Unavailable
+from ebrain.cli.errors import CliError, Unavailable
 from ebrain.cli.storage import AGENTS
 from ebrain.contracts import views as v
 from ebrain.contracts.submission import CandidateClaim, SessionInput, Submission
@@ -43,15 +44,40 @@ class StdioBackend:
         return result
 
     def next_part(self) -> dict[str, Any]:
-        return history.next_part(self.connection.store.home)
+        local = history.next_part(self.connection.store.home)
+        if local.get("status") == "part":
+            return local
+        # Nothing approved on this computer is left: look for an import waiting on the server.
+        try:
+            found, _ = self.connection.call("POST", "/v1/imports/next-part", v.ImportNextPart)
+        except CliError:
+            return local  # a server without import
+        if found.status == "nothing_pending":
+            return local
+        return found.model_dump(mode="json", exclude_defaults=True)
 
-    def save_part(self, part_id: str, candidates: list[CandidateClaim], dry_run: bool) -> v.SubmissionResult:
+    def save_part(self, part_id: str, candidates: list[CandidateClaim], dry_run: bool) -> BaseModel:
+        if part_id.startswith("srv:"):
+            result, _ = self.connection.call(
+                "POST",
+                f"/v1/imports/parts/{UUID(part_id[4:])}/extraction",
+                v.ImportExtractionResult,
+                body=v.ImportExtraction(candidates=candidates, dry_run=dry_run),
+            )
+            return result
         home = self.connection.store.home
         submission = history.submission(home, part_id, candidates).model_copy(update={"dry_run": dry_run})
-        result = self.submit(submission.model_copy(update={"idempotency_key": derived_key(submission)}))
-        if not result.dry_run:
+        saved = self.submit(submission.model_copy(update={"idempotency_key": derived_key(submission)}))
+        if not saved.dry_run:
             history.saved(home, part_id)
-        return result
+        return saved
+
+    def pending_note(self) -> str | None:
+        try:
+            found, _ = self.connection.call("GET", "/v1/imports/pending", v.ImportPending)
+        except CliError:
+            return None
+        return found.note
 
 
 def build_server(connection: Connection) -> MCPServer[Any]:

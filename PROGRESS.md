@@ -1,5 +1,11 @@
 # E-BRAIN: progress and handoff
 
+**7 Dec 2026: Universal Connect and Import built, not released.** Remote MCP (PR #32), the Connect page (PR #34) and
+import (the following PR) are merged into `develop`. `main`, Render and the hosted database (baseline `0002`) are
+unchanged. Next: the owner follows the [release manual](docs/universal-connect-release-manual.md) in one session.
+Open decision: [reconnecting after sleep](docs/decision-register.md#dr-4-reconnecting-after-sleep-or-restart). Real
+tool connections and real export formats are unverified.
+
 **6 Dec 2026, evening IST: repository standardization.** All 28 pull requests have standard titles, descriptions, labels, the owner as assignee and a retrospective review comment ([history](docs/development-history.md)). Permanent branches `develop`, `staging` and `main` hold the same finalized tree; new work enters `develop` ([CONTRIBUTING.md](CONTRIBUTING.md)). The README, architecture diagrams and PR standards checks were added. Production is unchanged: these merges carry `[skip render]`. Gates G5 to G8 are still open and need the owner's approval.
 
 **6 Dec 2026, 11:07 IST · Before G4 deployment live.** Render deployed owner-approved `12b8c28` (PR #26). Streamlit serves `/` and React serves `/new/`. Production preflight and the affected public route, privacy, sign-in and media checks passed. The read-only comparison with G1 matched all workspace IDs before synthetic acceptance. [Render deployment](https://dashboard.render.com/web/srv-dc8pd1uk1f9s73eamv0g/deploys/dep-dcaf900jo6nc73b66ikg) · [Live React preview](https://ebrain-uplb.onrender.com/new/)
