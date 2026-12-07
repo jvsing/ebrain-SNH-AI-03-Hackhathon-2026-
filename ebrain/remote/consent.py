@@ -100,6 +100,9 @@ def consent_route(provider: OAuthProvider, sessions: WebSessions) -> Route:
         except AuthUnavailable:
             return _page("<p>Sign-in is temporarily unavailable. Try again shortly.</p>", 503)
 
+        if not provider.allows(principal.user_id):
+            return _page("<p>Remote connections are not open to this account yet.</p>", 403)
+
         if form is None:
             identity = await to_thread.run_sync(provider.database.identity, principal)
             if identity.notice_version != NOTICE_VERSION or identity.workspace_id is None:
