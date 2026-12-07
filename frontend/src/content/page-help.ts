@@ -15,7 +15,7 @@ export const PAGE_HELP = {
     means: "An empty workspace is normal until an agent saves something.",
   },
   connectAny: {
-    purpose: "Connect your AI tool to your memory.",
+    purpose: "Different agents. One shared memory.",
     what: "Your tool gets an address and you allow it once. Connecting creates no memory.",
     how: "Choose your tool, copy the address, press Allow, then say the test sentence.",
     means: "A tool counts as working only after it has saved something.",

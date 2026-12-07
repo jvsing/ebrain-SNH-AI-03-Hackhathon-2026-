@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { awaited, cursorLink, onePerTool, TOOLS, visibleTools, type Connection } from "./connect-state";
+import { awaited, cardState, cursorLink, onePerTool, TOOLS, type Connection } from "./connect-state";
 
 const row = (id: string, label: string, state: Connection["state"]): Connection => ({
   id, label, state, created_at: "2026-12-07T00:00:00Z", last_used_at: null, last_write_at: null,
 });
 
 describe("connect state", () => {
-  it("hides web tools until they are verified", () => {
-    expect(visibleTools([]).map((tool) => tool.id)).toEqual(["claude-code", "codex", "other", "gemini"]);
-    expect(visibleTools(["claude"]).map((tool) => tool.id)).toContain("claude");
+  it("badges a card with the best live state of that tool", () => {
+    const claude = TOOLS.find((tool) => tool.id === "claude")!;
+    expect(cardState([row("a", "Claude", "reconnect"), row("b", "Claude", "working")], claude)).toBe("working");
+    expect(cardState([row("a", "Claude", "disconnected")], claude)).toBeUndefined();
   });
 
   it("shows one card per tool, preferring a live connection", () => {

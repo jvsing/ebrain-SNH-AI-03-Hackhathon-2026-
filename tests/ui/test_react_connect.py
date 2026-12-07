@@ -39,8 +39,10 @@ def test_tool_cards_follow_the_connection_to_working_and_gemini_stays_unavailabl
             expect(gemini).to_contain_text("Coming soon")
             gemini.click(force=True)
             expect(page.get_by_role("heading", name="Connect Gemini")).to_have_count(0)
-            # Untested web tools are not offered.
-            expect(cards.get_by_role("button", name="ChatGPT")).to_have_count(0)
+            expect(cards.get_by_role("button")).to_have_count(8)
+            # A web tool not yet tested is offered, and says so.
+            cards.get_by_role("button", name="ChatGPT").click()
+            expect(page.get_by_text("Not tested with E-BRAIN yet", exact=False)).to_be_visible()
             expect(page.get_by_text("This is a limit of our current free plan", exact=False)).to_be_visible()
             cards.get_by_role("button", name="Other tool").click()
             expect(page.get_by_text(f"{site}/mcp", exact=True)).to_be_visible()

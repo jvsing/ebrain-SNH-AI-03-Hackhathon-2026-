@@ -101,7 +101,11 @@ def consent_route(provider: OAuthProvider, sessions: WebSessions) -> Route:
             return _page("<p>Sign-in is temporarily unavailable. Try again shortly.</p>", 503)
 
         if not provider.allows(principal.user_id):
-            return _page("<p>Remote connections are not open to this account yet.</p>", 403)
+            return _page(
+                "<p>Remote connections are not open to this account yet.</p>"
+                "<p>Claude Code and Codex can still connect: choose them on the E-BRAIN Connect page.</p>",
+                403,
+            )
 
         if form is None:
             identity = await to_thread.run_sync(provider.database.identity, principal)
