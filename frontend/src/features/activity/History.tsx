@@ -9,6 +9,7 @@ import { PAGE_HELP } from "../../content/page-help";
 import { api, ApiFailure, responseData } from "../../lib/api/client";
 import type { Schema } from "../../lib/api/types";
 import { clock, fmtTime, STATUS_LABELS } from "../../lib/format";
+import { topicOf } from "../../lib/sentence";
 
 type Clock = { day: string; time: string };
 const NOW = { day: "", time: "" };
@@ -39,7 +40,7 @@ function HistoryDetail({ id, close }: { id: string; close: () => void }) {
     {unavailable && <p role="status"><strong>Unavailable.</strong></p>}
     {query.isError && !unavailable && <RequestError error={query.error} retry={() => void query.refetch()} />}
     {query.isSuccess && <>
-      <p>{query.data.memory.subject} · {query.data.memory.predicate}</p>
+      <p>History of the {topicOf(query.data.memory)}</p>
       <Versions items={query.data.versions} />
       <Link to={`/records/memory/${id}`}>Open the current record and its evidence</Link>
     </>}
@@ -92,7 +93,8 @@ export default function History() {
       <p>Showing: valid at {fmtTime(query.data.valid_at)} · known at {fmtTime(query.data.known_at)}</p>
       {!query.data.items.length && <p><strong>Unknown.</strong> Nothing stored matches at these times.</p>}
       {query.data.items.map((memory) => <div className="stack" key={memory.memory_id}>
-        <MemoryCard memory={memory} historical={historical} link={false} />
+        <MemoryCard memory={memory} historical={historical} link={false} plain
+          origin={query.data.origins?.[memory.memory_id]} />
         <button onClick={() => setSelected(memory.memory_id)}>Show recorded versions</button>
       </div>)}
     </section>}

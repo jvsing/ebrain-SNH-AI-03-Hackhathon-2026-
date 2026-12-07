@@ -19,9 +19,10 @@ from ebrain.contracts.engine import (
     SupportRecord,
     WorkspaceState,
 )
-from ebrain.contracts.vocabulary import ClaimStatus, SupportRole
+from ebrain.contracts.vocabulary import ClaimStatus, Modality, SupportRole
 from ebrain.engine import Engine, normalize
 from ebrain.engine.book import Book
+from ebrain.engine.rules import DECISION_ORIGIN
 
 STALE_CODE = "STALE_EVIDENCE"
 STALE_TEXT = "The supporting evidence is old, or rests on old evidence. It needs review."
@@ -177,6 +178,23 @@ def summary(memory: MemoryAt) -> v.MemorySummary:
     )
 
 
+def origins(records: Records, memories: list[MemoryAt], known_at: datetime) -> dict[str, v.Origin]:
+    """The latest supporting quote of each memory, as far as it was known then."""
+    found = {}
+    for memory in memories:
+        supports = [s for s in records.supports_of(memory.version, known_at) if s.record.role is SupportRole.SUPPORTS]
+        if supports:
+            last = max(supports, key=lambda s: (s.evidence.observed_at, str(s.assertion.id)))
+            found[str(memory.claim.id)] = v.Origin(
+                quote=last.assertion.excerpt[:300],
+                session_id=last.session.id,
+                session_title=last.session.title,
+                agent_kind=last.session.agent_kind,
+                observed_at=last.evidence.observed_at,
+            )
+    return found
+
+
 def label(claim: ClaimRecord) -> str:
     return f"{claim.subject_label} · {claim.predicate}: {claim.value}"
 
@@ -284,18 +302,79 @@ def conflicts(records: Records, project: str | None) -> v.ConflictList:
                 kind=kind,
             )
         )
-    return v.ConflictList(items=items)
+    return v.ConflictList(items=items, resolved=resolved_conflicts(records, project))
+
+
+def resolved_conflicts(records: Records, project: str | None) -> list[v.ResolvedConflict]:
+    """One entry per decision that still stands, newest first."""
+    decisions = {
+        a.id: (a, records.evidence[a.evidence_id])
+        for a in records.assertions.values()
+        if a.evidence_id in records.evidence
+        and (records.evidence[a.evidence_id].origin_ref or "").startswith(DECISION_ORIGIN)
+    }
+    found = []
+    for assertion_id, (assertion, evidence) in decisions.items():
+        claim_id = records.owner.get(assertion_id)
+        memory = records.current.get(claim_id) if claim_id else None
+        if memory is None or not in_project(memory.claim.project, project):
+            continue
+        rejected = assertion.modality is Modality.REJECTED
+        if not rejected and memory.status is not ClaimStatus.ACCEPTED:
+            continue  # reopened or replaced since: it is not solved any more
+        aside = sorted(
+            other
+            for other, supports in records.supports.items()
+            if other in records.current
+            and records.current[other].version.reason_code == "SET_ASIDE_BY_DECISION"
+            and any(s.assertion_id == assertion_id and s.role is SupportRole.OPPOSES for s in supports)
+        )
+        seen = {x.status for claim in [memory.claim.id, *aside] for x in records.versions.get(claim, [])}
+        kind: ConflictKind = "NEEDS_REVIEW"
+        if ClaimStatus.QUARANTINED in seen:
+            kind = "QUARANTINED"
+        if ClaimStatus.DISPUTED in seen:
+            kind = "DISPUTED"
+        found.append(
+            v.ResolvedConflict(
+                memory_id=memory.claim.id,
+                kind=kind,
+                project=memory.claim.project,
+                subject=memory.claim.subject_label,
+                predicate=memory.claim.predicate,
+                scope=dict(memory.claim.scope),
+                chosen=None if rejected else memory.claim.value,
+                set_aside=[records.claims[i].value for i in aside],
+                note=evidence.content,
+                decided_at=evidence.observed_at,
+                session_id=evidence.session_id,
+            )
+        )
+    return sorted(found, key=lambda x: (x.decided_at, str(x.memory_id)), reverse=True)
 
 
 def session_summary(records: Records, session: SessionRecord) -> v.SessionSummary:
+    evidence = sorted(
+        (e for e in records.evidence.values() if e.session_id == session.id),
+        key=lambda e: (e.observed_at, str(e.id)),
+    )
+    ids = {e.id for e in evidence}
+    taught = dict.fromkeys(
+        records.owner[a.id]
+        for a in sorted(records.assertions.values(), key=lambda a: (a.excerpt_start, str(a.id)))
+        if a.evidence_id in ids and records.owner.get(a.id) in records.claims
+    )
     return v.SessionSummary(
+        highlights=[label(records.claims[i])[:200] for i in list(taught)[:3]],
+        memory_count=len(taught),
+        preview=" ".join(evidence[0].content.split())[:160] if evidence else None,
         session_id=session.id,
         agent_kind=session.agent_kind,
         title=session.title,
         project=session.project,
         author_label=session.author_label,
         submitted_at=session.submitted_at,
-        evidence_count=sum(e.session_id == session.id for e in records.evidence.values()),
+        evidence_count=len(evidence),
     )
 
 

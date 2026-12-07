@@ -1,3 +1,4 @@
+import re
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
@@ -68,8 +69,8 @@ def test_ui_shows_quarantine_temporary_override_and_dependency_review(ui_site, s
         change_hint="SUPERSEDES",
     )
     signed_in.goto(f"{ui_site}/activity/conflicts")
-    expect(signed_in.get_by_text("▢ Quarantined", exact=True)).to_be_visible()
-    expect(signed_in.get_by_text("◌ Needs review", exact=True)).to_be_visible()
+    expect(signed_in.get_by_role("link", name=re.compile("^Quarantined.*1 to solve"))).to_be_visible()
+    signed_in.get_by_role("link", name=re.compile("^Needs review.*1 to solve")).click()
     expect(signed_in.get_by_text("Alder adapter", exact=True)).to_be_visible()
     signed_in.goto(f"{ui_site}/activity/history")
     record = signed_in.get_by_role("article").filter(has_text="7 days")

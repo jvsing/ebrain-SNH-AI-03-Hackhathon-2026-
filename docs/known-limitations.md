@@ -119,3 +119,6 @@ React clears its local sessions even if the provider cannot confirm sign-out. Su
 at sign-out, and access JWTs can remain valid until expiry. E-BRAIN checks the provider before reporting that the
 old token was refused. [Supabase sign-out behavior](https://supabase.com/docs/guides/auth/signout)
 
+When the owner decides a conflict, only the answer changes memory. Other facts written in the reason are kept as text
+and do not become memories. A decision can be undone by a newer decision or by forgetting its session. The older
+Streamlit pages cannot decide conflicts.

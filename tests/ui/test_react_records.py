@@ -70,10 +70,7 @@ def test_conflict_shows_both_sides_and_contextual_add_reuses_key_after_a_lost_re
     seed(
         signed_in, ui_site, right, "Downstairs", kind="USER_STATEMENT", agent="CLAUDE_CODE", scope={"building": "north"}
     )
-    signed_in.goto(f"{ui_site}/activity/conflicts")
-    expect(signed_in.get_by_text("◐ Disputed", exact=True)).to_be_visible()
-    for disclosure in signed_in.locator("summary", has_text="Quotes and sources").all():
-        disclosure.click()
+    signed_in.goto(f"{ui_site}/activity/conflicts/disputed")
     expect(signed_in.get_by_text(left, exact=True).first).to_be_visible()
     expect(signed_in.get_by_text(right, exact=True).first).to_be_visible()
     expect(signed_in.get_by_role("button", name="Pick winner")).to_have_count(0)
