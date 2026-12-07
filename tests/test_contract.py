@@ -131,8 +131,10 @@ def test_the_graph_contract_bounds_the_pins():
 
 def test_schema_check_constraints_match_the_vocabulary():
     migration = (ROOT / "ebrain/db/migrations/versions/0002_mvp_memory.py").read_text(encoding="utf-8")
+    latest = (ROOT / "ebrain/db/migrations/versions/0003_connect_import.py").read_text(encoding="utf-8")
+    for member in vocabulary.AgentKind:
+        assert f"'{member.value}'" in latest
     for enum in (
-        vocabulary.AgentKind,
         vocabulary.SourceKind,
         vocabulary.TrustClass,
         vocabulary.ClaimStatus,

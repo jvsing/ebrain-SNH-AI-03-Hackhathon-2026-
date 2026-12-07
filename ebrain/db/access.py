@@ -48,6 +48,7 @@ class Identity:
 _SETUP = """
 select set_config('app.user_id', %s, true),
        set_config('app.workspace_id', '', true),
+       set_config('app.token_hash', '', true),
        set_config('TimeZone', 'UTC', true),
        set_config('lock_timeout', '15s', true),
        set_config('statement_timeout', '30s', true),
@@ -71,7 +72,7 @@ class Database:
         return self.settings is not None
 
     @contextmanager
-    def _transaction(self, principal: Principal) -> Iterator[Connection]:
+    def transaction(self, user_id: UUID | None = None) -> Iterator[Connection]:
         if self.settings is None:
             raise DatabaseUnavailable
         try:
@@ -82,7 +83,7 @@ class Database:
                 connect_timeout=CONNECT_TIMEOUT,
                 prepare_threshold=None,
             ) as db:
-                row = db.execute(_SETUP, (str(principal.user_id),)).fetchone()
+                row = db.execute(_SETUP, (str(user_id) if user_id else "",)).fetchone()
                 if row is None or row[-1] is not False:
                     log.error("the database role may bypass row-level security; refusing to use it")
                     raise DatabaseUnavailable
@@ -91,14 +92,26 @@ class Database:
             log.error("database error: %s %s", type(error).__name__, error.sqlstate)  # never the message
             raise DatabaseUnavailable from None
 
+    @contextmanager
+    def by_token(self, token_hash: str) -> Iterator[Connection]:
+        """Enter the owner scope only after a lookup through the exact-hash RLS policy."""
+        with self.transaction() as db:
+            db.execute("select set_config('app.token_hash', %s, true)", (token_hash,))
+            row = db.execute("select user_id from ebrain.mcp_token where token_hash = %s", (token_hash,)).fetchone()
+            db.execute(
+                "select set_config('app.user_id', %s, true), set_config('app.token_hash', '', true)",
+                (str(row[0]) if row else "",),
+            )
+            yield db
+
     def identity(self, principal: Principal) -> Identity:
-        with self._transaction(principal) as db:
+        with self.transaction(principal.user_id) as db:
             row = db.execute(_IDENTITY, (principal.user_id,)).fetchone()
         return Identity(row[0], row[1]) if row else Identity(None, None)
 
     def acknowledge(self, principal: Principal, notice_version: str) -> UUID:
         """Stores the acknowledgment and creates the one Personal workspace. Safe to repeat."""
-        with self._transaction(principal) as db:
+        with self.transaction(principal.user_id) as db:
             before = db.execute(_IDENTITY, (principal.user_id,)).fetchone()
             db.execute(
                 "insert into ebrain.user_profile as p (user_id, github_login, notice_version, notice_acknowledged_at) "
@@ -130,7 +143,7 @@ class Database:
     @contextmanager
     def workspace(self, principal: Principal, notice_version: str, *, write: bool = False) -> Iterator[Workspace]:
         """The caller's own workspace, its row locked: exclusively to write, shared to read a consistent state."""
-        with self._transaction(principal) as db:
+        with self.transaction(principal.user_id) as db:
             row = db.execute(_IDENTITY, (principal.user_id,)).fetchone()
             if row is None or row[0] != notice_version or row[1] is None:
                 raise NoticeRequired

@@ -36,6 +36,11 @@ class Settings:
     database: DatabaseSettings | None
     # Keys the Forget fingerprints (BR-020). Without it nothing is submitted or forgotten. Never shown.
     fingerprint_key: bytes | None = field(default=None, repr=False)
+    remote_mcp: bool = False
+    db_limit_bytes: int = 500_000_000
+    guard_pause_pct: int = 80
+    guard_warn_pct: int = 90
+    guard_full_pct: int = 95
 
 
 def _is_privileged_key(key: str) -> bool:
@@ -72,6 +77,18 @@ def load(env: Mapping[str, str]) -> Settings:
         _require_https("APP_URL", app_url, local)
     else:
         app_url = f"http://127.0.0.1:{port}"  # a developer machine; cookies still need a secure context
+    remote_mcp = get("EBRAIN_REMOTE_MCP") == "on"
+    if remote_mcp:
+        origin = urlparse(app_url)
+        if (
+            not origin.hostname
+            or origin.username is not None
+            or origin.path
+            or origin.params
+            or origin.query
+            or origin.fragment
+        ):
+            raise ConfigurationError("APP_URL must be a plain origin when remote MCP is enabled")
 
     auth = None
     supabase_url, key = get("SUPABASE_URL").rstrip("/"), get("SUPABASE_PUBLISHABLE_KEY")
@@ -100,6 +117,26 @@ def load(env: Mapping[str, str]) -> Settings:
         raise ConfigurationError("EBRAIN_FINGERPRINT_KEY is too short")
     fingerprint_key = secret.encode() if secret else None
 
+    try:
+        db_limit = int(get("EBRAIN_DB_LIMIT_BYTES") or "500000000")
+        pause = int(get("EBRAIN_GUARD_PAUSE_PCT") or "80")
+        warn = int(get("EBRAIN_GUARD_WARN_PCT") or "90")
+        full = int(get("EBRAIN_GUARD_FULL_PCT") or "95")
+    except ValueError:
+        raise ConfigurationError("Storage guard values must be integers") from None
+    if db_limit <= 0 or not 0 < pause <= warn <= full <= 100:
+        raise ConfigurationError("Storage guard thresholds are out of order or the database limit is invalid")
+
     return Settings(
-        app_url=app_url, port=port, local=local, auth=auth, database=database, fingerprint_key=fingerprint_key
+        app_url=app_url,
+        port=port,
+        local=local,
+        auth=auth,
+        database=database,
+        fingerprint_key=fingerprint_key,
+        remote_mcp=remote_mcp,
+        db_limit_bytes=db_limit,
+        guard_pause_pct=pause,
+        guard_warn_pct=warn,
+        guard_full_pct=full,
     )

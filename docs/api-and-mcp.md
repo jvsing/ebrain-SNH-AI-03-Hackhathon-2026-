@@ -77,3 +77,26 @@ React sign-in uses `/auth/web/start` and `/auth/web/callback`. The session lives
 most seven days with a 24-hour idle limit. Visible Connect background polls do not extend the idle limit.
 `agents/status` reports stored session counts and latest non-forgotten evidence observation times per agent.
 Sign-out confirms provider revocation only when the provider accepts the call and refuses the old token.
+
+## Remote MCP
+
+With `EBRAIN_REMOTE_MCP=on`, clients connect to `/mcp` over stateless Streamable HTTP. Start discovery at
+`/.well-known/oauth-protected-resource/mcp`. The issuer publishes `/.well-known/oauth-authorization-server`
+with `/register`, `/authorize`, `/token` and `/revoke`. Approval uses the E-BRAIN browser session and the
+current pilot notice. Authorization codes use S256 PKCE. The default `ebrain` scope can be requested with
+`offline_access` for clients that use that scope to discover refresh support. The remote token audience is the canonical `/mcp`
+URL. Supabase bearer tokens still authenticate the existing `/api/v1` API.
+
+The six tool names are shared with stdio. Remote `restore_history` returns `nothing_pending` in Phase 1.
+`save_history` refuses when no import part is available. A remote submission uses the connection's tool
+label and its own session and idempotency namespaces. The public submissions route reserves `MCP` and
+`IMPORT` for server-controlled identity.
+
+| Phase 1 operation | Wire behavior |
+|---|---|
+| `GET /api/v1/client-config?include_features=true` | Adds `features` and `mcp_url`. The default response keeps the installed CLI shape. |
+| `GET /api/v1/connections` | Lists the signed-in owner's label, state and activity timestamps. |
+| `DELETE /api/v1/connections/{grant_id}` | Revokes the connection and its credentials. Browser requests use the usual CSRF rules. |
+| `POST /api/v1/session/logout-all` | Revokes all of the user's remote grants, including while the remote feature is disabled. |
+| `GET /api/v1/evidence/{snapshot_id}?agent_labels=true` | Opt-in remote provenance for bearer callers. Browser cookie responses already include it. |
+| `GET /api/ready` | Reports the `0003` baseline and the storage guard state. |

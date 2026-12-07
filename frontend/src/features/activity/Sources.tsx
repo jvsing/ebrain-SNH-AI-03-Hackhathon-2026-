@@ -27,7 +27,7 @@ function List() {
     {query.isSuccess && <>
       {!query.data.items.length && <div><p>No stored sessions match.</p><Link to="/connect">Connect your coding agent</Link></div>}
       {query.data.items.map((session) => <article className="card row" key={session.session_id}>
-        <span>{session.title || "(no title)"} · {words(session.agent_kind)} · project {session.project} · {fmtTime(session.submitted_at)}
+        <span>{session.title || "(no title)"} · {session.agent_label ?? words(session.agent_kind)} · project {session.project} · {fmtTime(session.submitted_at)}
           {` · ${session.evidence_count} evidence item${session.evidence_count === 1 ? "" : "s"}`}</span>
         <Link to={`/activity/sessions/${session.session_id}`}>Open</Link>
       </article>)}
@@ -56,7 +56,7 @@ function Detail({ id }: { id: string }) {
       <h2>Session</h2>
       <div className="card">
         <h3>{session.title || "(no title)"}</h3>
-        <p>Submitted via: {words(session.agent_kind)}<br />Project label: {session.project}
+        <p>Submitted via: {session.agent_label ?? words(session.agent_kind)}<br />Project label: {session.project}
           <br />Author label: {session.author_label || "not given"}<br />Submitted: {fmtTime(session.submitted_at)}
           <br />Evidence items: {session.evidence_count}<br />Session ID: {session.session_id}</p>
       </div>

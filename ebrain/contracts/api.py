@@ -80,7 +80,7 @@ def get_notice() -> v.NoticeView:
     responses=PUBLIC | _errors(503),
     tags=["system"],
 )
-def get_client_config() -> v.ClientConfig:
+def get_client_config(include_features: bool = False) -> v.ClientConfig:
     """Public values the command-line tool needs to start its own sign-in (D-62). Never a secret."""
     _stub()
 
@@ -120,6 +120,25 @@ def get_setup() -> v.SetupInfo:
 
 @private.get("/agents/status", operation_id="getAgentStatus", responses=ONBOARDED, tags=["sources"])
 def get_agent_status() -> v.AgentStatusList:
+    _stub()
+
+
+@private.get("/connections", operation_id="listConnections", responses=ONBOARDED | _errors(404), tags=["sources"])
+def list_connections() -> v.ConnectionList:
+    """Lists the current user's remote tool connections when remote MCP is enabled."""
+    _stub()
+
+
+@private.delete(
+    "/connections/{grant_id}",
+    operation_id="disconnectConnection",
+    status_code=204,
+    responses=ONBOARDED | _errors(404),
+    tags=["sources"],
+    dependencies=[Security(csrf)],
+)
+def disconnect_connection(grant_id: UUID) -> None:
+    """Revokes the current user's connection and its credentials."""
     _stub()
 
 
@@ -185,7 +204,7 @@ def get_context(project: str | None = None, limit: Annotated[int, Query(ge=1, le
     responses=ONBOARDED | _errors(404),
     tags=["retrieval"],
 )
-def get_evidence(snapshot_id: UUID) -> v.Snapshot:
+def get_evidence(snapshot_id: UUID, agent_labels: bool = False) -> v.Snapshot:
     """A forwarded link opens nothing for anyone else: unknown and foreign both give 404 (BR-043)."""
     _stub()
 

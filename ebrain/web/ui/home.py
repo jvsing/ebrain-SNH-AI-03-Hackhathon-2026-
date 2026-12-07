@@ -160,7 +160,8 @@ def _recent_sessions(ctx: Context, items: list[v.SessionSummary]) -> None:
             text, action = st.columns([4, 1], vertical_alignment="center")
             with text:
                 plain(
-                    f"{item.title or '(no title)'} · {logic.words(item.agent_kind.value)} · project {item.project} "
+                    f"{item.title or '(no title)'} · {item.agent_label or logic.words(item.agent_kind.value)} "
+                    f"· project {item.project} "
                     f"· {logic.fmt_time(item.submitted_at)}"
                 )
             if action.button("Open source →", key=f"home_source_{number}_{item.session_id}"):

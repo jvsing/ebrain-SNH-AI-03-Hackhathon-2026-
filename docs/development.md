@@ -108,8 +108,20 @@ Signed-in pages are tested with the stand-in auth server (`tests/fake_auth.py`).
 ## Database changes
 
 Migrations are in `ebrain/db/migrations/versions/` and are expand-only. Tests apply them to a disposable
-database. For the hosted database: `python scripts/render_sql.py 0001:0002` prints plain SQL to run in the
-Supabase SQL editor.
+database. `python scripts/render_sql.py 0002:0003` prints the current migration. Gate 1 uses the checked-in
+[0003 SQL batch](../deploy/sql/0003.sql) and the [Phase 1 developer manual](phase-1-remote-mcp-manual.md).
+
+## Remote MCP in development
+
+Set `EBRAIN_REMOTE_MCP=on` on a disposable instance with migration `0003` and a configured test auth provider.
+Use the site's origin for `APP_URL`. The endpoint is `<APP_URL>/mcp`. The hosted flag starts off.
+
+`EBRAIN_DB_LIMIT_BYTES` defaults to `500000000`. `EBRAIN_GUARD_PAUSE_PCT`, `EBRAIN_GUARD_WARN_PCT` and
+`EBRAIN_GUARD_FULL_PCT` default to `80`, `90` and `95`. The guard samples size once a minute. `/api/ready`
+reports its state. At `full`, new credentials and memory writes are refused. Read-only requests, disconnect
+and Forget remain available. Ask writes an evidence snapshot and observes the write limit.
+
+`python tests/local/live_acceptance.py --local` exercises OAuth and remote MCP with the stand-in auth server.
 
 ## API contract
 

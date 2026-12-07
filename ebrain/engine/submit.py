@@ -512,6 +512,7 @@ def submit(
         session = SessionRecord(
             id=new_id(),
             agent_kind=given.agent_kind,
+            agent_label=given.agent_label,
             external_session_id=external.text,
             title=title.text if title is not None and keep_title else None,
             project=project.text,

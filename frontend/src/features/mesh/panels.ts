@@ -44,7 +44,7 @@ function answer(memory: Memory, evidence: Evidence[], inView: boolean) {
     stale: memory.stale, context: Object.keys(memory.scope).length ? `${memory.project} · ${fmtScope(memory.scope)}` : memory.project,
     in_view: inView, open_path: openPath(memory.memory_id),
     quotes: ranked.slice(0, 3).map((item) => ({
-      excerpt: item.excerpt, source_label: item.source_label, source: words(item.agent_kind),
+      excerpt: item.excerpt, source_label: item.source_label, source: item.agent_label ?? words(item.agent_kind),
       observed_at: fmtTime(item.observed_at), role: item.role,
     })),
   };
@@ -89,7 +89,7 @@ export function detailData(seq: number, detail: Schema<"MemoryDetail">) {
     })),
     evidence: evidence.map((item) => ({
       evidence_id: item.evidence_id, excerpt: item.excerpt, source_label: item.source_label, source_kind: words(item.source_kind),
-      agent: words(item.agent_kind), trust: words(item.trust_class), observed_at: fmtTime(item.observed_at),
+      agent: item.agent_label ?? words(item.agent_kind), trust: words(item.trust_class), observed_at: fmtTime(item.observed_at),
       role: item.role, independent: item.independent, echo: item.is_ebrain_echo,
     })),
     relations, open_path: openPath(memory.memory_id), message: null,

@@ -70,6 +70,14 @@ paths:
       summary: Get Client Config
       description: Public values the command-line tool needs to start its own sign-in (D-62). Never a secret.
       operationId: getClientConfig
+      parameters:
+      - name: include_features
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Include Features
       responses:
         '200':
           description: Successful Response
@@ -78,23 +86,29 @@ paths:
               schema:
                 $ref: '#/components/schemas/ClientConfig'
         '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
           description: Too Many Requests
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Problem'
         '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
           description: Internal Server Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Problem'
         '503':
-          description: Service Unavailable
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Problem'
+          description: Service Unavailable
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
   /api/v1/me:
     get:
       tags:
@@ -245,6 +259,141 @@ paths:
       security:
       - userSession: []
       - webSession: []
+  /api/v1/connections:
+    get:
+      tags:
+      - sources
+      summary: List Connections
+      description: Lists the current user's remote tool connections when remote MCP is enabled.
+      operationId: listConnections
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectionList'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Too Many Requests
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Service Unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - userSession: []
+      - webSession: []
+  /api/v1/connections/{grant_id}:
+    delete:
+      tags:
+      - sources
+      summary: Disconnect Connection
+      description: Revokes the current user's connection and its credentials.
+      operationId: disconnectConnection
+      security:
+      - userSession: []
+      - webSession: []
+        webCsrf: []
+      parameters:
+      - name: grant_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Grant Id
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unauthorized
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Forbidden
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Conflict
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Unprocessable Entity
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Too Many Requests
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Internal Server Error
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Service Unavailable
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+          description: Not Found
   /api/v1/me/notice:
     post:
       tags:
@@ -721,6 +870,13 @@ paths:
           type: string
           format: uuid
           title: Snapshot Id
+      - name: agent_labels
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Agent Labels
       responses:
         '200':
           description: Successful Response
@@ -1457,6 +1613,7 @@ components:
       - WEB
       - IMPORT
       - DEMO
+      - MCP
       title: AgentKind
     AgentStatus:
       properties:
@@ -1720,6 +1877,15 @@ components:
           type: string
           title: Publishable Key
           description: The publishable or legacy anon key. A privileged key is never returned.
+        features:
+          anyOf:
+          - $ref: '#/components/schemas/Features'
+          - type: 'null'
+        mcp_url:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Mcp Url
       additionalProperties: false
       type: object
       required:
@@ -1807,6 +1973,60 @@ components:
       - memory
       - evidence
       title: ConflictSide
+    ConnectionList:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/ConnectionView'
+          type: array
+          title: Items
+      additionalProperties: false
+      type: object
+      required:
+      - items
+      title: ConnectionList
+    ConnectionView:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        label:
+          type: string
+          title: Label
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        last_used_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Last Used At
+        last_write_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Last Write At
+        state:
+          type: string
+          enum:
+          - connected
+          - working
+          - disconnected
+          title: State
+      additionalProperties: false
+      type: object
+      required:
+      - id
+      - label
+      - created_at
+      - last_used_at
+      - last_write_at
+      - state
+      title: ConnectionView
     ContextPack:
       properties:
         project:
@@ -1974,6 +2194,11 @@ components:
           title: Session Id
         agent_kind:
           $ref: '#/components/schemas/AgentKind'
+        agent_label:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Agent Label
         source_kind:
           $ref: '#/components/schemas/SourceKind'
         source_label:
@@ -2023,6 +2248,20 @@ components:
       - independent
       - is_ebrain_echo
       title: EvidenceView
+    Features:
+      properties:
+        remote_mcp:
+          type: boolean
+          title: Remote Mcp
+        import:
+          type: boolean
+          title: Import
+          default: false
+      additionalProperties: false
+      type: object
+      required:
+      - remote_mcp
+      title: Features
     ForgetConfirm:
       properties:
         target_kind:
@@ -2327,6 +2566,15 @@ components:
       - edges
       - clusters
       title: GraphPayload
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
     Health:
       properties:
         status:
@@ -2670,6 +2918,17 @@ components:
           - type: string
           - type: 'null'
           title: Schema Baseline
+        storage:
+          anyOf:
+          - type: string
+            enum:
+            - ok
+            - paused
+            - warning
+            - full
+            - unavailable
+          - type: 'null'
+          title: Storage
       additionalProperties: false
       type: object
       required:
@@ -2783,6 +3042,13 @@ components:
       properties:
         agent_kind:
           $ref: '#/components/schemas/AgentKind'
+        agent_label:
+          anyOf:
+          - type: string
+            maxLength: 60
+            minLength: 1
+          - type: 'null'
+          title: Agent Label
         external_session_id:
           type: string
           maxLength: 200
@@ -2836,6 +3102,11 @@ components:
           title: Session Id
         agent_kind:
           $ref: '#/components/schemas/AgentKind'
+        agent_label:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Agent Label
         title:
           anyOf:
           - type: string
@@ -3180,6 +3451,32 @@ components:
       - UNVERIFIED
       title: TrustClass
       description: Policy input assigned by the rule set from the source kind; a submitter may only lower it.
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
   securitySchemes:
     userSession:
       type: http

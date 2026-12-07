@@ -21,6 +21,9 @@
     "GET /api/v1/agents/status": {
       "$ref": "#/components/schemas/AgentStatusList"
     },
+    "GET /api/v1/connections": {
+      "$ref": "#/components/schemas/ConnectionList"
+    },
     "POST /api/v1/me/notice": {
       "$ref": "#/components/schemas/Me"
     },
@@ -93,7 +96,8 @@
         "CODEX",
         "WEB",
         "IMPORT",
-        "DEMO"
+        "DEMO",
+        "MCP"
       ]
     },
     "AgentStatus": {
@@ -391,6 +395,26 @@
         },
         "publishable_key": {
           "type": "string"
+        },
+        "features": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/Features"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "mcp_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "additionalProperties": false
@@ -485,6 +509,76 @@
           "items": {
             "$ref": "#/components/schemas/EvidenceView"
           }
+        }
+      },
+      "additionalProperties": false
+    },
+    "ConnectionList": {
+      "type": "object",
+      "required": [
+        "items"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ConnectionView"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "ConnectionView": {
+      "type": "object",
+      "required": [
+        "id",
+        "label",
+        "created_at",
+        "last_used_at",
+        "last_write_at",
+        "state"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "label": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "last_used_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "last_write_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "connected",
+            "working",
+            "disconnected"
+          ]
         }
       },
       "additionalProperties": false
@@ -704,6 +798,16 @@
         "agent_kind": {
           "$ref": "#/components/schemas/AgentKind"
         },
+        "agent_label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "source_kind": {
           "$ref": "#/components/schemas/SourceKind"
         },
@@ -747,6 +851,21 @@
           "type": "boolean"
         },
         "is_ebrain_echo": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Features": {
+      "type": "object",
+      "required": [
+        "remote_mcp"
+      ],
+      "properties": {
+        "remote_mcp": {
+          "type": "boolean"
+        },
+        "import": {
           "type": "boolean"
         }
       },
@@ -1126,6 +1245,17 @@
         }
       },
       "additionalProperties": false
+    },
+    "HTTPValidationError": {
+      "type": "object",
+      "properties": {
+        "detail": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/ValidationError"
+          }
+        }
+      }
     },
     "Health": {
       "type": "object",
@@ -1545,6 +1675,23 @@
               "type": "null"
             }
           ]
+        },
+        "storage": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "ok",
+                "paused",
+                "warning",
+                "full",
+                "unavailable"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "additionalProperties": false
@@ -1676,6 +1823,16 @@
         "agent_kind": {
           "$ref": "#/components/schemas/AgentKind"
         },
+        "agent_label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "external_session_id": {
           "type": "string"
         },
@@ -1738,6 +1895,16 @@
         },
         "agent_kind": {
           "$ref": "#/components/schemas/AgentKind"
+        },
+        "agent_label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "title": {
           "anyOf": [
@@ -2132,6 +2299,39 @@
         "TRUSTED",
         "UNVERIFIED"
       ]
+    },
+    "ValidationError": {
+      "type": "object",
+      "required": [
+        "loc",
+        "msg",
+        "type"
+      ],
+      "properties": {
+        "loc": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ]
+          }
+        },
+        "msg": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "input": {},
+        "ctx": {
+          "type": "object"
+        }
+      }
     }
   }
 }

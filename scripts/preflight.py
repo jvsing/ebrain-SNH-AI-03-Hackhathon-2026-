@@ -42,7 +42,7 @@ def auth_provider(url: str, key: str) -> None:
     check("asymmetric signing key published", set(algorithms) & {"ES256", "RS256"}, str(algorithms))
 
 
-def deployment(url: str) -> None:
+def deployment(url: str, expect_baseline: str, remote_mcp: bool) -> None:
     base = url.rstrip("/")
     health_response = httpx.get(f"{base}/api/health", timeout=120)
     check("deployed API answers", health_response.status_code == 200, str(health_response.status_code))
@@ -50,6 +50,11 @@ def deployment(url: str) -> None:
     check("web page served over HTTPS", base.startswith("https://") and page.status_code == 200)
     ready = httpx.get(f"{base}/api/ready", timeout=60)
     check("deployed sign-in and database ready", ready.status_code == 200, ready.text[:200])
+    check(
+        "deployed database schema",
+        ready.status_code == 200 and ready.json().get("schema_baseline") == expect_baseline,
+        expect_baseline,
+    )
     check("API refuses anonymous calls", httpx.get(f"{base}/api/v1/me", timeout=60).status_code == 401)
     start = httpx.get(f"{base}/ebrain-auth/start", timeout=60, follow_redirects=False)
     cookie = start.headers.get("set-cookie", "")
@@ -57,12 +62,18 @@ def deployment(url: str) -> None:
         "sign-in starts with a bound, protected cookie",
         cookie.startswith("__Host-") and all(x in cookie.lower() for x in ("httponly", "secure")),
     )
+    if remote_mcp:
+        resource = httpx.get(f"{base}/.well-known/oauth-protected-resource/mcp", timeout=60)
+        found = resource.status_code == 200 and resource.json().get("resource") == f"{base}/mcp"
+        check("MCP discovery advertises its resource", found, str(resource.status_code))
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--no-database", action="store_true")
     parser.add_argument("--url")
+    parser.add_argument("--expect-baseline", default=health.SCHEMA_BASELINE)
+    parser.add_argument("--remote-mcp", action="store_true", help="also check public MCP resource discovery")
     options = parser.parse_args()
     values = envfile.load()
     if options.no_database:
@@ -81,9 +92,13 @@ def main() -> int:
             print("[SKIP] database")
         else:
             state, baseline = health.check(settings.database, timeout=20)
-            check("restricted database login and schema", state == "ok", f"{state}, baseline {baseline}")
+            check(
+                "restricted database login and schema",
+                state == "ok" and baseline == options.expect_baseline,
+                f"{state}, baseline {baseline}",
+            )
         if options.url:
-            deployment(options.url)
+            deployment(options.url, options.expect_baseline, options.remote_mcp)
     except httpx.HTTPError as exc:
         check("request completed", False, type(exc).__name__)  # class only: messages can echo configuration
     return 1 if failed else 0

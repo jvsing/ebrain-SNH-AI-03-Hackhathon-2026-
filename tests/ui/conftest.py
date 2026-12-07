@@ -104,7 +104,7 @@ def release_streamlit() -> None:
 
 
 @contextmanager
-def serve_ui(ui_database, ui_auth, tls_options, mode="react"):
+def serve_ui(ui_database, ui_auth, tls_options, mode="react", *, remote_mcp=False):
     with socket.socket() as address:
         address.bind(("127.0.0.1", 0))
         port = address.getsockname()[1]
@@ -112,7 +112,7 @@ def serve_ui(ui_database, ui_auth, tls_options, mode="react"):
         origin = f"{scheme}://127.0.0.1:{port}"
         if mode == "streamlit":
             release_streamlit()
-        app = create_dev_app(ui_database, origin, port, fake=ui_auth, mode=mode)
+        app = create_dev_app(ui_database, origin, port, fake=ui_auth, mode=mode, remote_mcp=remote_mcp)
         server = uvicorn.Server(
             uvicorn.Config(
                 app, host="127.0.0.1", port=port, access_log=False, timeout_graceful_shutdown=3, **tls_options
