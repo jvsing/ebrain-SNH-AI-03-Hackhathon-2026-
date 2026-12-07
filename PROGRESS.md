@@ -1,5 +1,12 @@
 # E-BRAIN: progress and handoff
 
+**7 Dec 2026, evening: ready for the Phase 1 and 2 release.** Owner decision: remote MCP and the Connect page go
+live; Import stays off (DR-11). `main` (`52c1e03`, conflict screens, live) is merged into `develop` (PR #37), and
+`develop` is promoted to `staging`. Local run on the merged code: 796 passed, 1 failed, 0 skipped (a Mesh 3D
+browser test that times out intermittently on this laptop); local acceptance 100/100. Next: the owner follows the
+[release manual](docs/universal-connect-release-manual.md). The hosted security test and real tool tests are still
+to be done. Production is unchanged by this work.
+
 **7 Dec 2026: Universal Connect and Import built, not released.** Remote MCP (PR #32), the Connect page (PR #34) and
 import (PR #35) are merged into `develop` at `2a509fa`. Integrated run on it: CI green; local acceptance 100/100;
 full suite 780 passed, 2 failed, 0 skipped, both passing on rerun (one local server timeout under load; one test
