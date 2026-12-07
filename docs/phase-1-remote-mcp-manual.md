@@ -1,5 +1,8 @@
 # E-BRAIN Phase 1 developer manual
 
+> **Superseded for release steps** by the [consolidated release manual](universal-connect-release-manual.md).
+> Its client setup instructions (§4) are still used from there.
+
 Phase 1 adds remote MCP, OAuth consent, named tool provenance and connection management. The release still needs the owner's Gate 1 decision, the hosted migration, and the connector spike using real accounts. The production flag defaults to `off`.
 
 ## What the implementation delivers

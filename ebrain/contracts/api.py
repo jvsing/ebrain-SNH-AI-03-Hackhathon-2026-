@@ -142,6 +142,160 @@ def disconnect_connection(grant_id: UUID) -> None:
     _stub()
 
 
+@private.get(
+    "/imports",
+    operation_id="listImports",
+    response_model=v.ImportList,
+    responses=ONBOARDED | _errors(404, 429),
+    tags=["import"],
+)
+def list_imports() -> v.ImportList:
+    """Available when import is switched on."""
+    _stub()
+
+
+@private.post(
+    "/imports",
+    operation_id="createImport",
+    response_model=v.ImportJobView,
+    responses=ONBOARDED | _errors(404, 429),
+    tags=["import"],
+    dependencies=[Security(csrf)],
+)
+def create_import(body: v.ImportCreate) -> v.ImportJobView:
+    """Available when import is switched on."""
+    _stub()
+
+
+@private.get(
+    "/imports/pending",
+    operation_id="getPendingImport",
+    response_model=v.ImportPending,
+    responses=ONBOARDED | _errors(404, 429),
+    tags=["import"],
+)
+def get_pending_import() -> v.ImportPending:
+    """Available when import is switched on."""
+    _stub()
+
+
+@private.post(
+    "/imports/next-part",
+    operation_id="nextImportPart",
+    response_model=v.ImportNextPart,
+    responses=ONBOARDED | _errors(404, 429),
+    tags=["import"],
+    dependencies=[Security(csrf)],
+)
+def next_import_part() -> v.ImportNextPart:
+    """Available when import is switched on."""
+    _stub()
+
+
+@private.post(
+    "/imports/parts/{part_id}/extraction",
+    operation_id="saveImportExtraction",
+    response_model=v.ImportExtractionResult,
+    responses=ONBOARDED | _errors(404, 429),
+    tags=["import"],
+    dependencies=[Security(csrf)],
+)
+def save_import_extraction(part_id: UUID, body: v.ImportExtraction) -> v.ImportExtractionResult:
+    """Available when import is switched on."""
+    _stub()
+
+
+@private.post(
+    "/imports/{import_id}/parts",
+    operation_id="addImportParts",
+    response_model=v.ImportJobView,
+    responses=ONBOARDED | _errors(404, 429),
+    tags=["import"],
+    dependencies=[Security(csrf)],
+)
+def add_import_parts(import_id: UUID, body: v.ImportParts) -> v.ImportJobView:
+    """Available when import is switched on."""
+    _stub()
+
+
+@private.post(
+    "/imports/{import_id}/github",
+    operation_id="stageRepository",
+    response_model=v.ImportJobView,
+    responses=ONBOARDED | _errors(404, 429),
+    tags=["import"],
+    dependencies=[Security(csrf)],
+)
+def stage_repository(import_id: UUID, body: v.ImportRepository) -> v.ImportJobView:
+    """Available when import is switched on."""
+    _stub()
+
+
+@private.post(
+    "/imports/{import_id}/ready",
+    operation_id="finishImportStaging",
+    response_model=v.ImportJobView,
+    responses=ONBOARDED | _errors(404, 429),
+    tags=["import"],
+    dependencies=[Security(csrf)],
+)
+def finish_import_staging(import_id: UUID) -> v.ImportJobView:
+    """Available when import is switched on."""
+    _stub()
+
+
+@private.post(
+    "/imports/{import_id}/preview",
+    operation_id="previewImport",
+    response_model=v.ImportPreview,
+    responses=ONBOARDED | _errors(404, 429),
+    tags=["import"],
+    dependencies=[Security(csrf)],
+)
+def preview_import(import_id: UUID, body: v.ImportSelection) -> v.ImportPreview:
+    """Available when import is switched on."""
+    _stub()
+
+
+@private.post(
+    "/imports/{import_id}/save",
+    operation_id="saveImport",
+    response_model=v.ImportJobView,
+    responses=ONBOARDED | _errors(404, 429),
+    tags=["import"],
+    dependencies=[Security(csrf)],
+)
+def save_import(import_id: UUID, body: v.ImportSelection) -> v.ImportJobView:
+    """Available when import is switched on."""
+    _stub()
+
+
+@private.post(
+    "/imports/{import_id}/discard",
+    operation_id="discardImport",
+    response_model=v.ImportJobView,
+    responses=ONBOARDED | _errors(404, 429),
+    tags=["import"],
+    dependencies=[Security(csrf)],
+)
+def discard_import(import_id: UUID) -> v.ImportJobView:
+    """Available when import is switched on."""
+    _stub()
+
+
+@private.post(
+    "/imports/{import_id}/undo",
+    operation_id="undoImport",
+    response_model=v.ImportJobView,
+    responses=ONBOARDED | _errors(404, 429),
+    tags=["import"],
+    dependencies=[Security(csrf)],
+)
+def undo_import(import_id: UUID) -> v.ImportJobView:
+    """Available when import is switched on."""
+    _stub()
+
+
 @private.post(
     "/me/notice", operation_id="acknowledgeNotice", response_model=v.Me, responses=ONBOARDED, tags=["identity"]
 )

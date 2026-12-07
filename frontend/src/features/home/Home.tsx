@@ -9,6 +9,7 @@ import { PAGE_HELP } from "../../content/page-help";
 import { api, ApiFailure, getReadiness, responseData } from "../../lib/api/client";
 import type { Schema } from "../../lib/api/types";
 import { CONFIDENCE_LABELS, fmtTime, statusLabel, words } from "../../lib/format";
+import Reminder from "../import/Reminder";
 import KnowledgeGraph from "./KnowledgeGraph";
 
 const LOCKED = [
@@ -106,6 +107,7 @@ export default function Home({ me }: { me: Schema<"Me"> }) {
 
   return <div className="stack page-stack">
     <PageHeader title="Home" help={PAGE_HELP.home} />
+    <Reminder />
     <KnowledgeMap />
     <div className="two-columns">
       {LOCKED.map(({ name, guidance, prompt }) => <section key={name} className="card ink">

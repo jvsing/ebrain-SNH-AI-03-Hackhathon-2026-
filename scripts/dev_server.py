@@ -128,6 +128,7 @@ def create_dev_app(
     fake: FakeAuth | None = None,
     mode: str = "react",
     remote_mcp: bool = False,
+    imports: bool = False,
 ) -> ASGIApp:
     parts = urlsplit(app_url)
     if (
@@ -155,7 +156,14 @@ def create_dev_app(
         return RedirectResponse(f"{target}&code={code}", status_code=303, headers={"Cache-Control": "no-store"})
 
     settings = Settings(
-        app_url, port, True, auth.client.settings, database, secrets.token_bytes(32), remote_mcp=remote_mcp
+        app_url,
+        port,
+        True,
+        auth.client.settings,
+        database,
+        secrets.token_bytes(32),
+        remote_mcp=remote_mcp,
+        import_enabled=imports,
     )
     return create_app(
         build(settings, auth.client),
@@ -172,7 +180,11 @@ def main() -> None:
     options = args.parse_args()
     with disposable_settings(os.environ.get("EBRAIN_TEST_DB_URL", "")) as database:
         app = create_dev_app(
-            database, options.origin, options.port, remote_mcp=os.environ.get("EBRAIN_REMOTE_MCP") == "on"
+            database,
+            options.origin,
+            options.port,
+            remote_mcp=os.environ.get("EBRAIN_REMOTE_MCP") == "on",
+            imports=os.environ.get("EBRAIN_IMPORT") == "on",
         )
         uvicorn.run(app, host="127.0.0.1", port=options.port, access_log=False)
 

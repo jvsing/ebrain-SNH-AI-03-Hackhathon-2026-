@@ -9,7 +9,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
-from .submission import ShortText
+from .submission import MAX_CANDIDATES, MAX_CONTENT, CandidateClaim, ShortText
 from .vocabulary import (
     AgentKind,
     ClaimLayer,
@@ -410,3 +410,127 @@ class DemoLoadResult(View):
     sessions_submitted: int
     decisions: list[DecisionView]
     synthetic: Literal[True] = True
+
+
+ImportKind = Literal["CHATGPT", "CLAUDE_AI", "GITHUB"]
+ImportStatus = Literal["STAGING", "WAITING_AGENT", "READY", "SAVED", "UNDONE", "DISCARDED", "EXPIRED", "FAILED"]
+ImportGroup = Literal["new", "confirmed", "replaced", "conflict", "rejected", "excluded"]
+
+
+class ImportCreate(View):
+    kind: ImportKind
+    label: ShortText
+    project: ShortText
+    parser_version: ShortText
+
+
+class ImportPartInput(View):
+    source_label: ShortText
+    origin_ref: ShortText | None = None
+    source_date: datetime | None = None
+    content: Annotated[str, StringConstraints(min_length=1, max_length=MAX_CONTENT)]
+
+
+class ImportParts(View):
+    parts: list[ImportPartInput] = Field(min_length=1, max_length=20)
+
+
+class ImportRepository(View):
+    repository: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=140)]
+
+
+class ImportBudget(View):
+    memories_used: int
+    memories_limit: int
+    bytes_used: int
+    bytes_limit: int
+
+
+class ImportJobView(View):
+    id: UUID
+    kind: ImportKind
+    label: str
+    project: str
+    status: ImportStatus
+    reason: str | None
+    created_at: datetime
+    expires_at: datetime
+    parts_total: int
+    parts_done: int
+    skipped_injection: int
+    already_imported: int
+    already_imported_on: datetime | None
+    redactions: int
+    over_limit: int
+    rejected_claims: int
+    skipped_files: list[str]
+    saved: dict[str, int]
+
+
+class ImportList(View):
+    items: list[ImportJobView]
+    paused: bool
+    has_connection: bool
+    budget: ImportBudget
+
+
+class ImportPreviewItem(View):
+    key: str
+    subject: str
+    predicate: str
+    value: str
+    quote: str
+    source_label: str
+    group: ImportGroup
+    explanation: str
+
+
+class ImportPreview(View):
+    job: ImportJobView
+    counts: dict[str, int]
+    items: list[ImportPreviewItem]
+    total: int
+    page: int
+    pages: int
+    before: ImportBudget
+    after: ImportBudget
+    fits: bool
+
+
+class ImportSelection(View):
+    excluded: list[Annotated[str, StringConstraints(max_length=20)]] = Field(default_factory=list, max_length=1000)
+    page: int = Field(default=1, ge=1, le=1000)
+
+
+class ImportEvidence(View):
+    ref: str
+    source_kind: str
+    source_label: str
+    content: str
+
+
+class ImportNextPart(View):
+    status: Literal["part", "finished", "nothing_pending", "already_being_processed"]
+    part_id: str | None = None
+    progress: str | None = None
+    project: str | None = None
+    source_date: datetime | None = None
+    evidence: list[ImportEvidence] = Field(default_factory=list)
+    existing_names: list[dict[str, str]] = Field(default_factory=list)
+    instructions: str | None = None
+    note: str | None = None
+
+
+class ImportExtraction(View):
+    candidates: list[CandidateClaim] = Field(max_length=MAX_CANDIDATES)
+    dry_run: bool = False
+
+
+class ImportExtractionResult(View):
+    status: Literal["saved", "checked", "rejected", "already_saved"]
+    accepted: int
+    rejected: int
+
+
+class ImportPending(View):
+    note: str | None

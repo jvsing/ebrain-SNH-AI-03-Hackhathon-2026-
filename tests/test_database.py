@@ -119,7 +119,7 @@ APP_META_STATE = ((True, False), [("app_meta_read", "SELECT", ["ebrain_app"], "t
 def test_runtime_role_reads_but_cannot_write_app_meta(database):
     assert app_meta_state(database) == APP_META_STATE
     with app(database) as db:
-        assert db.execute("select key, value from ebrain.app_meta").fetchall() == [("baseline", "0003")]
+        assert db.execute("select key, value from ebrain.app_meta").fetchall() == [("baseline", "0004")]
     for statement in (
         "insert into ebrain.app_meta (key, value) values ('planted', 'x')",
         "update ebrain.app_meta set value = 'x'",
@@ -140,7 +140,7 @@ def test_memory_migration_accepts_the_hand_made_hosted_policy(database):
         migrate(name, "head")
         assert app_meta_state(name) == APP_META_STATE
         with app(name) as db:
-            assert db.execute("select value from ebrain.app_meta").fetchall() == [("0003",)]
+            assert db.execute("select value from ebrain.app_meta").fetchall() == [("0004",)]
 
 
 def test_phase1_sql_preserves_existing_rows_and_isolates_new_tables(database):
@@ -156,6 +156,8 @@ def test_phase1_sql_preserves_existing_rows_and_isolates_new_tables(database):
                 == before
             )
             assert db.execute("select version_num from ebrain.alembic_version").fetchone() == ("0003",)
+            db.execute((ROOT / "deploy/sql/0004.sql").read_text(encoding="utf-8"), prepare=False)
+            assert db.execute("select version_num from ebrain.alembic_version").fetchone() == ("0004",)
             db.execute(
                 "insert into ebrain.mcp_client (client_id,client_name,label,redirect_uris,info,registration_key) "
                 "values ('synthetic-client','tool','tool','[]','{}','synthetic-test')"

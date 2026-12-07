@@ -141,3 +141,19 @@ React clears its local sessions even if the provider cannot confirm sign-out. Su
 at sign-out, and access JWTs can remain valid until expiry. E-BRAIN checks the provider before reporting that the
 old token was refused. [Supabase sign-out behavior](https://supabase.com/docs/guides/auth/signout)
 
+## Universal Connect and Import (built 7 Dec 2026, not released)
+
+| ID | Limit |
+|---|---|
+| U1 | A remote tool must sign in again after the server sleeps or restarts, among other events ([DR-4](decision-register.md#dr-4-reconnecting-after-sleep-or-restart)) |
+| U2 | No real vendor tool, install link or chat export format has been tried. Gemini is not offered |
+| U3 | Import: one `conversations.json` (not the zip), the newest 200 parts, one public repository you own without forks, documentation files only. No pull requests, issues or commits |
+| U4 | Extraction quality depends on the user's agent and uses its allowance. Command-line installs made before this release must be reinstalled to process website imports |
+| U5 | Undo forgets for good: the same text, and later messages of the same chat, are refused afterwards |
+| U6 | Only import Save checks the per-account budget; agent saves are stopped only by the shared storage guard |
+| U7 | One project name per import; no name mapping, sensitive-category marks or bulk conflict actions |
+| U8 | Repository files carry no date, so an old document is not dated as old |
+| U9 | Expired staged text is deleted when the server next runs. While it sleeps, expired text remains stored but unreachable |
+| U10 | The Coming soon page still lists repository attachment and import as not built |
+| U11 | One import keeps at most 200 claims; import the same source again for the rest. At 1,000 claims, preview took over 20 seconds on a laptop. Timing on the free server is unmeasured, and slower with more stored memory |
+
