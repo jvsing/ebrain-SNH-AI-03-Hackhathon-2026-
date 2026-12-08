@@ -2,16 +2,17 @@ import tools from "../../content/connect-tools.json";
 import type { Schema } from "../../lib/api/types";
 
 export type Tool = {
-  id: string; name: string; label: string | null; steps: string[];
-  command?: string; computer?: boolean; local?: boolean; soon?: boolean;
+  id: string; name: string; kind: string; label: string | null; steps: string[];
+  command?: string; local?: boolean; soon?: boolean;
 };
 export type Connection = Schema<"ConnectionView">;
 
 export const TOOLS: Tool[] = tools;
 
-/** A web tool is offered only after the operator tested it. Local agents, "Other" and Gemini always show. */
-export function visibleTools(verified: string[]): Tool[] {
-  return TOOLS.filter((tool) => tool.local || tool.soon || tool.id === "other" || verified.includes(tool.id));
+/** The best state this tool has reached, for the badge on its card. */
+export function cardState(items: Connection[], tool: Tool): Connection["state"] | undefined {
+  const states = items.filter((item) => item.label === tool.label).map((item) => item.state);
+  return (["working", "connected", "reconnect"] as const).find((state) => states.includes(state));
 }
 
 export function remoteOffered(tool: Tool, verified: string[]): boolean {

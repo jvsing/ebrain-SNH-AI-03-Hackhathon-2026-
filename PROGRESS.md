@@ -1,5 +1,10 @@
 # E-BRAIN: progress and handoff
 
+**8 Dec 2026: Phase 1 and 2 are live** (`main` `c444e41`, database `0004`; preflight, snapshot comparison and live
+acceptance 84/84 passed). Remote MCP is on with the access list on the owner only; Import is off. **Security tests
+are deferred by the owner and not passed** (DR-13). The Connect page was redesigned (DR-14). Next: real connector
+tests with the [testing manual](docs/connector-testing-manual.md); none has passed yet.
+
 **7 Dec 2026, later: release sequence revised, waiting for the owner's approval.** Testing moves to production
 behind an account allowlist (DR-12). Added: `EBRAIN_REMOTE_ALLOW`, `scripts/release_db.py` (verified backup, then
 migrations; rehearsed locally) and `scripts/remote_probe.py`. PR #40 is not merged; production is unchanged. The

@@ -17,6 +17,8 @@ Decisions for this feature, newest at the end. Earlier project decisions are in 
 | DR-9 | 7 Dec 2026 | The preview is a POST (it takes the unticked items). Item hashes are computed by the server, not the browser | Implementer |
 | DR-11 | 7 Dec 2026 | **Release Phase 1 and 2 only.** Import stays in the code, off through `EBRAIN_IMPORT=off`; nothing is removed. This replaces the Import part of DR-3's single release | Owner |
 | DR-12 | 7 Dec 2026 | **Verify in production, no separate test project** (not enough time). Remote MCP first admits only listed accounts (`EBRAIN_REMOTE_ALLOW`: user ids, or `*`; empty admits nobody), checked at consent, code exchange, refresh and every call. Ban and delete only on a dedicated test account. Replaces the separate-project check of DR-4. Accepted residue: while the list is in force, anyone can still register a client (rate limited) but gets no access | Owner; design by implementer |
+| DR-13 | 8 Dec 2026 | **Security tests of DR-12 (ban, deletion, refresh, revocation, isolation) deferred.** They are **not passed**. Real connector testing goes ahead with the access list on the owner only; no unrestricted access until the tests pass | Owner |
+| DR-14 | 8 Dec 2026 | The Connect page shows every tool as a card; an untested tool says so in its steps. Replaces the hiding of untested web tools in DR-5. Released straight through to `main` | Owner |
 
 ## DR-4: reconnecting after sleep or restart
 
